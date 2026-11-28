@@ -71,22 +71,29 @@ NativeSessionConfigResult megadrive_session_config(Bytes content, Bytes memory) 
                            std::to_string(detected.code) + ")");
     std::string_view backend_id;
     switch (detection.system) {
-    case 1: backend_id = "megadrive"; break;
-    case 2: backend_id = "mastersystem"; break;
-    case 3: backend_id = "gamegear"; break;
-    case 4: backend_id = "sg1000"; break;
+    case 1:
+        backend_id = "megadrive";
+        break;
+    case 2:
+        backend_id = "mastersystem";
+        break;
+    case 3:
+        backend_id = "gamegear";
+        break;
+    case 4:
+        backend_id = "sg1000";
+        break;
     default:
-        return failure("core.unsupported_system",
-                       "sistema no soportado por Tessera todavia");
+        return failure("core.unsupported_system", "sistema no soportado por Tessera todavia");
     }
 
     std::vector<native::NativeBackendInfo> backends;
     if (native::NativeEmulation::backends(backends).code != 0)
         return failure("native.unavailable", "este Engine no incluye el proveedor Tessera");
-    const auto found =
-        std::ranges::find(backends, backend_id, &native::NativeBackendInfo::id);
+    const auto found = std::ranges::find(backends, backend_id, &native::NativeBackendInfo::id);
     if (found == backends.end())
-        return failure("native.unavailable", "el Tessera instalado no tiene el backend " + std::string(backend_id));
+        return failure("native.unavailable",
+                       "el Tessera instalado no tiene el backend " + std::string(backend_id));
 
     NativeSessionConfigResult result;
     native::NativeConfig &config = result.config;
