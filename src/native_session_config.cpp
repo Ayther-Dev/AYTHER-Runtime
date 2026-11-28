@@ -14,7 +14,6 @@ namespace {
 using Bytes = std::vector<std::uint8_t>;
 namespace native = ayther::engine;
 
-constexpr std::uint32_t kSystemMegaDrive = 1; // TESSERA_SYSTEM_MEGA_DRIVE
 constexpr std::uint32_t kControlsPerPad = 12;
 constexpr std::uint32_t kPads = 2;
 
