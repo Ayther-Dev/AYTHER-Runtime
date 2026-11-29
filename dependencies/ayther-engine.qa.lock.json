@@ -3,30 +3,30 @@
   "dependency": "AYTHER Engine",
   "selection": "qa-release",
   "package": {
-    "id": "ayther-engine-vpx-v0.1.0-rc.28-windows-x86_64",
+    "id": "ayther-engine-vpx-v0.1.0-rc.31-windows-x86_64",
     "kind": "release",
     "officialRelease": true,
     "productVersion": "0.1.0",
     "audioObservationContract": "1.0"
   },
   "release": {
-    "tag": "v0.1.0-rc.28",
-    "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/tag/v0.1.0-rc.28",
-    "checksumsUrl": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/v0.1.0-rc.28/CHECKSUMS.sha256",
-    "checksumsSha256": "791a64ddb7cb58baeef49bf65073101aced2adbb5a55386bf717fc07f6c3a258"
+    "tag": "v0.1.0-rc.31",
+    "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/tag/v0.1.0-rc.31",
+    "checksumsUrl": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/v0.1.0-rc.31/CHECKSUMS.sha256",
+    "checksumsSha256": "651d06b09b361db14bcf21bb8dbd55751b7384d4a9c10a5f96a6992f2347653a"
   },
   "artifact": {
     "platform": "windows",
     "architecture": "x86_64",
     "variant": "engine-vpx",
-    "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/v0.1.0-rc.28/ayther-engine-vpx-v0.1.0-rc.28-windows-x86_64.zip",
-    "archiveRoot": "ayther-engine-vpx-v0.1.0-rc.28-windows-x86_64",
-    "sha256": "5011f7fcefa91fbd707edff8ed732932508b9cb5ad010dfebbe7005963450b14"
+    "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/v0.1.0-rc.31/ayther-engine-vpx-v0.1.0-rc.31-windows-x86_64.zip",
+    "archiveRoot": "ayther-engine-vpx-v0.1.0-rc.31-windows-x86_64",
+    "sha256": "6e89ae46794ba35a3db3238030575fddc5d176d2b856816c9ab78d0f19ad76f6"
   },
   "attestation": {
     "repository": "Ayther-Dev/AYTHER-Engine",
     "signerWorkflow": "Ayther-Dev/AYTHER-Engine/.github/workflows/release.yml",
-    "sourceRef": "refs/tags/v0.1.0-rc.28",
+    "sourceRef": "refs/tags/v0.1.0-rc.31",
     "predicateType": "https://slsa.dev/provenance/v1"
   }
 }
