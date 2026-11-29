@@ -2,27 +2,27 @@
   "schemaVersion": 1,
   "dependency": "AYTHER Tessera",
   "repository": "https://github.com/Ayther-Dev/AYTHER-Tessera",
-  "sourceCommit": "d29385a4863aebe1102158db7357cc5463023f48",
+  "sourceCommit": "3750f8819fc09b76a7edf4dc729d3f87c9aad7b1",
   "release": {
-    "tag": "v0.2.0-rc.9",
-    "url": "https://github.com/Ayther-Dev/AYTHER-Tessera/releases/tag/v0.2.0-rc.9",
+    "tag": "v0.2.0-rc.10",
+    "url": "https://github.com/Ayther-Dev/AYTHER-Tessera/releases/tag/v0.2.0-rc.10",
     "checksums": {
       "fileName": "CHECKSUMS.sha256",
-      "url": "https://github.com/Ayther-Dev/AYTHER-Tessera/releases/download/v0.2.0-rc.9/CHECKSUMS.sha256",
-      "sha256": "98ec5765ff7f30138f8d1f650ef55ae08c186a86e72252723c7668b00f157400"
+      "url": "https://github.com/Ayther-Dev/AYTHER-Tessera/releases/download/v0.2.0-rc.10/CHECKSUMS.sha256",
+      "sha256": "91476188852e6a32af10afd0db5e19f00fc620bd672c1fdda6102026e3d27417"
     }
   },
   "attestation": {
     "repository": "Ayther-Dev/AYTHER-Tessera",
     "signerWorkflow": "Ayther-Dev/AYTHER-Tessera/.github/workflows/native-release.yml",
-    "sourceRef": "refs/tags/v0.2.0-rc.9",
+    "sourceRef": "refs/tags/v0.2.0-rc.10",
     "predicateType": "https://slsa.dev/provenance/v1"
   },
   "artifact": {
     "platform": "windows",
     "architecture": "x86_64",
-    "fileName": "tessera-v0.2.0-rc.9-windows-x86_64.zip",
-    "url": "https://github.com/Ayther-Dev/AYTHER-Tessera/releases/download/v0.2.0-rc.9/tessera-v0.2.0-rc.9-windows-x86_64.zip",
-    "sha256": "8008a1fceb26424f7cc93303d4c503703eb7ca9fed0598d19c8224e660854a08"
+    "fileName": "tessera-v0.2.0-rc.10-windows-x86_64.zip",
+    "url": "https://github.com/Ayther-Dev/AYTHER-Tessera/releases/download/v0.2.0-rc.10/tessera-v0.2.0-rc.10-windows-x86_64.zip",
+    "sha256": "162085f1d0f1f43890464b34084f202a1b8b3944e7f2079538d9fe148ce9d91c"
   }
 }
