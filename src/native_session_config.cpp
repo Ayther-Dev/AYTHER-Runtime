@@ -23,8 +23,6 @@ NativeSessionConfigResult failure(std::string reason, std::string message) {
 NativeSessionConfigResult megadrive_session_config(Bytes content, Bytes memory) {
     if (content.empty())
         return failure("native.config_failed", "la ROM esta vacia");
-    if (memory.empty())
-        memory.resize(native_persistent_memory_bytes);
 
     native::NativeDetection detection;
     const native::NativeResult detected = native::NativeEmulation::detect(content, 0, detection);
@@ -46,9 +44,14 @@ NativeSessionConfigResult megadrive_session_config(Bytes content, Bytes memory) 
     case 4:
         backend_id = "sg1000";
         break;
+    case 5:
+        backend_id = "megacd";
+        break;
     default:
         return failure("core.unsupported_system", "sistema no soportado por Tessera todavia");
     }
+    if (memory.empty() && detection.system != 5)
+        memory.resize(native_persistent_memory_bytes);
 
     std::vector<native::NativeBackendInfo> backends;
     if (native::NativeEmulation::backends(backends).code != 0)
