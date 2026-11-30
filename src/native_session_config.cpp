@@ -47,6 +47,9 @@ NativeSessionConfigResult megadrive_session_config(Bytes content, Bytes memory) 
     case 5:
         backend_id = "megacd";
         break;
+    case 6:
+        backend_id = "pico";
+        break;
     default:
         return failure("core.unsupported_system", "sistema no soportado por Tessera todavia");
     }
