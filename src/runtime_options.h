@@ -3,6 +3,7 @@
 #include "pause_dialog_options.h"
 #include "runtime_error.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -50,6 +51,12 @@ struct RuntimeOptions {
     bool native_visible{};
     bool native_audio_device{};
     bool native_gpu_probe{};
+    std::array<std::optional<std::uint64_t>, 2> native_peripherals{};
+    std::optional<std::uint32_t> native_overclock_pct;
+    std::optional<std::uint64_t> native_ym_variant;
+    double audio_eq_low_db{0.0};
+    double audio_eq_mid_db{0.0};
+    double audio_eq_high_db{0.0};
     std::string core_path;
     std::string rom_path;
     std::string pack_path;

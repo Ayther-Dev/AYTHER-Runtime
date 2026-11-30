@@ -330,6 +330,21 @@ add_test(
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/bin
 )
 
+add_executable(audio_equalizer_tests
+    audio_equalizer_test.cpp
+)
+target_include_directories(audio_equalizer_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+)
+set_target_properties(audio_equalizer_tests PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+)
+add_test(
+    NAME    audio_equalizer
+    COMMAND audio_equalizer_tests
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+)
+
 # ------------------------------------------------------------------
 # input_map_tests — Play's --input-map contract and pure input folding.
 #

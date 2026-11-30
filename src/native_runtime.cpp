@@ -1,4 +1,5 @@
 #include "native_runtime.h"
+#include "audio_equalizer.h"
 #include "native_session_config.h"
 #ifdef AYTHER_NATIVE_ALLOCATION_METRICS
 #include "native_allocation_metrics.hpp"
@@ -301,14 +302,25 @@ class NativeDevices final {
         return true;
     }
 
+    void set_equalizer(const AudioEqualizerConfig &cfg) noexcept {
+        equalizer_.configure(cfg);
+    }
+
     bool queue_audio(const native::NativeFrame &frame) {
         if (!audio_)
             return true;
         if (frame.sample_rate != 48000 || frame.channels != 2 ||
             frame.pcm.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
             return false;
+        const void *pcm_ptr = frame.pcm.data();
+        if (!frame.pcm.empty() && equalizer_.active()) {
+            eq_scratch_.resize(frame.pcm.size() / 2);
+            std::memcpy(eq_scratch_.data(), frame.pcm.data(), eq_scratch_.size() * 2);
+            equalizer_.process_s16_stereo(eq_scratch_);
+            pcm_ptr = eq_scratch_.data();
+        }
         if (!frame.pcm.empty() &&
-            !SDL_PutAudioStreamData(audio_, frame.pcm.data(), static_cast<int>(frame.pcm.size())))
+            !SDL_PutAudioStreamData(audio_, pcm_ptr, static_cast<int>(frame.pcm.size())))
             return false;
         audio_stream_bytes_ += frame.pcm.size();
         for (std::size_t index = 0; index + 1 < frame.pcm.size(); index += 2) {
@@ -445,6 +457,8 @@ class NativeDevices final {
     VkSwapchain swapchain_;
     ayther::AytherRenderer renderer_;
     SDL_AudioStream *audio_{};
+    AudioEqualizer equalizer_;
+    std::vector<std::int16_t> eq_scratch_;
     bool audio_started_{};
     std::uint64_t audio_frames_{}, active_samples_{}, presented_{};
     int source_peak_{};
@@ -516,11 +530,41 @@ int run_native_runtime(const RuntimeOptions &options) {
                      SDL_GetError());
         return 1;
     }
+    devices.set_equalizer(
+        {options.audio_eq_low_db, options.audio_eq_mid_db, options.audio_eq_high_db});
     auto *emulation = session->native_emulation();
     if (!emulation || (!options.pack_path.empty() && !session->has_pack())) {
         std::fprintf(stderr, "[native] El proveedor o pack solicitado no está activo.\n");
         return 1;
     }
+    if (options.native_peripherals[0] || options.native_peripherals[1] ||
+        options.native_overclock_pct || options.native_ym_variant) {
+        native::NativeSessionInfo init_info;
+        status = emulation->info(init_info);
+        if (status.code != 0) {
+            std::fprintf(stderr, "[native] No se pudo consultar sesión: %d\n", status.code);
+            return 1;
+        }
+        std::vector<native::NativeControlItem> items;
+        if (options.native_peripherals[0])
+            items.push_back({3U, 1U, *options.native_peripherals[0]});
+        if (options.native_peripherals[1])
+            items.push_back({4U, 1U, *options.native_peripherals[1]});
+        if (options.native_overclock_pct)
+            items.push_back({5U, 1U, *options.native_overclock_pct});
+        if (options.native_ym_variant)
+            items.push_back({6U, 1U, *options.native_ym_variant});
+        status = emulation->submit_controls(
+            {init_info.frame_id.epoch, init_info.frame_id.frame + 1, 1U, items});
+        if (status.code != 0) {
+            std::fprintf(stderr, "[native] Controles de demanda rechazados: %d\n", status.code);
+            return 1;
+        }
+    }
+    const bool multitap_active =
+        (options.native_peripherals[0] &&
+         (*options.native_peripherals[0] == 2 || *options.native_peripherals[0] == 3)) ||
+        (options.native_peripherals[1] && *options.native_peripherals[1] == 2);
     if (!trace.empty() && (status = emulation->bind_trace(trace)).code != 0) {
         std::fprintf(stderr, "[native] Traza rechazada: %d\n", status.code);
         return 1;
@@ -583,17 +627,19 @@ int run_native_runtime(const RuntimeOptions &options) {
             if (status.code != 0 ||
                 current.frame_id.frame == std::numeric_limits<std::uint64_t>::max())
                 return 1;
-            // Every control of both pads each frame (-15 input_incomplete
+            // Every control of active pads each frame (-15 input_incomplete
             // otherwise); the mask drives the first pad's buttons.
-            std::array<native::NativeInputAssignment, 24> inputs{};
-            for (std::uint16_t index = 0; index < inputs.size(); ++index)
+            std::array<native::NativeInputAssignment, 48> inputs{};
+            const std::size_t input_count = multitap_active ? 48U : 24U;
+            for (std::uint16_t index = 0; index < input_count; ++index)
                 inputs[index] = {
                     static_cast<std::uint16_t>(index / 12), static_cast<std::uint16_t>(index % 12),
                     index < 12
                         ? static_cast<std::int32_t>((options.native_input_mask >> index) & 1U)
                         : 0};
             status = session->native_step_frame(
-                {current.frame_id.epoch, current.frame_id.frame + 1, inputs});
+                {current.frame_id.epoch, current.frame_id.frame + 1,
+                 std::span<const native::NativeInputAssignment>(inputs.data(), input_count)});
         }
         if (status.code == static_cast<std::int32_t>(native::NativeStatus::end_of_trace)) {
             std::fprintf(stdout, "AYTHER_NATIVE_EOF frame=%llu\n",

@@ -1,6 +1,8 @@
 #include "runtime_options.h"
 
 #include <charconv>
+#include <cmath>
+#include <cstdlib>
 #include <optional>
 #include <string_view>
 #include <system_error>
@@ -194,6 +196,86 @@ RuntimeOptionsParseResult RuntimeOptions::parse(const int argc, char *const argv
             options.native_audio_device = true;
         } else if (argument == "--native-gpu-probe") {
             options.native_gpu_probe = true;
+        } else if (argument == "--native-peripheral") {
+            std::string spec;
+            if (auto error = read_string(argument, spec))
+                return RuntimeOptionsParseResult{std::move(*error)};
+            const auto colon = spec.find(':');
+            if (colon != 1 || (spec[0] != '0' && spec[0] != '1')) {
+                return RuntimeOptionsParseResult{make_error(
+                    RuntimeOptionErrorCode::value_out_of_domain, argument, spec,
+                    static_cast<std::size_t>(index))};
+            }
+            const unsigned port = static_cast<unsigned>(spec[0] - '0');
+            const std::string_view kind = std::string_view(spec).substr(2);
+            std::uint64_t code = 0;
+            if (kind == "three_button")
+                code = 0;
+            else if (kind == "six_button")
+                code = 1;
+            else if (kind == "team_player")
+                code = 2;
+            else if (kind == "four_way_play")
+                code = 3;
+            else if (kind == "mega_mouse")
+                code = 4;
+            else if (kind == "menacer")
+                code = 5;
+            else if (kind == "justifier")
+                code = 6;
+            else {
+                return RuntimeOptionsParseResult{make_error(
+                    RuntimeOptionErrorCode::value_out_of_domain, argument, spec,
+                    static_cast<std::size_t>(index))};
+            }
+            options.native_peripherals[port] = code;
+        } else if (argument == "--native-overclock") {
+            std::string raw;
+            if (auto error = read_string(argument, raw))
+                return RuntimeOptionsParseResult{std::move(*error)};
+            const auto parsed =
+                parse_unsigned<std::uint32_t>(raw, argument, static_cast<std::size_t>(index));
+            if (std::holds_alternative<RuntimeOptionError>(parsed))
+                return RuntimeOptionsParseResult{std::get<RuntimeOptionError>(parsed)};
+            const auto pct = std::get<std::uint32_t>(parsed);
+            if (pct < 100 || pct > 400) {
+                return RuntimeOptionsParseResult{make_error(
+                    RuntimeOptionErrorCode::value_out_of_domain, argument, raw,
+                    static_cast<std::size_t>(index))};
+            }
+            options.native_overclock_pct = pct;
+        } else if (argument == "--native-ym") {
+            std::string raw;
+            if (auto error = read_string(argument, raw))
+                return RuntimeOptionsParseResult{std::move(*error)};
+            if (raw == "ym2612")
+                options.native_ym_variant = 0;
+            else if (raw == "ym3438")
+                options.native_ym_variant = 1;
+            else {
+                return RuntimeOptionsParseResult{make_error(
+                    RuntimeOptionErrorCode::value_out_of_domain, argument, raw,
+                    static_cast<std::size_t>(index))};
+            }
+        } else if (argument == "--audio-eq-low" || argument == "--audio-eq-mid" ||
+                   argument == "--audio-eq-high") {
+            std::string raw;
+            if (auto error = read_string(argument, raw))
+                return RuntimeOptionsParseResult{std::move(*error)};
+            char *end = nullptr;
+            const double db = std::strtod(raw.c_str(), &end);
+            if (end == raw.c_str() || *end != '\0' || !std::isfinite(db) || db < -12.0 ||
+                db > 12.0) {
+                return RuntimeOptionsParseResult{make_error(
+                    RuntimeOptionErrorCode::value_out_of_domain, argument, raw,
+                    static_cast<std::size_t>(index))};
+            }
+            if (argument == "--audio-eq-low")
+                options.audio_eq_low_db = db;
+            else if (argument == "--audio-eq-mid")
+                options.audio_eq_mid_db = db;
+            else
+                options.audio_eq_high_db = db;
         } else if (argument == "--core") {
             if (auto error = read_string(argument, options.core_path)) {
                 return RuntimeOptionsParseResult{std::move(*error)};

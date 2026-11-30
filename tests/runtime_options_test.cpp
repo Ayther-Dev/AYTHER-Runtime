@@ -366,6 +366,29 @@ int main() {
     expect_error({"ayther_runtime", "--exit-button-text"}, RuntimeOptionErrorCode::missing_value,
                  "--exit-button-text", "the exit label needs a value");
 
+    {
+        const auto demand = parse({"ayther_runtime", "--provider", "tessera", "--frames", "10",
+                                   "--native-peripheral", "0:team_player", "--native-peripheral",
+                                   "1:mega_mouse", "--native-overclock", "200", "--native-ym",
+                                   "ym3438", "--audio-eq-low", "4.5", "--audio-eq-mid", "-2.0",
+                                   "--audio-eq-high", "3.0", "game.bin"});
+        const auto *o = demand.options();
+        check(o != nullptr && o->native_peripherals[0] == 2 && o->native_peripherals[1] == 4 &&
+                  o->native_overclock_pct == 200 && o->native_ym_variant == 1 &&
+                  o->audio_eq_low_db == 4.5 && o->audio_eq_mid_db == -2.0 &&
+                  o->audio_eq_high_db == 3.0,
+              "phase 7 on-demand native and audio EQ options parse");
+    }
+    expect_error({"ayther_runtime", "--native-overclock", "50"},
+                 RuntimeOptionErrorCode::value_out_of_domain, "--native-overclock",
+                 "overclock below 100 is rejected");
+    expect_error({"ayther_runtime", "--native-ym", "ym2413"},
+                 RuntimeOptionErrorCode::value_out_of_domain, "--native-ym",
+                 "unknown YM variant is rejected");
+    expect_error({"ayther_runtime", "--audio-eq-low", "20.0"},
+                 RuntimeOptionErrorCode::value_out_of_domain, "--audio-eq-low",
+                 "EQ gain out of [-12, 12] dB is rejected");
+
     std::printf("\n%d passed, %d failed\n", passed, failed);
     return failed == 0 ? 0 : 1;
 }
