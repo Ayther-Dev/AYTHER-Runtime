@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ayther::runtime {
@@ -25,9 +26,14 @@ struct NativeSessionConfigResult {
     std::string message;
 };
 
-/// Builds the megadrive configuration for `content`. `memory` is the initial
+/// Infers a Tessera system override from the ROM path extension when header
+/// bytes alone are ambiguous (currently `.sg` -> `TESSERA_SYSTEM_SG1000` (4)).
+[[nodiscard]] std::uint32_t infer_native_system_override(std::string_view rom_path);
+
+/// Builds the native configuration for `content`. `memory` is the initial
 /// persistent memory; empty means native_persistent_memory_bytes of zeros.
 [[nodiscard]] NativeSessionConfigResult megadrive_session_config(std::vector<std::uint8_t> content,
-                                                                 std::vector<std::uint8_t> memory);
+                                                                 std::vector<std::uint8_t> memory,
+                                                                 std::uint32_t system_override = 0);
 
 } // namespace ayther::runtime

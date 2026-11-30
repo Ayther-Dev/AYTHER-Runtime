@@ -369,7 +369,8 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
             if (!rom_file.good() && !rom_file.eof())
                 rom_bytes.clear();
         }
-        auto prepared = ayther::runtime::megadrive_session_config(std::move(rom_bytes), {});
+        auto prepared = ayther::runtime::megadrive_session_config(
+            std::move(rom_bytes), {}, ayther::runtime::infer_native_system_override(rom_path_str));
         if (!prepared.ok) {
             const bool unsupported = prepared.reason == "core.unsupported_system";
             std::fprintf(stderr, "[ayther_runtime] %s\n", prepared.message.c_str());
