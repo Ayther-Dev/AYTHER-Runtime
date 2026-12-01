@@ -1,9 +1,9 @@
 #include "audio_equalizer.h"
 
-#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <vector>
 
 using ayther::runtime::AudioEqualizer;
@@ -11,6 +11,13 @@ using ayther::runtime::AudioEqualizer;
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
+
+void check(bool condition, const char *message) {
+    if (!condition) {
+        std::fprintf(stderr, "audio_equalizer_tests failed: %s\n", message);
+        std::abort();
+    }
+}
 
 std::vector<std::int16_t> make_sine_stereo(double freq_hz, std::size_t frames, double amplitude) {
     std::vector<std::int16_t> pcm(frames * 2);
@@ -35,30 +42,30 @@ double rms(const std::vector<std::int16_t> &pcm, std::size_t skip_frames) {
 
 void test_bypass_is_bit_identical() {
     AudioEqualizer eq;
-    assert(!eq.active());
+    check(!eq.active(), "bypass should be inactive");
     const auto original = make_sine_stereo(1000.0, 2048, 8000.0);
     auto processed = original;
     eq.process_s16_stereo(processed);
-    assert(processed == original);
+    check(processed == original, "bypass must be bit-identical");
 }
 
 void test_low_boost_and_high_cut() {
     AudioEqualizer eq;
     eq.configure({+9.0, 0.0, -9.0});
-    assert(eq.active());
+    check(eq.active(), "configured equalizer should be active");
 
     auto low = make_sine_stereo(60.0, 4800, 4000.0);
     const double low_before = rms(low, 1200);
     eq.process_s16_stereo(low);
     const double low_after = rms(low, 1200);
-    assert(low_after > low_before * 1.5);
+    check(low_after > low_before * 1.5, "low boost should amplify 60 Hz");
 
     eq.reset();
     auto high = make_sine_stereo(10000.0, 4800, 8000.0);
     const double high_before = rms(high, 1200);
     eq.process_s16_stereo(high);
     const double high_after = rms(high, 1200);
-    assert(high_after < high_before * 0.6);
+    check(high_after < high_before * 0.6, "high cut should attenuate 10 kHz");
 }
 
 } // namespace

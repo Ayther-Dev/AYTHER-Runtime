@@ -178,9 +178,173 @@ int cross_pack(const std::string &runtime, const std::string &rom, const std::st
     return 0;
 }
 
+struct NativeRunMetrics {
+    std::vector<std::map<std::string, std::string>> frames;
+    std::map<std::string, std::string> audio;
+};
+
+NativeRunMetrics run_native_case(const std::string &runtime, const std::string &arguments,
+                                 const std::filesystem::path &scratch, std::size_t expected_frames,
+                                 const std::string &label) {
+    int code = -1;
+    const auto output = run(runtime, arguments, scratch, code);
+    require(code == 0, label + ": Runtime failed: " + output);
+    require(output.find("AYTHER_NATIVE_DONE frames=" + std::to_string(expected_frames)) !=
+                std::string::npos,
+            label + ": did not complete " + std::to_string(expected_frames) + " frames");
+    NativeRunMetrics result;
+    std::istringstream lines(output);
+    std::string line;
+    while (std::getline(lines, line)) {
+        if (line.starts_with("AYTHER_NATIVE_FRAME "))
+            result.frames.push_back(fields(line));
+        else if (line.starts_with("AYTHER_NATIVE_AUDIO "))
+            result.audio = fields(line);
+    }
+    require(result.frames.size() == expected_frames,
+            label + ": frame count mismatch (" + std::to_string(result.frames.size()) + ")");
+    return result;
+}
+
+void assert_contract_identities_equal(const NativeRunMetrics &baseline,
+                                      const NativeRunMetrics &candidate, const std::string &label,
+                                      bool check_pcm) {
+    require(baseline.frames.size() == candidate.frames.size(),
+            label + ": frame count differs from baseline");
+    for (std::size_t i = 0; i < baseline.frames.size(); ++i) {
+        require(candidate.frames[i].at("frame") == baseline.frames[i].at("frame") &&
+                    candidate.frames[i].at("original") == baseline.frames[i].at("original") &&
+                    candidate.frames[i].at("presented") == baseline.frames[i].at("presented"),
+                label + ": visual contract identity changed at frame " + std::to_string(i + 1));
+        if (check_pcm) {
+            require(candidate.frames[i].at("pcm") == baseline.frames[i].at("pcm"),
+                    label + ": PCM contract identity changed at frame " + std::to_string(i + 1));
+        }
+    }
+}
+
+/// Spec 008 (TP-701): product-path consolidation for peripherals, 68k overclock,
+/// YM2612/YM3438 variants and 3-band output equalizer, verifying contract
+/// frame/PCM identity invariance.
+int phase7_product(const std::string &runtime, const std::string &fx03_rom,
+                   const std::string &fx03_pack, const std::string &fx03_trust,
+                   const std::string &fx02_rom) {
+    const auto root = std::filesystem::temp_directory_path() /
+                      ("ayther-tessera-phase7-" +
+                       std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(root);
+    _putenv_s("APPDATA", root.string().c_str());
+
+    const std::string fx03_base_args = "--provider tessera --rom " + quote(fx03_rom) +
+                                       " --pack " + quote(fx03_pack) + " --trust-registry " +
+                                       quote(fx03_trust) + " --frames 30 --native-input-mask 1";
+    const auto base = run_native_case(runtime, fx03_base_args, root / "base.txt", 30, "base");
+
+    const std::array<const char *, 6> peripherals{
+        "0:six_button", "0:team_player", "1:four_way_play",
+        "0:mega_mouse", "1:menacer",     "1:justifier",
+    };
+    for (const char *p : peripherals) {
+        const std::string label = std::string("peripheral ") + p;
+        const auto res =
+            run_native_case(runtime, fx03_base_args + " --native-peripheral " + p,
+                            root / "periph.txt", 30, label);
+        assert_contract_identities_equal(base, res, label, true);
+    }
+
+    const auto oc100 =
+        run_native_case(runtime, fx03_base_args + " --native-overclock 100",
+                        root / "overclock100.txt", 30, "overclock 100");
+    assert_contract_identities_equal(base, oc100, "overclock 100", true);
+
+    for (const char *oc : {"200", "250"}) {
+        const std::string label = std::string("overclock ") + oc;
+        const auto run_a =
+            run_native_case(runtime, fx03_base_args + " --native-overclock " + oc,
+                            root / "overclock_a.txt", 30, label + " a");
+        const auto run_b =
+            run_native_case(runtime, fx03_base_args + " --native-overclock " + oc,
+                            root / "overclock_b.txt", 30, label + " b");
+        assert_contract_identities_equal(run_a, run_b, label + " determinism", true);
+    }
+
+    for (const char *ym : {"ym2612", "ym3438"}) {
+        const std::string label = std::string("ym ") + ym;
+        const auto res =
+            run_native_case(runtime, fx03_base_args + " --native-ym " + ym,
+                            root / "ym.txt", 30, label);
+        assert_contract_identities_equal(base, res, label, false);
+    }
+
+    const auto eq_fx03 = run_native_case(
+        runtime,
+        fx03_base_args +
+            " --native-audio-device --audio-eq-low -6 --audio-eq-mid 3 --audio-eq-high 6",
+        root / "eq_fx03.txt", 30, "eq fx03");
+    assert_contract_identities_equal(base, eq_fx03, "eq fx03", true);
+    require(!eq_fx03.audio.empty() && std::stoull(eq_fx03.audio.at("device")) > 0 &&
+                std::stoull(eq_fx03.audio.at("source_frames")) > 0,
+            "eq fx03: audio device metrics missing");
+
+    const std::string fx02_base_args = "--provider tessera --rom " + quote(fx02_rom) +
+                                       " --frames 60 --native-input-mask 32 --native-audio-device";
+    const auto fx02_base =
+        run_native_case(runtime, fx02_base_args, root / "fx02_base.txt", 60, "fx02 base");
+    const auto fx02_eq = run_native_case(
+        runtime,
+        fx02_base_args + " --audio-eq-low -6 --audio-eq-mid 3 --audio-eq-high 6",
+        root / "fx02_eq.txt", 60, "fx02 eq");
+    assert_contract_identities_equal(fx02_base, fx02_eq, "fx02 eq", true);
+    require(!fx02_eq.audio.empty() && std::stoull(fx02_eq.audio.at("device")) > 0 &&
+                std::stoull(fx02_eq.audio.at("source_frames")) > 0 &&
+                std::stoi(fx02_eq.audio.at("source_peak")) > 16,
+            "fx02 eq: active audio device delivery failed");
+
+    for (const char *ym : {"ym2612", "ym3438"}) {
+        const std::string label = std::string("fx02 ym ") + ym;
+        const auto res =
+            run_native_case(runtime, fx02_base_args + " --native-ym " + ym,
+                            root / "fx02_ym.txt", 60, label);
+        assert_contract_identities_equal(fx02_base, res, label, false);
+        require(!res.audio.empty() && std::stoull(res.audio.at("device")) > 0 &&
+                    std::stoull(res.audio.at("source_frames")) > 0 &&
+                    std::stoi(res.audio.at("source_peak")) > 16,
+                label + ": active audio device delivery failed");
+    }
+
+    // Full RuntimeApplication product path (Vulkan swapchain + overlay + capture):
+    // applying Phase 7 controls + EQ together must preserve the captured original frame.
+    const auto full_base = cross_run(runtime, "--provider tessera", fx03_rom, fx03_pack,
+                                     fx03_trust, root / "full_base");
+    const auto full_phase7 = cross_run(
+        runtime,
+        "--provider tessera --native-peripheral 0:team_player --native-overclock 100 "
+        "--native-ym ym3438 --audio-eq-low -6 --audio-eq-mid 3 --audio-eq-high 6",
+        fx03_rom, fx03_pack, fx03_trust, root / "full_phase7");
+    require(!full_base.original.empty() && full_base.original == full_phase7.original,
+            "Full RuntimeApplication path original capture changed with Phase 7 options");
+
+    std::error_code ignored;
+    std::filesystem::remove_all(root, ignored);
+    std::cout << "Native Runtime Phase 7 product consolidation (peripherals, overclock, YM, EQ) "
+                 "passed\n";
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
+    if (argc == 6 && std::string(argv[1]) == "--phase7-product") {
+        try {
+            return phase7_product(argv[2], argv[3], argv[4], argv[5],
+                                  (std::filesystem::path(argv[3]).parent_path().parent_path() /
+                                   "fx02" / "program.md")
+                                      .string());
+        } catch (const std::exception &error) {
+            std::cerr << error.what() << '\n';
+            return 1;
+        }
+    }
     if ((argc == 6 || argc == 7) && std::string(argv[1]) == "--cross-pack") {
         try {
             return cross_pack(argv[2], argv[3], argv[4], argv[5], argc == 7 ? argv[6] : "");

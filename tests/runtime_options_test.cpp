@@ -373,8 +373,8 @@ int main() {
                                    "ym3438", "--audio-eq-low", "4.5", "--audio-eq-mid", "-2.0",
                                    "--audio-eq-high", "3.0", "game.bin"});
         const auto *o = demand.options();
-        check(o != nullptr && o->native_peripherals[0] == 2 && o->native_peripherals[1] == 4 &&
-                  o->native_overclock_pct == 200 && o->native_ym_variant == 1 &&
+        check(o != nullptr && o->native_peripherals[0] == 2U && o->native_peripherals[1] == 4U &&
+                  o->native_overclock_pct == 200U && o->native_ym_variant == 1U &&
                   o->audio_eq_low_db == 4.5 && o->audio_eq_mid_db == -2.0 &&
                   o->audio_eq_high_db == 3.0,
               "phase 7 on-demand native and audio EQ options parse");

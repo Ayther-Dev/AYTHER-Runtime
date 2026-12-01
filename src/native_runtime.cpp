@@ -630,7 +630,9 @@ int run_native_runtime(const RuntimeOptions &options) {
             // Every control of active pads each frame (-15 input_incomplete
             // otherwise); the mask drives the first pad's buttons.
             std::array<native::NativeInputAssignment, 48> inputs{};
-            const std::size_t input_count = multitap_active ? 48U : 24U;
+            // Demand controls submitted at frame 0 take effect during frame 1's
+            // step, so the multitap 48-input layout starts on frame 2 (completed >= 1).
+            const std::size_t input_count = (multitap_active && completed >= 1) ? 48U : 24U;
             for (std::uint16_t index = 0; index < input_count; ++index)
                 inputs[index] = {
                     static_cast<std::uint16_t>(index / 12), static_cast<std::uint16_t>(index % 12),

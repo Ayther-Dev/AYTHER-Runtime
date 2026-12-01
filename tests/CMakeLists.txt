@@ -1206,6 +1206,14 @@ if(AYTHER_ENABLE_GPU_TESTS)
             "${AYTHER_TESSERA_TEST_FIXTURE_DIR}/fx02/program.md")
     set_tests_properties(tessera_runtime_active_audio PROPERTIES
         LABELS "integration;tessera;FX-02;audio" TIMEOUT 120)
+    add_test(NAME tessera_runtime_phase7
+        COMMAND tessera_runtime_test --phase7-product
+            "$<TARGET_FILE:ayther_runtime>"
+            "${AYTHER_TESSERA_TEST_FIXTURE_DIR}/fx03/fx03_rom.md"
+            "${AYTHER_TESSERA_TEST_FIXTURE_DIR}/fx03/fx03.ay"
+            "${AYTHER_TESSERA_TEST_FIXTURE_DIR}/fx03/trust.toml")
+    set_tests_properties(tessera_runtime_phase7 PROPERTIES
+        LABELS "integration;tessera;phase7;audio" TIMEOUT 180)
     add_test(NAME tessera_runtime_gpu_audio
         COMMAND tessera_runtime_test
             "$<TARGET_FILE:ayther_runtime>"
