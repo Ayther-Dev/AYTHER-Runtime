@@ -3,18 +3,18 @@
   "dependency": "AYTHER Engine",
   "repository": "https://github.com/Ayther-Dev/AYTHER-Engine",
   "release": {
-    "tag": "native-v0.1.0-rc.32",
-    "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/tag/native-v0.1.0-rc.32",
+    "tag": "native-v0.1.0-rc.33",
+    "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/tag/native-v0.1.0-rc.33",
     "checksums": {
       "fileName": "CHECKSUMS.sha256",
-      "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/native-v0.1.0-rc.32/CHECKSUMS.sha256",
-      "sha256": "2c258dba65e36e648d1213e846196ab1e3b58702cabf0992b0c61f3b1a36c3dd"
+      "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/native-v0.1.0-rc.33/CHECKSUMS.sha256",
+      "sha256": "01773b969a6a75bc30b791a5327ed20eb92e4eb2053399ad174f9031abd031df"
     }
   },
   "attestation": {
     "repository": "Ayther-Dev/AYTHER-Engine",
     "signerWorkflow": "Ayther-Dev/AYTHER-Engine/.github/workflows/native-release.yml",
-    "sourceRef": "refs/tags/native-v0.1.0-rc.32",
+    "sourceRef": "refs/tags/native-v0.1.0-rc.33",
     "predicateType": "https://slsa.dev/provenance/v1"
   },
   "artifacts": [
@@ -23,9 +23,9 @@
       "architecture": "x86_64",
       "variant": "engine-vpx",
       "vpx": true,
-      "fileName": "ayther-engine-vpx-native-v0.1.0-rc.32-windows-x86_64.zip",
-      "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/native-v0.1.0-rc.32/ayther-engine-vpx-native-v0.1.0-rc.32-windows-x86_64.zip",
-      "sha256": "99dbe722eb08307d0bf487c26157e4d196e3fa6acffce0c790b1bf326c502be2"
+      "fileName": "ayther-engine-vpx-native-v0.1.0-rc.33-windows-x86_64.zip",
+      "url": "https://github.com/Ayther-Dev/AYTHER-Engine/releases/download/native-v0.1.0-rc.33/ayther-engine-vpx-native-v0.1.0-rc.33-windows-x86_64.zip",
+      "sha256": "c15b906f1de19f03672f0acde36c30e4b24dde967053d98726a6ef5547ffbf34"
     }
   ]
 }
