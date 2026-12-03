@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 // Spec 002, plan §5.14 (RF-2.1, RF-2.3, RF-2.5): runs one request at a time on a worker
 // thread. The observer events are queued for the interface thread, which drains them each
@@ -48,4 +48,4 @@ class LauncherRunner final {
     std::vector<RunnerEvent> events_;
 };
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

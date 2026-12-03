@@ -10,7 +10,7 @@
 #include <thread>
 #include <variant>
 
-namespace la = ayther::replay_qa_launcher;
+namespace la = ayther::doki;
 namespace qa = ayther::minos;
 
 namespace {

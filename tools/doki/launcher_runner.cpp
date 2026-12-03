@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 class LauncherRunner::QueueObserver final : public minos::CheckObserver {
   public:
@@ -61,4 +61,4 @@ std::vector<RunnerEvent> LauncherRunner::drain() {
     return std::exchange(events_, {});
 }
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

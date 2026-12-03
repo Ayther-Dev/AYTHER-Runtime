@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <utility>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 namespace {
 
 constexpr DialogFilter any_file{"*", "*"};
@@ -205,4 +205,4 @@ std::string phase_line(const LauncherModel &model, LauncherLanguage language) {
     return line;
 }
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

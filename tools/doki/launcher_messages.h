@@ -6,7 +6,7 @@
 #include <span>
 #include <string_view>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 // Spec 002 (RNF-7; plan §5.14): the texts of the launcher, Spanish by default.
 enum class LauncherLanguage { spanish, english };
@@ -71,4 +71,4 @@ enum class LauncherText {
                                            minos::ValueSource source) noexcept;
 [[nodiscard]] LauncherLanguage parse_launcher_language(std::string_view code) noexcept;
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

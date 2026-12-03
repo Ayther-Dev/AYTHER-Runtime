@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace la = ayther::replay_qa_launcher;
+namespace la = ayther::doki;
 namespace qa = ayther::minos;
 
 namespace {

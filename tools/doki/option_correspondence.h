@@ -4,7 +4,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 // Spec 002, plan §5.1 (RF-1.8; BR-171): the correspondence between the replay options of the
 // reference version, read from its frozen inventory, and the fields of the delivered launcher.
@@ -20,4 +20,4 @@ struct CorrespondenceError {
 [[nodiscard]] std::variant<std::string, CorrespondenceError>
 format_option_correspondence(std::string_view reference_inventory);
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

@@ -11,7 +11,7 @@
 #include <sstream>
 #include <vector>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 namespace {
 
 struct ReferenceOption {
@@ -177,4 +177,4 @@ format_option_correspondence(std::string_view reference_inventory) {
     return output.str();
 }
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

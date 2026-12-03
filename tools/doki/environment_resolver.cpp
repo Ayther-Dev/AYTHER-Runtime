@@ -4,7 +4,7 @@
 
 #include <system_error>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 std::string_view runtime_executable_name() noexcept {
 #ifdef _WIN32
@@ -27,4 +27,4 @@ EnvironmentValues resolve_environment(const std::filesystem::path &launcher_dire
     return values;
 }
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

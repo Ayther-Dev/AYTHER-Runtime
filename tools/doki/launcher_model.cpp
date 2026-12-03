@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 namespace {
 
 LauncherText playback_text(minos::PlaybackKind kind) noexcept {
@@ -396,4 +396,4 @@ std::vector<std::string> apply_prefill(LauncherModel &model, std::string_view te
     return errors;
 }
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

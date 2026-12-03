@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 // Spec 002, plan §5.1 and §5.14 (RF-1.6): what the environment provides without the user
 // typing it: the Runtime installed beside the launcher and the core of the Play CE
@@ -21,4 +21,4 @@ struct EnvironmentValues {
                                                     const std::filesystem::path &play_config,
                                                     std::string_view rom);
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 // Spec 002, plan §5.14: what the window draws, derived from the model without GPU. The
 // window only lays these values out with Dear ImGui and opens the SDL3 dialogs.
@@ -102,4 +102,4 @@ struct ResultsView {
 // RF-2.3: the phase of the request and the take in progress, from 1.
 [[nodiscard]] std::string phase_line(const LauncherModel &model, LauncherLanguage language);
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

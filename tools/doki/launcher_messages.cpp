@@ -2,7 +2,7 @@
 
 #include <array>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 namespace {
 
 struct Text {
@@ -172,4 +172,4 @@ LauncherLanguage parse_launcher_language(std::string_view code) noexcept {
     return code == "en" ? LauncherLanguage::english : LauncherLanguage::spanish;
 }
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki

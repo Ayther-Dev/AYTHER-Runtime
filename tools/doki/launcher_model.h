@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::replay_qa_launcher {
+namespace ayther::doki {
 
 // Spec 002, plan §5.14 (RF-1, RF-2): the pure model of the launcher form. One field per
 // option of the table; it builds the ReplayRequest, keeps the result of the preflight per
@@ -147,4 +147,4 @@ class LauncherModel final {
     std::vector<minos::FieldIssue> run_issues_;
 };
 
-} // namespace ayther::replay_qa_launcher
+} // namespace ayther::doki
