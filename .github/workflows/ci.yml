@@ -82,13 +82,13 @@ jobs:
           restore-keys: |
             vcpkg-${{ runner.os }}-${{ github.job }}-${{ matrix.preset || 'default' }}-
 
-      - name: Bootstrap locked native Engine rc.31 and Tessera
+      - name: Bootstrap locked native Engine rc.32 and Tessera
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $lock = Get-Content dependencies/ayther-engine.lock.json -Raw | ConvertFrom-Json
-          if ($lock.release.tag -cne "v0.1.0-rc.31") {
-              throw "RF-18 requires Engine v0.1.0-rc.31; lock contains '$($lock.release.tag)'."
+          if ($lock.release.tag -cne "v0.1.0-rc.32") {
+              throw "RF-18 requires Engine v0.1.0-rc.32; lock contains '$($lock.release.tag)'."
           }
 
           Start-Transcript -Path artifacts/bootstrap.log
@@ -283,13 +283,13 @@ jobs:
           BASE_REVISION: ${{ github.event.pull_request.base.sha }}
         run: bash tools/run_clang_format_changed.sh "${BASE_REVISION}" HEAD
 
-      - name: Bootstrap locked Engine rc.31
+      - name: Bootstrap locked Engine rc.32
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $lock = Get-Content dependencies/ayther-engine.lock.json -Raw | ConvertFrom-Json
-          if ($lock.release.tag -cne "v0.1.0-rc.31") {
-              throw "RF-18 requires Engine v0.1.0-rc.31; lock contains '$($lock.release.tag)'."
+          if ($lock.release.tag -cne "v0.1.0-rc.32") {
+              throw "RF-18 requires Engine v0.1.0-rc.32; lock contains '$($lock.release.tag)'."
           }
 
           Start-Transcript -Path artifacts/bootstrap.log
