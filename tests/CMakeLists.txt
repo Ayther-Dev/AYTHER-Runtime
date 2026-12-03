@@ -1121,6 +1121,19 @@ add_test(
 add_subdirectory(audio_qa)
 add_subdirectory(replay_inspection)
 
+add_executable(sg1000_detection_tests
+    sg1000_detection_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/native_session_config.cpp)
+target_include_directories(sg1000_detection_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+target_link_libraries(sg1000_detection_tests PRIVATE Ayther::engine)
+set_target_properties(sg1000_detection_tests PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+add_test(NAME tessera_runtime_sg1000_detection
+    COMMAND sg1000_detection_tests
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set_tests_properties(tessera_runtime_sg1000_detection PROPERTIES
+    LABELS "integration;tessera;sg1000" TIMEOUT 30)
+
 if(AYTHER_ENABLE_TESSERA_NATIVE)
 set(AYTHER_TESSERA_TEST_FIXTURE_DIR "" CACHE PATH
     "Locally generated Tessera/Engine fixtures, outside the source checkout")

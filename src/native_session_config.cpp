@@ -20,14 +20,27 @@ NativeSessionConfigResult failure(std::string reason, std::string message) {
 
 } // namespace
 
-NativeSessionConfigResult megadrive_session_config(Bytes content, Bytes memory) {
+std::uint32_t infer_native_system_override(std::string_view rom_path) {
+    const auto dot = rom_path.rfind('.');
+    if (dot == std::string_view::npos)
+        return 0;
+    const auto ext = rom_path.substr(dot);
+    if (ext.size() == 3 && (ext[1] == 's' || ext[1] == 'S') && (ext[2] == 'g' || ext[2] == 'G')) {
+        return 4; // TESSERA_SYSTEM_SG1000
+    }
+    return 0;
+}
+
+NativeSessionConfigResult megadrive_session_config(Bytes content, Bytes memory,
+                                                   std::uint32_t system_override) {
     if (content.empty())
         return failure("native.config_failed", "la ROM esta vacia");
     if (memory.empty())
         memory.resize(native_persistent_memory_bytes);
 
     native::NativeDetection detection;
-    const native::NativeResult detected = native::NativeEmulation::detect(content, 0, detection);
+    const native::NativeResult detected =
+        native::NativeEmulation::detect(content, system_override, detection);
     if (detected.code != 0)
         return failure("native.unavailable",
                        "el Engine no pudo detectar el sistema con Tessera (codigo " +
