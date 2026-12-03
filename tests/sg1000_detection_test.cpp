@@ -23,7 +23,7 @@ bool has_backend(std::string_view id) {
     std::vector<ayther::engine::NativeBackendInfo> list;
     if (ayther::engine::NativeEmulation::backends(list).code != 0)
         return false;
-    for (const auto& backend : list) {
+    for (const auto &backend : list) {
         if (backend.id == id)
             return true;
     }
@@ -46,7 +46,8 @@ int main() {
         return 1;
     if (!require(infer_native_system_override("game.sms") == 0, ".sms should not override"))
         return 1;
-    if (!require(infer_native_system_override("sg") == 0, "filename without dot should not override"))
+    if (!require(infer_native_system_override("sg") == 0,
+                 "filename without dot should not override"))
         return 1;
     if (!require(infer_native_system_override("") == 0, "empty path should not override"))
         return 1;
@@ -75,7 +76,8 @@ int main() {
             return 1;
 
         std::unique_ptr<ayther::engine::NativeEmulation> emulation;
-        const auto created = ayther::engine::NativeEmulation::create(with_override.config, emulation);
+        const auto created =
+            ayther::engine::NativeEmulation::create(with_override.config, emulation);
         if (!require(created.code == 0 && emulation != nullptr,
                      "NativeEmulation::create for sg1000 failed")) {
             return 1;
@@ -89,20 +91,21 @@ int main() {
 
         for (int frame = 0; frame < 5; ++frame) {
             ayther::engine::NativeSessionInfo current{};
-            if (!require(emulation->info(current).code == 0, "SG-1000 NativeEmulation::info failed"))
+            if (!require(emulation->info(current).code == 0,
+                         "SG-1000 NativeEmulation::info failed"))
                 return 1;
             const auto stepped = emulation->step(
                 {current.frame_id.epoch, current.frame_id.frame + 1, neutral_input});
-            if (!require(stepped.code == 0,
-                         "SG-1000 NativeEmulation::step failed")) {
+            if (!require(stepped.code == 0, "SG-1000 NativeEmulation::step failed")) {
                 std::cerr << "  stepped.code=" << stepped.code << '\n';
                 return 1;
             }
         }
         (void)emulation->close();
     } else {
-        if (!require(!with_override.ok && with_override.reason == "native.unavailable",
-                     "without sg1000 backend, system 4 detection should fail with native.unavailable")) {
+        if (!require(
+                !with_override.ok && with_override.reason == "native.unavailable",
+                "without sg1000 backend, system 4 detection should fail with native.unavailable")) {
             return 1;
         }
     }
