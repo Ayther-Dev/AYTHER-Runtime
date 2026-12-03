@@ -1,7 +1,7 @@
 find_package(tomlplusplus 3.4.0 EXACT CONFIG REQUIRED)
 find_package(zstd CONFIG REQUIRED)
 
-add_library(ayther_audio_qa_domain STATIC reference_model.cpp runtime_reference_comparison.cpp
+add_library(minos_domain STATIC reference_model.cpp runtime_reference_comparison.cpp
     content_hash.cpp fact_model.cpp fact_trace_summary.cpp mix_model.cpp audio_chunk.cpp
     inspection_fact_builder.cpp
     material_consumption_guard.cpp
@@ -20,169 +20,169 @@ add_library(ayther_audio_qa_domain STATIC reference_model.cpp runtime_reference_
     evidence_quota.cpp
     capability_gate.cpp capability_report.cpp progress_watchdog.cpp
     cancellation_window.cpp)
-target_include_directories(ayther_audio_qa_domain PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_features(ayther_audio_qa_domain PUBLIC cxx_std_20)
-target_link_libraries(ayther_audio_qa_domain PRIVATE zstd::libzstd)
-set_target_properties(ayther_audio_qa_domain PROPERTIES CXX_EXTENSIONS OFF)
+target_include_directories(minos_domain PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(minos_domain PUBLIC cxx_std_20)
+target_link_libraries(minos_domain PRIVATE zstd::libzstd)
+set_target_properties(minos_domain PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa_domain PROPERTIES
+    set_target_properties(minos_domain PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 if(MSVC)
-    target_compile_options(ayther_audio_qa_domain PRIVATE /W4 /WX /permissive- /EHsc)
+    target_compile_options(minos_domain PRIVATE /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_domain PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    target_compile_options(minos_domain PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-add_library(ayther_audio_qa_materials STATIC material_staging_budget.cpp
+add_library(minos_materials STATIC material_staging_budget.cpp
     pinned_take.cpp pinned_pack.cpp pinned_game_materials.cpp)
-target_include_directories(ayther_audio_qa_materials PUBLIC
+target_include_directories(minos_materials PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_features(ayther_audio_qa_materials PUBLIC cxx_std_20)
-target_link_libraries(ayther_audio_qa_materials PUBLIC ayther_audio_qa_domain)
-set_target_properties(ayther_audio_qa_materials PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_features(minos_materials PUBLIC cxx_std_20)
+target_link_libraries(minos_materials PUBLIC minos_domain)
+set_target_properties(minos_materials PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa_materials PROPERTIES
+    set_target_properties(minos_materials PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 
-add_library(ayther_audio_qa_preparation STATIC isolated_saves.cpp
+add_library(minos_preparation STATIC isolated_saves.cpp
     isolated_runtime_data.cpp)
-target_include_directories(ayther_audio_qa_preparation PUBLIC
+target_include_directories(minos_preparation PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_features(ayther_audio_qa_preparation PUBLIC cxx_std_20)
-target_link_libraries(ayther_audio_qa_preparation PUBLIC ayther_audio_qa_domain)
-set_target_properties(ayther_audio_qa_preparation PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_features(minos_preparation PUBLIC cxx_std_20)
+target_link_libraries(minos_preparation PUBLIC minos_domain)
+set_target_properties(minos_preparation PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa_preparation PROPERTIES
+    set_target_properties(minos_preparation PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 if(MSVC)
-    target_compile_options(ayther_audio_qa_preparation PRIVATE
+    target_compile_options(minos_preparation PRIVATE
         /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_preparation PRIVATE
+    target_compile_options(minos_preparation PRIVATE
         -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-add_library(ayther_audio_qa_evidence STATIC
+add_library(minos_evidence STATIC
     audio_integrity.cpp checkpoint_store.cpp checkpoint_threshold.cpp durable_file.cpp
     exclusive_evidence_directory.cpp
     exclusive_file.cpp fact_fragment_store.cpp fact_integrity.cpp pcm_block_store.cpp
     reference_store.cpp request_ledger.cpp run_recovery.cpp wav_derivation.cpp)
-target_include_directories(ayther_audio_qa_evidence PUBLIC
+target_include_directories(minos_evidence PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_features(ayther_audio_qa_evidence PUBLIC cxx_std_20)
-target_link_libraries(ayther_audio_qa_evidence PUBLIC ayther_audio_qa_domain
+target_compile_features(minos_evidence PUBLIC cxx_std_20)
+target_link_libraries(minos_evidence PUBLIC minos_domain
     PRIVATE tomlplusplus::tomlplusplus)
-set_target_properties(ayther_audio_qa_evidence PROPERTIES CXX_EXTENSIONS OFF)
+set_target_properties(minos_evidence PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa_evidence PROPERTIES
+    set_target_properties(minos_evidence PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 
-add_executable(ayther_audio_qa_wav_export wav_export_main.cpp)
-target_link_libraries(ayther_audio_qa_wav_export PRIVATE ayther_audio_qa_evidence)
-target_compile_features(ayther_audio_qa_wav_export PRIVATE cxx_std_20)
-set_target_properties(ayther_audio_qa_wav_export PROPERTIES CXX_EXTENSIONS OFF)
+add_executable(minos_wav_export wav_export_main.cpp)
+target_link_libraries(minos_wav_export PRIVATE minos_evidence)
+target_compile_features(minos_wav_export PRIVATE cxx_std_20)
+set_target_properties(minos_wav_export PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
-    target_compile_options(ayther_audio_qa_wav_export PRIVATE /W4 /WX /permissive- /EHsc)
+    target_compile_options(minos_wav_export PRIVATE /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_wav_export PRIVATE
+    target_compile_options(minos_wav_export PRIVATE
         -Wall -Wextra -Wpedantic -Werror)
 endif()
 if(MSVC)
-    target_compile_options(ayther_audio_qa_evidence PRIVATE
+    target_compile_options(minos_evidence PRIVATE
         /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_evidence PRIVATE
+    target_compile_options(minos_evidence PRIVATE
         -Wall -Wextra -Wpedantic -Werror)
 endif()
 
 if(MSVC)
-    target_compile_options(ayther_audio_qa_materials PRIVATE
+    target_compile_options(minos_materials PRIVATE
         /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_materials PRIVATE
+    target_compile_options(minos_materials PRIVATE
         -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-add_library(ayther_audio_qa_model_toml STATIC model_toml.cpp control_message.cpp
+add_library(minos_model_toml STATIC model_toml.cpp control_message.cpp
     replay_execution_result.cpp
     fact_batch.cpp pcm_message.cpp cancellation_message.cpp
     play_launch_manifest.cpp session_status_message.cpp)
-target_link_libraries(ayther_audio_qa_model_toml PUBLIC ayther_audio_qa_domain
+target_link_libraries(minos_model_toml PUBLIC minos_domain
     PRIVATE tomlplusplus::tomlplusplus)
-target_link_libraries(ayther_audio_qa_evidence PRIVATE
-    ayther_audio_qa_model_toml)
-set_target_properties(ayther_audio_qa_model_toml PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(minos_evidence PRIVATE
+    minos_model_toml)
+set_target_properties(minos_model_toml PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa_model_toml PROPERTIES
+    set_target_properties(minos_model_toml PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 
-add_library(ayther_audio_qa_transport STATIC inherited_channel.cpp protocol_io.cpp
+add_library(minos_transport STATIC inherited_channel.cpp protocol_io.cpp
     runtime_process.cpp separated_channel_drain.cpp channel_pump.cpp)
-target_include_directories(ayther_audio_qa_transport PUBLIC
+target_include_directories(minos_transport PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_features(ayther_audio_qa_transport PUBLIC cxx_std_20)
-set_target_properties(ayther_audio_qa_transport PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_features(minos_transport PUBLIC cxx_std_20)
+set_target_properties(minos_transport PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa_transport PROPERTIES
+    set_target_properties(minos_transport PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 
 if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
-    add_library(ayther_audio_qa_observation_bridge INTERFACE)
-    target_include_directories(ayther_audio_qa_observation_bridge INTERFACE
+    add_library(minos_observation_bridge INTERFACE)
+    target_include_directories(minos_observation_bridge INTERFACE
         "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_compile_features(ayther_audio_qa_observation_bridge INTERFACE
+    target_compile_features(minos_observation_bridge INTERFACE
         cxx_std_20)
-    target_link_libraries(ayther_audio_qa_observation_bridge INTERFACE
+    target_link_libraries(minos_observation_bridge INTERFACE
         Ayther::engine)
 
-    add_library(ayther_audio_qa_engine_replay STATIC
+    add_library(minos_engine_replay STATIC
         engine_game_state_restore.cpp engine_hd_initialization.cpp
         engine_recording_replay.cpp engine_replay_production_close.cpp
         replay_trace.cpp)
-    target_include_directories(ayther_audio_qa_engine_replay PUBLIC
+    target_include_directories(minos_engine_replay PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_compile_features(ayther_audio_qa_engine_replay PUBLIC cxx_std_20)
-    target_link_libraries(ayther_audio_qa_engine_replay PUBLIC
-        ayther_audio_qa_domain Ayther::engine PRIVATE
-        ayther_audio_qa_model_toml)
+    target_compile_features(minos_engine_replay PUBLIC cxx_std_20)
+    target_link_libraries(minos_engine_replay PUBLIC
+        minos_domain Ayther::engine PRIVATE
+        minos_model_toml)
     if(TARGET Ayther::vpx)
-        target_link_libraries(ayther_audio_qa_engine_replay PRIVATE
+        target_link_libraries(minos_engine_replay PRIVATE
             Ayther::vpx)
     endif()
-    set_target_properties(ayther_audio_qa_engine_replay PROPERTIES
+    set_target_properties(minos_engine_replay PROPERTIES
         CXX_EXTENSIONS OFF)
     if(AYTHER_CLANG_TIDY_COMMAND)
-        set_target_properties(ayther_audio_qa_engine_replay PROPERTIES
+        set_target_properties(minos_engine_replay PROPERTIES
             CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
     endif()
     if(MSVC)
-        target_compile_options(ayther_audio_qa_engine_replay PRIVATE
+        target_compile_options(minos_engine_replay PRIVATE
             /W4 /WX /permissive- /EHsc)
     else()
-        target_compile_options(ayther_audio_qa_engine_replay PRIVATE
+        target_compile_options(minos_engine_replay PRIVATE
             -Wall -Wextra -Wpedantic -Werror)
     endif()
 endif()
 if(MSVC)
-    target_compile_options(ayther_audio_qa_transport PRIVATE
+    target_compile_options(minos_transport PRIVATE
         /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_transport PRIVATE
+    target_compile_options(minos_transport PRIVATE
         -Wall -Wextra -Wpedantic -Werror)
 endif()
 if(MSVC)
-    target_compile_options(ayther_audio_qa_model_toml PRIVATE /W4 /WX /permissive- /EHsc)
+    target_compile_options(minos_model_toml PRIVATE /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_model_toml PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    target_compile_options(minos_model_toml PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-add_library(ayther_audio_qa_cli STATIC check_options.cpp check_option_descriptors.cpp
+add_library(minos_cli STATIC check_options.cpp check_option_descriptors.cpp
     effective_values.cpp json_fields.cpp material_preflight.cpp request_outcome.cpp
     request_preflight.cpp request_summary_store.cpp request_terminal_arbiter.cpp
     runtime_protocol_v11.cpp inspection_evidence.cpp inspection_facts.cpp
@@ -191,68 +191,68 @@ add_library(ayther_audio_qa_cli STATIC check_options.cpp check_option_descriptor
     check_admission.cpp check_cancellation.cpp check_execution.cpp
     check_messages.cpp check_summary.cpp integrated_evidence.cpp incremental_evidence.cpp
     campaign_audit.cpp console_interrupt.cpp evidence_query_index.cpp query_options.cpp)
-target_include_directories(ayther_audio_qa_cli PUBLIC
+target_include_directories(minos_cli PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_features(ayther_audio_qa_cli PUBLIC cxx_std_20)
-target_link_libraries(ayther_audio_qa_cli PUBLIC
-    ayther_audio_qa_domain ayther_audio_qa_evidence
-    PRIVATE ayther_audio_qa_model_toml ayther_audio_qa_transport
-        ayther_audio_qa_preparation
+target_compile_features(minos_cli PUBLIC cxx_std_20)
+target_link_libraries(minos_cli PUBLIC
+    minos_domain minos_evidence
+    PRIVATE minos_model_toml minos_transport
+        minos_preparation
         tomlplusplus::tomlplusplus)
-set_target_properties(ayther_audio_qa_cli PROPERTIES CXX_EXTENSIONS OFF)
+set_target_properties(minos_cli PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa_cli PROPERTIES
+    set_target_properties(minos_cli PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 if(MSVC)
-    target_compile_options(ayther_audio_qa_cli PRIVATE
+    target_compile_options(minos_cli PRIVATE
         /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa_cli PRIVATE
+    target_compile_options(minos_cli PRIVATE
         -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-add_executable(ayther_audio_qa check_main.cpp)
-target_compile_features(ayther_audio_qa PRIVATE cxx_std_20)
+add_executable(minos check_main.cpp)
+target_compile_features(minos PRIVATE cxx_std_20)
 if(DEFINED AYTHER_RUNTIME_GENERATED_DIR)
     # Spec 002 (RF-1.8): `options --format toml` names the compiled Runtime version.
-    target_include_directories(ayther_audio_qa PRIVATE "${AYTHER_RUNTIME_GENERATED_DIR}")
-    target_compile_definitions(ayther_audio_qa PRIVATE AYTHER_AUDIO_QA_HAS_RUNTIME_VERSION=1)
+    target_include_directories(minos PRIVATE "${AYTHER_RUNTIME_GENERATED_DIR}")
+    target_compile_definitions(minos PRIVATE AYTHER_AUDIO_QA_HAS_RUNTIME_VERSION=1)
 endif()
 if(TARGET ayther_runtime_source_commit)
     # Spec 002 (C5, RF-1.8): and the commit of its sources.
-    add_dependencies(ayther_audio_qa ayther_runtime_source_commit)
-    target_compile_definitions(ayther_audio_qa PRIVATE AYTHER_AUDIO_QA_HAS_SOURCE_COMMIT=1)
+    add_dependencies(minos ayther_runtime_source_commit)
+    target_compile_definitions(minos PRIVATE AYTHER_AUDIO_QA_HAS_SOURCE_COMMIT=1)
 endif()
-target_link_libraries(ayther_audio_qa PRIVATE
-    ayther_audio_qa_domain
-    ayther_audio_qa_materials
-    ayther_audio_qa_preparation
-    ayther_audio_qa_evidence
-    ayther_audio_qa_model_toml
-    ayther_audio_qa_transport
-    ayther_audio_qa_cli)
-set_target_properties(ayther_audio_qa PROPERTIES
+target_link_libraries(minos PRIVATE
+    minos_domain
+    minos_materials
+    minos_preparation
+    minos_evidence
+    minos_model_toml
+    minos_transport
+    minos_cli)
+set_target_properties(minos PROPERTIES
     CXX_EXTENSIONS OFF
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 if(AYTHER_CLANG_TIDY_COMMAND)
-    set_target_properties(ayther_audio_qa PROPERTIES
+    set_target_properties(minos PROPERTIES
         CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
 endif()
 if(MSVC)
-    target_compile_options(ayther_audio_qa PRIVATE /W4 /WX /permissive- /EHsc)
+    target_compile_options(minos PRIVATE /W4 /WX /permissive- /EHsc)
 else()
-    target_compile_options(ayther_audio_qa PRIVATE
+    target_compile_options(minos PRIVATE
         -Wall -Wextra -Wpedantic -Werror)
 endif()
 if(WIN32)
-    find_file(ayther_audio_qa_toml_dll_release NAMES tomlplusplus-3.dll
+    find_file(minos_toml_dll_release NAMES tomlplusplus-3.dll
         PATHS "${tomlplusplus_DIR}/../../bin" NO_DEFAULT_PATH REQUIRED)
-    find_file(ayther_audio_qa_toml_dll_debug NAMES tomlplusplus-3.dll
+    find_file(minos_toml_dll_debug NAMES tomlplusplus-3.dll
         PATHS "${tomlplusplus_DIR}/../../debug/bin" NO_DEFAULT_PATH REQUIRED)
-    add_custom_command(TARGET ayther_audio_qa POST_BUILD
+    add_custom_command(TARGET minos POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "$<IF:$<CONFIG:Debug>,${ayther_audio_qa_toml_dll_debug},${ayther_audio_qa_toml_dll_release}>"
-            "$<TARGET_FILE_DIR:ayther_audio_qa>"
+            "$<IF:$<CONFIG:Debug>,${minos_toml_dll_debug},${minos_toml_dll_release}>"
+            "$<TARGET_FILE_DIR:minos>"
         VERBATIM)
 endif()

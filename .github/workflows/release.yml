@@ -103,7 +103,7 @@ jobs:
           retention-days: 14
 
   # Spec 002, BR-179: the QA Runtime (QA session built in, published QA Engine) with the `qa`
-  # component it works with: ayther_audio_qa and ayther_replay_qa, in one archive.
+  # component it works with: minos and doki, in one archive.
   package-windows-qa:
     name: Release / Windows QA package
     runs-on: windows-2025-vs2026
@@ -173,7 +173,7 @@ jobs:
           Expand-Archive -LiteralPath $archives[0].FullName -DestinationPath $smoke
           $bin = Get-ChildItem $smoke -Recurse -Directory -Filter bin | Select-Object -First 1
           if (-not $bin) { throw "The QA archive has no bin directory." }
-          foreach ($tool in @("ayther_runtime.exe", "ayther_audio_qa.exe", "ayther_replay_qa.exe")) {
+          foreach ($tool in @("ayther_runtime.exe", "minos.exe", "doki.exe")) {
               if (-not (Test-Path -LiteralPath (Join-Path $bin.FullName $tool) -PathType Leaf)) {
                   throw "The QA archive lacks $tool."
               }
@@ -184,8 +184,8 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or ($capabilities -join "") -notmatch '"runtime":\["1\.0","1\.1"\]') {
               throw "The packaged Runtime has no QA session: $capabilities"
           }
-          & (Join-Path $bin.FullName "ayther_audio_qa.exe") options --format toml | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "The packaged ayther_audio_qa does not run." }
+          & (Join-Path $bin.FullName "minos.exe") options --format toml | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "The packaged minos does not run." }
           # Probe contract v2: only a core with the full AYTHER observation is
           # `ok` (exit 0). The Engine package ships one for the probe vectors;
           # the synthetic libretro core has no AYTHER ABI and answers abi_missing.

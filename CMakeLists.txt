@@ -283,7 +283,7 @@ target_include_directories(ayther_runtime PRIVATE
     tools/minos # pad_timeline.h: --input-script
 )
 # --input-script compiles the pad timeline of the replay QA (std-only
-# sources). The QA build already links them through ayther_audio_qa_domain.
+# sources). The QA build already links them through minos_domain.
 if(NOT AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     target_sources(ayther_runtime PRIVATE tools/minos/pad_timeline.cpp
         tools/minos/recording_header.cpp tools/minos/recording_input_source.cpp)
@@ -461,7 +461,7 @@ add_subdirectory(tests)
 
 # The external QA coordinator is delivered beside Runtime so an installed
 # package can run and supervise the QA-enabled process without build-tree paths.
-install(TARGETS ayther_audio_qa
+install(TARGETS minos
     RUNTIME_DEPENDENCIES
         PRE_EXCLUDE_REGEXES
             "api-ms-.*"
@@ -482,9 +482,9 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
         src/audio_qa_inspection.cpp src/qa_window_events.cpp src/replay_debug_overlay.cpp
         src/pack_probe.cpp src/pack_probe_engine.cpp)
     target_link_libraries(ayther_runtime PRIVATE
-        ayther_audio_qa_engine_replay
-        ayther_audio_qa_model_toml
-        ayther_audio_qa_transport
+        minos_engine_replay
+        minos_model_toml
+        minos_transport
         ayther_replay_inspection)
     target_compile_definitions(ayther_runtime PRIVATE AYTHER_RUNTIME_AUDIO_QA=1)
 endif()

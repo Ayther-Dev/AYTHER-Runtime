@@ -1,7 +1,7 @@
 # Spec 002 (plan §5.14): the pure parts of the launcher, tested without GPU.
 function(replay_qa_launcher_test name)
     add_executable(replay_qa_launcher_${name}_tests ${name}_test.cpp)
-    target_link_libraries(replay_qa_launcher_${name}_tests PRIVATE ayther_replay_qa_model)
+    target_link_libraries(replay_qa_launcher_${name}_tests PRIVATE doki_model)
     set_target_properties(replay_qa_launcher_${name}_tests PROPERTIES
         CXX_EXTENSIONS OFF RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
     if(WIN32)

@@ -11,7 +11,7 @@ endif()
 
 add_executable(audio_qa_campaign_audit_test campaign_audit_test.cpp)
 target_link_libraries(audio_qa_campaign_audit_test PRIVATE
-    ayther_audio_qa_cli ayther_audio_qa_evidence ayther_audio_qa_model_toml)
+    minos_cli minos_evidence minos_model_toml)
 target_compile_features(audio_qa_campaign_audit_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_campaign_audit_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -54,7 +54,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_observation_bridge_test
         observation_bridge_test.cpp)
     target_link_libraries(audio_qa_observation_bridge_test PRIVATE
-        ayther_audio_qa_observation_bridge)
+        minos_observation_bridge)
     target_compile_features(audio_qa_observation_bridge_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_observation_bridge_test PROPERTIES
         CXX_EXTENSIONS OFF)
@@ -77,7 +77,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_fact_throughput_test
         fact_throughput_test.cpp)
     target_link_libraries(audio_qa_fact_throughput_test PRIVATE
-        ayther_audio_qa_observation_bridge ayther_audio_qa_model_toml)
+        minos_observation_bridge minos_model_toml)
     target_compile_features(audio_qa_fact_throughput_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_fact_throughput_test PROPERTIES
         CXX_EXTENSIONS OFF)
@@ -100,7 +100,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_fact_burst_limits_test
         fact_burst_limits_test.cpp)
     target_link_libraries(audio_qa_fact_burst_limits_test PRIVATE
-        ayther_audio_qa_observation_bridge ayther_audio_qa_model_toml)
+        minos_observation_bridge minos_model_toml)
     target_compile_features(audio_qa_fact_burst_limits_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_fact_burst_limits_test PROPERTIES
         CXX_EXTENSIONS OFF)
@@ -123,7 +123,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_private_frame_instrumentation_cost
         private_frame_instrumentation_cost.cpp)
     target_link_libraries(audio_qa_private_frame_instrumentation_cost PRIVATE
-        ayther_audio_qa_engine_replay ayther_audio_qa_observation_bridge)
+        minos_engine_replay minos_observation_bridge)
     target_compile_features(audio_qa_private_frame_instrumentation_cost PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_private_frame_instrumentation_cost PROPERTIES
@@ -143,7 +143,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     if(WIN32)
         add_executable(audio_qa_memory_budget_test memory_budget_test.cpp)
         target_link_libraries(audio_qa_memory_budget_test PRIVATE
-            ayther_audio_qa_observation_bridge Psapi)
+            minos_observation_bridge Psapi)
         target_compile_features(audio_qa_memory_budget_test PRIVATE cxx_std_20)
         set_target_properties(audio_qa_memory_budget_test PROPERTIES
             CXX_EXTENSIONS OFF)
@@ -167,7 +167,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_engine_game_state_restore_test
         engine_game_state_restore_test.cpp)
     target_link_libraries(audio_qa_engine_game_state_restore_test PRIVATE
-        ayther_audio_qa_engine_replay)
+        minos_engine_replay)
     target_compile_features(audio_qa_engine_game_state_restore_test PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_engine_game_state_restore_test PROPERTIES
@@ -191,7 +191,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_engine_hd_initialization_test
         engine_hd_initialization_test.cpp)
     target_link_libraries(audio_qa_engine_hd_initialization_test PRIVATE
-        ayther_audio_qa_engine_replay)
+        minos_engine_replay)
     target_compile_features(audio_qa_engine_hd_initialization_test PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_engine_hd_initialization_test PROPERTIES
@@ -215,7 +215,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_engine_recording_replay_test
         engine_recording_replay_test.cpp)
     target_link_libraries(audio_qa_engine_recording_replay_test PRIVATE
-        ayther_audio_qa_engine_replay)
+        minos_engine_replay)
     target_compile_features(audio_qa_engine_recording_replay_test PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_engine_recording_replay_test PROPERTIES
@@ -239,7 +239,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_engine_replay_production_close_test
         engine_replay_production_close_test.cpp)
     target_link_libraries(audio_qa_engine_replay_production_close_test PRIVATE
-        ayther_audio_qa_engine_replay)
+        minos_engine_replay)
     target_compile_features(audio_qa_engine_replay_production_close_test PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_engine_replay_production_close_test PROPERTIES
@@ -265,13 +265,13 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../tools/minos"
     "${CMAKE_CURRENT_BINARY_DIR}/domain")
 add_test(NAME audio_qa_check_entry
     COMMAND ${CMAKE_COMMAND}
-        "-DCHECK_EXE=$<TARGET_FILE:ayther_audio_qa>"
+        "-DCHECK_EXE=$<TARGET_FILE:minos>"
         "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/check-entry/$<CONFIG>"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/check_entry_test.cmake")
 set_tests_properties(audio_qa_check_entry PROPERTIES
     LABELS "audio_qa;cli;integration" TIMEOUT 10)
 add_executable(audio_qa_check_options_test check_options_test.cpp)
-target_link_libraries(audio_qa_check_options_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_check_options_test PRIVATE minos_cli)
 target_compile_features(audio_qa_check_options_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_check_options_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -291,7 +291,7 @@ set_tests_properties(audio_qa_check_options PROPERTIES
 
 # Spec 006 (RF-2): the pad timeline grammar, compilation and input source.
 add_executable(audio_qa_pad_timeline_test pad_timeline_test.cpp)
-target_link_libraries(audio_qa_pad_timeline_test PRIVATE ayther_audio_qa_domain)
+target_link_libraries(audio_qa_pad_timeline_test PRIVATE minos_domain)
 target_compile_features(audio_qa_pad_timeline_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_pad_timeline_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -310,7 +310,7 @@ set_tests_properties(audio_qa_pad_timeline PROPERTIES
     LABELS "audio_qa;unit" TIMEOUT 10)
 add_executable(audio_qa_check_option_descriptors_test check_option_descriptors_test.cpp)
 target_link_libraries(audio_qa_check_option_descriptors_test PRIVATE
-    ayther_audio_qa_cli tomlplusplus::tomlplusplus)
+    minos_cli tomlplusplus::tomlplusplus)
 target_compile_features(audio_qa_check_option_descriptors_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_check_option_descriptors_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -337,11 +337,11 @@ endif()
 add_test(NAME audio_qa_check_option_descriptors
     COMMAND audio_qa_check_option_descriptors_test
         "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/rf1-option-inventory-beta8.toml"
-        "$<TARGET_FILE:ayther_audio_qa>" "${PROJECT_SOURCE_DIR}")
+        "$<TARGET_FILE:minos>" "${PROJECT_SOURCE_DIR}")
 set_tests_properties(audio_qa_check_option_descriptors PROPERTIES
     LABELS "audio_qa;cli;unit;contract" TIMEOUT 10)
 add_executable(audio_qa_take_plan_test take_plan_test.cpp)
-target_link_libraries(audio_qa_take_plan_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_take_plan_test PRIVATE minos_cli)
 target_compile_features(audio_qa_take_plan_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_take_plan_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -359,7 +359,7 @@ add_test(NAME audio_qa_take_plan COMMAND audio_qa_take_plan_test)
 set_tests_properties(audio_qa_take_plan PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_material_preflight_test material_preflight_test.cpp)
-target_link_libraries(audio_qa_material_preflight_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_material_preflight_test PRIVATE minos_cli)
 target_compile_features(audio_qa_material_preflight_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_material_preflight_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -377,7 +377,7 @@ add_test(NAME audio_qa_material_preflight COMMAND audio_qa_material_preflight_te
 set_tests_properties(audio_qa_material_preflight PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 30)
 add_executable(audio_qa_take_preflight_test take_preflight_test.cpp)
-target_link_libraries(audio_qa_take_preflight_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_take_preflight_test PRIVATE minos_cli)
 target_compile_features(audio_qa_take_preflight_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_take_preflight_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -395,7 +395,7 @@ add_test(NAME audio_qa_take_preflight COMMAND audio_qa_take_preflight_test)
 set_tests_properties(audio_qa_take_preflight PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 30)
 add_executable(audio_qa_request_summary_store_test request_summary_store_test.cpp)
-target_link_libraries(audio_qa_request_summary_store_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_request_summary_store_test PRIVATE minos_cli)
 target_compile_features(audio_qa_request_summary_store_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_request_summary_store_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -415,8 +415,8 @@ add_test(NAME audio_qa_request_summary_store COMMAND audio_qa_request_summary_st
 set_tests_properties(audio_qa_request_summary_store PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_runtime_protocol_v11_test runtime_protocol_v11_test.cpp)
-target_link_libraries(audio_qa_runtime_protocol_v11_test PRIVATE ayther_audio_qa_cli
-    ayther_audio_qa_model_toml)
+target_link_libraries(audio_qa_runtime_protocol_v11_test PRIVATE minos_cli
+    minos_model_toml)
 target_compile_features(audio_qa_runtime_protocol_v11_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_runtime_protocol_v11_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -436,7 +436,7 @@ add_test(NAME audio_qa_runtime_protocol_v11 COMMAND audio_qa_runtime_protocol_v1
 set_tests_properties(audio_qa_runtime_protocol_v11 PROPERTIES
     LABELS "audio_qa;protocol;unit" TIMEOUT 10)
 add_executable(audio_qa_inspection_evidence_test inspection_evidence_test.cpp)
-target_link_libraries(audio_qa_inspection_evidence_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_inspection_evidence_test PRIVATE minos_cli)
 target_compile_features(audio_qa_inspection_evidence_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_inspection_evidence_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -457,7 +457,7 @@ set_tests_properties(audio_qa_inspection_evidence PROPERTIES
     LABELS "audio_qa;evidence;unit" TIMEOUT 10)
 # Spec 002 (DI-25): isolated late frames are tolerated within a bound.
 add_executable(audio_qa_presentation_tolerance_test presentation_tolerance_test.cpp)
-target_link_libraries(audio_qa_presentation_tolerance_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_presentation_tolerance_test PRIVATE minos_cli)
 target_compile_features(audio_qa_presentation_tolerance_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_presentation_tolerance_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -475,7 +475,7 @@ add_test(NAME audio_qa_presentation_tolerance COMMAND audio_qa_presentation_tole
 set_tests_properties(audio_qa_presentation_tolerance PROPERTIES LABELS "audio_qa;unit" TIMEOUT 10)
 # Spec 002 (D-6b): the supervisor reads the Runtime's channel ahead of durable persistence.
 add_executable(audio_qa_channel_pump_test channel_pump_test.cpp)
-target_link_libraries(audio_qa_channel_pump_test PRIVATE ayther_audio_qa_transport)
+target_link_libraries(audio_qa_channel_pump_test PRIVATE minos_transport)
 target_compile_features(audio_qa_channel_pump_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_channel_pump_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -486,7 +486,7 @@ endif()
 add_test(NAME audio_qa_channel_pump COMMAND audio_qa_channel_pump_test)
 set_tests_properties(audio_qa_channel_pump PROPERTIES LABELS "audio_qa;transport;unit" TIMEOUT 20)
 add_executable(audio_qa_inspection_visit_limit_test inspection_visit_limit_test.cpp)
-target_link_libraries(audio_qa_inspection_visit_limit_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_inspection_visit_limit_test PRIVATE minos_cli)
 target_compile_features(audio_qa_inspection_visit_limit_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_inspection_visit_limit_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -506,8 +506,8 @@ add_test(NAME audio_qa_inspection_visit_limit COMMAND audio_qa_inspection_visit_
 set_tests_properties(audio_qa_inspection_visit_limit PROPERTIES
     LABELS "audio_qa;evidence;limits;unit" TIMEOUT 10)
 add_executable(audio_qa_inspection_facts_test inspection_facts_test.cpp)
-target_link_libraries(audio_qa_inspection_facts_test PRIVATE ayther_audio_qa_cli
-    ayther_audio_qa_evidence ayther_audio_qa_model_toml ayther_audio_qa_transport)
+target_link_libraries(audio_qa_inspection_facts_test PRIVATE minos_cli
+    minos_evidence minos_model_toml minos_transport)
 target_compile_features(audio_qa_inspection_facts_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_inspection_facts_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -527,7 +527,7 @@ add_test(NAME audio_qa_inspection_facts COMMAND audio_qa_inspection_facts_test)
 set_tests_properties(audio_qa_inspection_facts PROPERTIES
     LABELS "audio_qa;evidence;unit" TIMEOUT 10)
 add_executable(audio_qa_evidence_completeness_test evidence_completeness_test.cpp)
-target_link_libraries(audio_qa_evidence_completeness_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_evidence_completeness_test PRIVATE minos_cli)
 target_compile_features(audio_qa_evidence_completeness_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_evidence_completeness_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -541,8 +541,8 @@ add_test(NAME audio_qa_evidence_completeness COMMAND audio_qa_evidence_completen
 set_tests_properties(audio_qa_evidence_completeness PROPERTIES
     LABELS "audio_qa;evidence;unit" TIMEOUT 10)
 add_executable(audio_qa_evidence_schema_v11_test evidence_schema_v11_test.cpp)
-target_link_libraries(audio_qa_evidence_schema_v11_test PRIVATE ayther_audio_qa_cli
-    ayther_audio_qa_model_toml tomlplusplus::tomlplusplus)
+target_link_libraries(audio_qa_evidence_schema_v11_test PRIVATE minos_cli
+    minos_model_toml tomlplusplus::tomlplusplus)
 target_compile_features(audio_qa_evidence_schema_v11_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_evidence_schema_v11_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -562,7 +562,7 @@ add_test(NAME audio_qa_evidence_schema_v11 COMMAND audio_qa_evidence_schema_v11_
 set_tests_properties(audio_qa_evidence_schema_v11 PROPERTIES
     LABELS "audio_qa;evidence;unit" TIMEOUT 10)
 add_executable(audio_qa_request_terminal_arbiter_test request_terminal_arbiter_test.cpp)
-target_link_libraries(audio_qa_request_terminal_arbiter_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_request_terminal_arbiter_test PRIVATE minos_cli)
 target_compile_features(audio_qa_request_terminal_arbiter_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_request_terminal_arbiter_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -580,7 +580,7 @@ add_test(NAME audio_qa_request_terminal_arbiter COMMAND audio_qa_request_termina
 set_tests_properties(audio_qa_request_terminal_arbiter PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_runtime_probe_test runtime_probe_test.cpp)
-target_link_libraries(audio_qa_runtime_probe_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_runtime_probe_test PRIVATE minos_cli)
 target_compile_features(audio_qa_runtime_probe_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_runtime_probe_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -598,7 +598,7 @@ add_test(NAME audio_qa_runtime_probe COMMAND audio_qa_runtime_probe_test)
 set_tests_properties(audio_qa_runtime_probe PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_json_fields_test json_fields_test.cpp)
-target_link_libraries(audio_qa_json_fields_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_json_fields_test PRIVATE minos_cli)
 target_compile_features(audio_qa_json_fields_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_json_fields_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -616,7 +616,7 @@ add_test(NAME audio_qa_json_fields COMMAND audio_qa_json_fields_test)
 set_tests_properties(audio_qa_json_fields PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_effective_values_test effective_values_test.cpp)
-target_link_libraries(audio_qa_effective_values_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_effective_values_test PRIVATE minos_cli)
 target_compile_features(audio_qa_effective_values_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_effective_values_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -640,7 +640,7 @@ add_test(NAME audio_qa_effective_values COMMAND audio_qa_effective_values_test)
 set_tests_properties(audio_qa_effective_values PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_check_admission_test check_admission_test.cpp)
-target_link_libraries(audio_qa_check_admission_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_check_admission_test PRIVATE minos_cli)
 target_compile_features(audio_qa_check_admission_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_check_admission_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -659,7 +659,7 @@ set_tests_properties(audio_qa_check_admission PROPERTIES
     LABELS "audio_qa;cli;integration" TIMEOUT 15)
 add_executable(audio_qa_check_cancellation_test check_cancellation_test.cpp)
 target_link_libraries(audio_qa_check_cancellation_test PRIVATE
-    ayther_audio_qa_cli)
+    minos_cli)
 target_compile_features(audio_qa_check_cancellation_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_check_cancellation_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -679,7 +679,7 @@ add_test(NAME audio_qa_check_cancellation
 set_tests_properties(audio_qa_check_cancellation PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_check_summary_test check_summary_test.cpp)
-target_link_libraries(audio_qa_check_summary_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_check_summary_test PRIVATE minos_cli)
 target_compile_features(audio_qa_check_summary_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_check_summary_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -698,7 +698,7 @@ add_test(NAME audio_qa_check_summary COMMAND audio_qa_check_summary_test)
 set_tests_properties(audio_qa_check_summary PROPERTIES
     LABELS "audio_qa;cli;unit" TIMEOUT 10)
 add_executable(audio_qa_check_messages_test check_messages_test.cpp)
-target_link_libraries(audio_qa_check_messages_test PRIVATE ayther_audio_qa_cli)
+target_link_libraries(audio_qa_check_messages_test PRIVATE minos_cli)
 target_compile_features(audio_qa_check_messages_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_check_messages_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -719,7 +719,7 @@ set_tests_properties(audio_qa_check_messages PROPERTIES
 add_executable(audio_qa_evidence_query_index_test
     evidence_query_index_test.cpp)
 target_link_libraries(audio_qa_evidence_query_index_test PRIVATE
-    ayther_audio_qa_cli)
+    minos_cli)
 target_compile_features(audio_qa_evidence_query_index_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_evidence_query_index_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -740,7 +740,7 @@ set_tests_properties(audio_qa_evidence_query_index PROPERTIES
     LABELS "audio_qa;cli;query;unit" TIMEOUT 10)
 add_test(NAME audio_qa_query_entry
     COMMAND ${CMAKE_COMMAND}
-        "-DCHECK_EXE=$<TARGET_FILE:ayther_audio_qa>"
+        "-DCHECK_EXE=$<TARGET_FILE:minos>"
         "-DQUERY_INDEX=${CMAKE_CURRENT_SOURCE_DIR}/event_audio_query_index.toml"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/query_entry_test.cmake")
 set_tests_properties(audio_qa_query_entry PROPERTIES
@@ -750,7 +750,7 @@ add_executable(audio_qa_public_recording_fixture
 target_include_directories(audio_qa_public_recording_fixture PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/..")
 target_link_libraries(audio_qa_public_recording_fixture PRIVATE
-    ayther_audio_qa_domain synthetic_libretro_core zstd::libzstd)
+    minos_domain synthetic_libretro_core zstd::libzstd)
 target_compile_features(audio_qa_public_recording_fixture PRIVATE cxx_std_20)
 set_target_properties(audio_qa_public_recording_fixture PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -828,7 +828,7 @@ set_tests_properties(audio_qa_public_pack_fixture PROPERTIES
 add_executable(audio_qa_replay_execution_result_test
     replay_execution_result_test.cpp)
 target_link_libraries(audio_qa_replay_execution_result_test PRIVATE
-    ayther_audio_qa_model_toml tomlplusplus::tomlplusplus)
+    minos_model_toml tomlplusplus::tomlplusplus)
 target_compile_features(audio_qa_replay_execution_result_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_execution_result_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -850,7 +850,7 @@ set_tests_properties(audio_qa_replay_execution_result PROPERTIES
 
 add_executable(audio_qa_integrated_evidence_test integrated_evidence_test.cpp)
 target_link_libraries(audio_qa_integrated_evidence_test PRIVATE
-    ayther_audio_qa_cli ayther_audio_qa_model_toml)
+    minos_cli minos_model_toml)
 target_compile_features(audio_qa_integrated_evidence_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_integrated_evidence_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -871,7 +871,7 @@ set_tests_properties(audio_qa_integrated_evidence PROPERTIES
 if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     add_executable(audio_qa_replay_trace_test replay_trace_test.cpp)
     target_link_libraries(audio_qa_replay_trace_test PRIVATE
-        ayther_audio_qa_engine_replay)
+        minos_engine_replay)
     target_compile_features(audio_qa_replay_trace_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_replay_trace_test PROPERTIES
         CXX_EXTENSIONS OFF)
@@ -892,7 +892,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
 endif()
 
 if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
-    add_dependencies(ayther_audio_qa ayther_runtime
+    add_dependencies(minos ayther_runtime
         audio_qa_public_recording_fixture synthetic_libretro_core)
     add_test(NAME audio_qa_runtime_capabilities
         COMMAND ${CMAKE_COMMAND}
@@ -919,7 +919,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
     set_tests_properties(audio_qa_public_rejected_state_recording_fixture PROPERTIES
         LABELS "audio_qa;fixture" TIMEOUT 30 FIXTURES_SETUP audio_qa_public_recording)
     add_executable(audio_qa_check_runner_integration_test check_runner_integration_test.cpp)
-    target_link_libraries(audio_qa_check_runner_integration_test PRIVATE ayther_audio_qa_cli)
+    target_link_libraries(audio_qa_check_runner_integration_test PRIVATE minos_cli)
     target_compile_features(audio_qa_check_runner_integration_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_check_runner_integration_test PROPERTIES CXX_EXTENSIONS OFF)
     target_compile_options(audio_qa_check_runner_integration_test PRIVATE
@@ -945,8 +945,8 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
             "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
     # Spec 002 (BR-135): a synthetic supervisor speaks protocol 1.1 with the real Runtime.
     add_executable(audio_qa_runtime_session_v11_test runtime_session_v11_test.cpp)
-    target_link_libraries(audio_qa_runtime_session_v11_test PRIVATE ayther_audio_qa_cli
-        ayther_audio_qa_transport ayther_audio_qa_model_toml)
+    target_link_libraries(audio_qa_runtime_session_v11_test PRIVATE minos_cli
+        minos_transport minos_model_toml)
     target_compile_features(audio_qa_runtime_session_v11_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_runtime_session_v11_test PROPERTIES CXX_EXTENSIONS OFF)
     target_compile_options(audio_qa_runtime_session_v11_test PRIVATE /W4 /WX /permissive- /EHsc)
@@ -969,8 +969,8 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
     # Spec 006 (RF-3, RF-4): the Runtime replays a pad timeline from power-on and from a
     # state, records how it compiled it, and still replays a take without material_kind.
     add_executable(audio_qa_runtime_session_timeline_test runtime_session_timeline_test.cpp)
-    target_link_libraries(audio_qa_runtime_session_timeline_test PRIVATE ayther_audio_qa_cli
-        ayther_audio_qa_transport ayther_audio_qa_model_toml)
+    target_link_libraries(audio_qa_runtime_session_timeline_test PRIVATE minos_cli
+        minos_transport minos_model_toml)
     target_compile_features(audio_qa_runtime_session_timeline_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_runtime_session_timeline_test PROPERTIES CXX_EXTENSIONS OFF)
     target_compile_options(audio_qa_runtime_session_timeline_test PRIVATE
@@ -997,7 +997,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
     target_include_directories(audio_qa_checkpoint_recovery_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src")
     target_link_libraries(audio_qa_checkpoint_recovery_test PRIVATE
-        ayther_audio_qa_engine_replay ayther_replay_inspection Ayther::engine)
+        minos_engine_replay ayther_replay_inspection Ayther::engine)
     target_compile_features(audio_qa_checkpoint_recovery_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_checkpoint_recovery_test PROPERTIES CXX_EXTENSIONS OFF)
     target_compile_options(audio_qa_checkpoint_recovery_test PRIVATE /W4 /WX /permissive- /EHsc)
@@ -1017,8 +1017,8 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
         FIXTURES_REQUIRED audio_qa_public_recording)
     # Spec 002 (BR-137 to BR-151): the inspection in the Runtime loop, no GPU.
     add_executable(audio_qa_runtime_inspection_session_test runtime_inspection_session_test.cpp)
-    target_link_libraries(audio_qa_runtime_inspection_session_test PRIVATE ayther_audio_qa_cli
-        ayther_audio_qa_transport ayther_audio_qa_model_toml)
+    target_link_libraries(audio_qa_runtime_inspection_session_test PRIVATE minos_cli
+        minos_transport minos_model_toml)
     target_compile_features(audio_qa_runtime_inspection_session_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_runtime_inspection_session_test PROPERTIES
         CXX_EXTENSIONS OFF)
@@ -1042,7 +1042,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
     # Spec 002 (BR-058): validation before admission with the real Runtime, no GPU.
     add_test(NAME audio_qa_check_preflight_integration
         COMMAND ${CMAKE_COMMAND}
-            "-DCHECK_EXE=$<TARGET_FILE:ayther_audio_qa>"
+            "-DCHECK_EXE=$<TARGET_FILE:minos>"
             "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
             "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
             "-DNON_CORE_DLL=$<TARGET_FILE:non_libretro_library>"
@@ -1079,7 +1079,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
         LABELS "audio_qa;cli;runtime;integration" TIMEOUT 60)
     add_test(NAME audio_qa_real_replay_integration
         COMMAND ${CMAKE_COMMAND}
-            "-DCHECK_EXE=$<TARGET_FILE:ayther_audio_qa>"
+            "-DCHECK_EXE=$<TARGET_FILE:minos>"
             "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
             "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
             "-DROM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/public-synthetic.aytest"
@@ -1098,7 +1098,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
     if(AYTHER_ENABLE_GPU_TESTS)
         add_test(NAME audio_qa_visible_replay_integration
             COMMAND ${CMAKE_COMMAND}
-                "-DCHECK_EXE=$<TARGET_FILE:ayther_audio_qa>"
+                "-DCHECK_EXE=$<TARGET_FILE:minos>"
                 "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
                 "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
                 "-DROM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/public-synthetic.aytest"
@@ -1115,8 +1115,8 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
         # Spec 002 (BR-144 to BR-148, BR-153, BR-154): the visible inspection with simulated
         # events, through a synthetic supervisor.
         add_executable(audio_qa_visible_inspection_test runtime_visible_inspection_test.cpp)
-        target_link_libraries(audio_qa_visible_inspection_test PRIVATE ayther_audio_qa_cli
-            ayther_audio_qa_transport ayther_audio_qa_model_toml)
+        target_link_libraries(audio_qa_visible_inspection_test PRIVATE minos_cli
+            minos_transport minos_model_toml)
         target_compile_features(audio_qa_visible_inspection_test PRIVATE cxx_std_20)
         set_target_properties(audio_qa_visible_inspection_test PROPERTIES CXX_EXTENSIONS OFF)
         target_compile_options(audio_qa_visible_inspection_test PRIVATE
@@ -1139,8 +1139,8 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
         # Spec 002 (BR-156): the measurements of plan §8 on the reference equipment. Not a
         # ctest: it is run by hand on an idle machine and its table goes to evidence/perf.md.
         add_executable(audio_qa_inspection_measurement inspection_measurement.cpp)
-        target_link_libraries(audio_qa_inspection_measurement PRIVATE ayther_audio_qa_cli
-            ayther_audio_qa_transport ayther_audio_qa_model_toml ayther_replay_inspection)
+        target_link_libraries(audio_qa_inspection_measurement PRIVATE minos_cli
+            minos_transport minos_model_toml ayther_replay_inspection)
         target_compile_features(audio_qa_inspection_measurement PRIVATE cxx_std_20)
         set_target_properties(audio_qa_inspection_measurement PROPERTIES CXX_EXTENSIONS OFF)
         target_compile_options(audio_qa_inspection_measurement PRIVATE /W4 /WX /permissive- /EHsc)
@@ -1168,14 +1168,14 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
                 "plan take_frames=600 zones=100,300,500 fps=59.9227 pack=yes trust=yes core_options=1")
     endif()
 
-    set(AYTHER_AUDIO_QA_LEGACY_RUNTIME "" CACHE FILEPATH
+    set(minos_LEGACY_RUNTIME "" CACHE FILEPATH
         "Historical Runtime executable used by the QA compatibility test")
-    if(AYTHER_AUDIO_QA_LEGACY_RUNTIME AND
-       EXISTS "${AYTHER_AUDIO_QA_LEGACY_RUNTIME}")
+    if(minos_LEGACY_RUNTIME AND
+       EXISTS "${minos_LEGACY_RUNTIME}")
         add_test(NAME audio_qa_legacy_runtime_cli
             COMMAND ${CMAKE_COMMAND}
-                "-DCHECK_EXE=$<TARGET_FILE:ayther_audio_qa>"
-                "-DLEGACY_RUNTIME_EXE=${AYTHER_AUDIO_QA_LEGACY_RUNTIME}"
+                "-DCHECK_EXE=$<TARGET_FILE:minos>"
+                "-DLEGACY_RUNTIME_EXE=${minos_LEGACY_RUNTIME}"
                 "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
                 "-DROM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/public-synthetic.aytest"
                 "-DPACK_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/public-synthetic.ay"
@@ -1189,7 +1189,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
     endif()
 endif()
 add_executable(audio_qa_model_test model_test.cpp)
-target_link_libraries(audio_qa_model_test PRIVATE ayther_audio_qa_model_toml)
+target_link_libraries(audio_qa_model_test PRIVATE minos_model_toml)
 set_target_properties(audio_qa_model_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
     set_target_properties(audio_qa_model_test PROPERTIES
@@ -1240,7 +1240,7 @@ set_tests_properties(audio_qa_required_ctest_family_empty PROPERTIES
 
 foreach(model IN ITEMS reference fact mix audio initial_state coverage capabilities)
     add_executable(audio_qa_${model}_model_test ${model}_model_test.cpp)
-    target_link_libraries(audio_qa_${model}_model_test PRIVATE ayther_audio_qa_domain)
+    target_link_libraries(audio_qa_${model}_model_test PRIVATE minos_domain)
     set_target_properties(audio_qa_${model}_model_test PROPERTIES CXX_EXTENSIONS OFF)
     if(AYTHER_CLANG_TIDY_COMMAND)
         set_target_properties(audio_qa_${model}_model_test PROPERTIES
@@ -1258,7 +1258,7 @@ endforeach()
 add_executable(audio_qa_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(audio_qa_assignment_inventory_summary_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_assignment_inventory_summary_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_assignment_inventory_summary_test PROPERTIES
@@ -1282,7 +1282,7 @@ set_tests_properties(audio_qa_assignment_inventory_summary PROPERTIES
 add_executable(audio_qa_assignment_stage_coverage_test
     assignment_stage_coverage_test.cpp)
 target_link_libraries(audio_qa_assignment_stage_coverage_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_assignment_stage_coverage_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_assignment_stage_coverage_test PROPERTIES
@@ -1306,7 +1306,7 @@ set_tests_properties(audio_qa_assignment_stage_coverage PROPERTIES
 add_executable(audio_qa_assignment_pending_report_test
     assignment_pending_report_test.cpp)
 target_link_libraries(audio_qa_assignment_pending_report_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_assignment_pending_report_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_assignment_pending_report_test PROPERTIES
@@ -1330,7 +1330,7 @@ set_tests_properties(audio_qa_assignment_pending_report PROPERTIES
 add_executable(audio_qa_assignment_coverage_aggregation_test
     assignment_coverage_aggregation_test.cpp)
 target_link_libraries(audio_qa_assignment_coverage_aggregation_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_assignment_coverage_aggregation_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_assignment_coverage_aggregation_test PROPERTIES
@@ -1352,7 +1352,7 @@ set_tests_properties(audio_qa_assignment_coverage_aggregation PROPERTIES
     LABELS "audio_qa;unit" TIMEOUT 10)
 
 add_executable(audio_qa_trace_query_test trace_query_test.cpp)
-target_link_libraries(audio_qa_trace_query_test PRIVATE ayther_audio_qa_domain)
+target_link_libraries(audio_qa_trace_query_test PRIVATE minos_domain)
 target_compile_features(audio_qa_trace_query_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_trace_query_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -1372,7 +1372,7 @@ set_tests_properties(audio_qa_trace_query PROPERTIES
 
 add_executable(audio_qa_coexistence_query_test coexistence_query_test.cpp)
 target_link_libraries(audio_qa_coexistence_query_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_coexistence_query_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_coexistence_query_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1395,7 +1395,7 @@ set_tests_properties(audio_qa_coexistence_query PROPERTIES
 add_executable(audio_qa_runtime_reference_comparison_test
     runtime_reference_comparison_test.cpp)
 target_link_libraries(audio_qa_runtime_reference_comparison_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_runtime_reference_comparison_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_runtime_reference_comparison_test PROPERTIES
@@ -1418,7 +1418,7 @@ set_tests_properties(audio_qa_runtime_reference_comparison PROPERTIES
 
 add_executable(audio_qa_pinned_take_test pinned_take_test.cpp)
 target_link_libraries(audio_qa_pinned_take_test PRIVATE
-    ayther_audio_qa_materials)
+    minos_materials)
 target_compile_features(audio_qa_pinned_take_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_pinned_take_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -1438,7 +1438,7 @@ set_tests_properties(audio_qa_pinned_take PROPERTIES
 
 add_executable(audio_qa_pinned_pack_test pinned_pack_test.cpp)
 target_link_libraries(audio_qa_pinned_pack_test PRIVATE
-    ayther_audio_qa_materials)
+    minos_materials)
 target_compile_features(audio_qa_pinned_pack_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_pinned_pack_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -1459,7 +1459,7 @@ set_tests_properties(audio_qa_pinned_pack PROPERTIES
 add_executable(audio_qa_pinned_game_materials_test
     pinned_game_materials_test.cpp)
 target_link_libraries(audio_qa_pinned_game_materials_test PRIVATE
-    ayther_audio_qa_materials)
+    minos_materials)
 target_compile_features(audio_qa_pinned_game_materials_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_pinned_game_materials_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1482,7 +1482,7 @@ set_tests_properties(audio_qa_pinned_game_materials PROPERTIES
 add_executable(audio_qa_material_staging_budget_test
     material_staging_budget_test.cpp)
 target_link_libraries(audio_qa_material_staging_budget_test PRIVATE
-    ayther_audio_qa_materials)
+    minos_materials)
 target_compile_features(audio_qa_material_staging_budget_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_material_staging_budget_test PROPERTIES
@@ -1509,7 +1509,7 @@ add_executable(audio_qa_isolated_saves_test
 target_include_directories(audio_qa_isolated_saves_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 target_link_libraries(audio_qa_isolated_saves_test PRIVATE
-    ayther_audio_qa_preparation)
+    minos_preparation)
 target_compile_features(audio_qa_isolated_saves_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_isolated_saves_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -1533,7 +1533,7 @@ add_executable(audio_qa_ordinary_save_resume_test
 target_include_directories(audio_qa_ordinary_save_resume_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 target_link_libraries(audio_qa_ordinary_save_resume_test PRIVATE
-    ayther_audio_qa_preparation)
+    minos_preparation)
 target_compile_features(audio_qa_ordinary_save_resume_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_ordinary_save_resume_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1560,7 +1560,7 @@ add_executable(audio_qa_isolated_runtime_data_test
 target_include_directories(audio_qa_isolated_runtime_data_test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 target_link_libraries(audio_qa_isolated_runtime_data_test PRIVATE
-    ayther_audio_qa_preparation)
+    minos_preparation)
 target_compile_features(audio_qa_isolated_runtime_data_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_isolated_runtime_data_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1583,7 +1583,7 @@ set_tests_properties(audio_qa_isolated_runtime_data PROPERTIES
 add_executable(audio_qa_material_consumption_guard_test
     material_consumption_guard_test.cpp)
 target_link_libraries(audio_qa_material_consumption_guard_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_material_consumption_guard_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_material_consumption_guard_test PROPERTIES
@@ -1607,7 +1607,7 @@ set_tests_properties(audio_qa_material_consumption_guard PROPERTIES
 add_executable(audio_qa_exclusive_evidence_directory_test
     exclusive_evidence_directory_test.cpp)
 target_link_libraries(audio_qa_exclusive_evidence_directory_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_exclusive_evidence_directory_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_exclusive_evidence_directory_test PROPERTIES
@@ -1630,7 +1630,7 @@ set_tests_properties(audio_qa_exclusive_evidence_directory PROPERTIES
 
 add_executable(audio_qa_reference_store_test reference_store_test.cpp)
 target_link_libraries(audio_qa_reference_store_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_reference_store_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_reference_store_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1658,7 +1658,7 @@ set_tests_properties(audio_qa_reference_store PROPERTIES
 add_executable(audio_qa_fact_fragment_store_test
     fact_fragment_store_test.cpp)
 target_link_libraries(audio_qa_fact_fragment_store_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_fact_fragment_store_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_fact_fragment_store_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1686,7 +1686,7 @@ set_tests_properties(audio_qa_fact_fragment_store PROPERTIES
 
 add_executable(audio_qa_fact_integrity_test fact_integrity_test.cpp)
 target_link_libraries(audio_qa_fact_integrity_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_fact_integrity_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_fact_integrity_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1713,7 +1713,7 @@ set_tests_properties(audio_qa_fact_integrity PROPERTIES
 
 add_executable(audio_qa_fact_relationship_test fact_relationship_test.cpp)
 target_link_libraries(audio_qa_fact_relationship_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_fact_relationship_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_fact_relationship_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1740,7 +1740,7 @@ set_tests_properties(audio_qa_fact_relationship PROPERTIES
 
 add_executable(audio_qa_fact_shared_order_test fact_shared_order_test.cpp)
 target_link_libraries(audio_qa_fact_shared_order_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_fact_shared_order_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_fact_shared_order_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1767,7 +1767,7 @@ set_tests_properties(audio_qa_fact_shared_order PROPERTIES
 
 add_executable(audio_qa_pcm_block_store_test pcm_block_store_test.cpp)
 target_link_libraries(audio_qa_pcm_block_store_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_pcm_block_store_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_pcm_block_store_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1794,7 +1794,7 @@ set_tests_properties(audio_qa_pcm_block_store PROPERTIES
 
 add_executable(audio_qa_audio_integrity_test audio_integrity_test.cpp)
 target_link_libraries(audio_qa_audio_integrity_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_audio_integrity_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_audio_integrity_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1821,7 +1821,7 @@ set_tests_properties(audio_qa_audio_integrity PROPERTIES
 
 add_executable(audio_qa_durable_file_test durable_file_test.cpp)
 target_link_libraries(audio_qa_durable_file_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_durable_file_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_durable_file_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -1847,7 +1847,7 @@ set_tests_properties(audio_qa_durable_file PROPERTIES
 
 add_executable(audio_qa_checkpoint_store_test checkpoint_store_test.cpp)
 target_link_libraries(audio_qa_checkpoint_store_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_checkpoint_store_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_checkpoint_store_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1874,7 +1874,7 @@ set_tests_properties(audio_qa_checkpoint_store PROPERTIES
 
 add_executable(audio_qa_checkpoint_threshold_test checkpoint_threshold_test.cpp)
 target_link_libraries(audio_qa_checkpoint_threshold_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_checkpoint_threshold_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_checkpoint_threshold_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1902,7 +1902,7 @@ set_tests_properties(audio_qa_checkpoint_threshold PROPERTIES
 
 add_executable(audio_qa_request_ledger_test request_ledger_test.cpp)
 target_link_libraries(audio_qa_request_ledger_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_request_ledger_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_request_ledger_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -1929,7 +1929,7 @@ set_tests_properties(audio_qa_request_ledger PROPERTIES
 
 add_executable(audio_qa_run_recovery_test run_recovery_test.cpp)
 target_link_libraries(audio_qa_run_recovery_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_run_recovery_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_run_recovery_test PROPERTIES CXX_EXTENSIONS OFF)
 if(AYTHER_CLANG_TIDY_COMMAND)
@@ -1956,7 +1956,7 @@ set_tests_properties(audio_qa_run_recovery PROPERTIES
 add_executable(audio_qa_checkpoint_artifact_audit_test
     checkpoint_artifact_audit_test.cpp)
 target_link_libraries(audio_qa_checkpoint_artifact_audit_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_checkpoint_artifact_audit_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_checkpoint_artifact_audit_test PROPERTIES
@@ -1987,7 +1987,7 @@ set_tests_properties(audio_qa_checkpoint_artifact_audit PROPERTIES
 add_executable(audio_qa_evidence_schema_compatibility_test
     evidence_schema_compatibility_test.cpp)
 target_link_libraries(audio_qa_evidence_schema_compatibility_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_evidence_schema_compatibility_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_evidence_schema_compatibility_test PROPERTIES
@@ -2018,7 +2018,7 @@ set_tests_properties(audio_qa_evidence_schema_compatibility PROPERTIES
 
 add_executable(audio_qa_wav_derivation_test wav_derivation_test.cpp)
 target_link_libraries(audio_qa_wav_derivation_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_wav_derivation_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_wav_derivation_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2046,7 +2046,7 @@ set_tests_properties(audio_qa_wav_derivation PROPERTIES
 add_executable(audio_qa_disk_full_publication_test
     disk_full_publication_test.cpp)
 target_link_libraries(audio_qa_disk_full_publication_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_disk_full_publication_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_disk_full_publication_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2074,7 +2074,7 @@ set_tests_properties(audio_qa_disk_full_publication PROPERTIES
 
 add_executable(audio_qa_durable_boundary_test durable_boundary_test.cpp)
 target_link_libraries(audio_qa_durable_boundary_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_durable_boundary_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_durable_boundary_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2102,7 +2102,7 @@ set_tests_properties(audio_qa_durable_boundary PROPERTIES
 add_executable(audio_qa_play_launch_manifest_test
     play_launch_manifest_test.cpp)
 target_link_libraries(audio_qa_play_launch_manifest_test PRIVATE
-    ayther_audio_qa_model_toml)
+    minos_model_toml)
 target_compile_features(audio_qa_play_launch_manifest_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_play_launch_manifest_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2129,7 +2129,7 @@ set_tests_properties(audio_qa_play_launch_manifest PROPERTIES
     LABELS "audio_qa;unit" TIMEOUT 10)
 
 add_executable(audio_qa_protocol_header_test protocol_header_test.cpp)
-target_link_libraries(audio_qa_protocol_header_test PRIVATE ayther_audio_qa_domain)
+target_link_libraries(audio_qa_protocol_header_test PRIVATE minos_domain)
 target_compile_features(audio_qa_protocol_header_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_protocol_header_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -2145,7 +2145,7 @@ set_tests_properties(audio_qa_protocol_header PROPERTIES
 
 add_executable(audio_qa_recording_header_test recording_header_test.cpp)
 target_link_libraries(audio_qa_recording_header_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_recording_header_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_recording_header_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2166,7 +2166,7 @@ set_tests_properties(audio_qa_recording_header PROPERTIES
 
 add_executable(audio_qa_recording_layout_test recording_layout_test.cpp)
 target_link_libraries(audio_qa_recording_layout_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_recording_layout_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_recording_layout_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2188,7 +2188,7 @@ set_tests_properties(audio_qa_recording_layout PROPERTIES
 add_executable(audio_qa_recording_input_source_test
     recording_input_source_test.cpp)
 target_link_libraries(audio_qa_recording_input_source_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_recording_input_source_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_recording_input_source_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2211,7 +2211,7 @@ set_tests_properties(audio_qa_recording_input_source PROPERTIES
 add_executable(audio_qa_recording_replay_preparation_test
     recording_replay_preparation_test.cpp)
 target_link_libraries(audio_qa_recording_replay_preparation_test PRIVATE
-    ayther_audio_qa_domain zstd::libzstd)
+    minos_domain zstd::libzstd)
 target_compile_features(audio_qa_recording_replay_preparation_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_recording_replay_preparation_test PROPERTIES
@@ -2235,7 +2235,7 @@ set_tests_properties(audio_qa_recording_replay_preparation PROPERTIES
 add_executable(audio_qa_recording_size_limits_test
     recording_size_limits_test.cpp)
 target_link_libraries(audio_qa_recording_size_limits_test PRIVATE
-    ayther_audio_qa_domain zstd::libzstd)
+    minos_domain zstd::libzstd)
 target_compile_features(audio_qa_recording_size_limits_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_recording_size_limits_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2258,7 +2258,7 @@ set_tests_properties(audio_qa_recording_size_limits PROPERTIES
 add_executable(audio_qa_replay_duration_limit_test
     replay_duration_limit_test.cpp)
 target_link_libraries(audio_qa_replay_duration_limit_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_duration_limit_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_duration_limit_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2280,7 +2280,7 @@ set_tests_properties(audio_qa_replay_duration_limit PROPERTIES
 
 add_executable(audio_qa_replay_start_policy_test replay_start_policy_test.cpp)
 target_link_libraries(audio_qa_replay_start_policy_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_start_policy_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_start_policy_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2302,7 +2302,7 @@ set_tests_properties(audio_qa_replay_start_policy PROPERTIES
 
 add_executable(audio_qa_hd_initialization_test hd_initialization_test.cpp)
 target_link_libraries(audio_qa_hd_initialization_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_hd_initialization_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_hd_initialization_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2325,7 +2325,7 @@ set_tests_properties(audio_qa_hd_initialization PROPERTIES
 add_executable(audio_qa_initial_state_publication_test
     initial_state_publication_test.cpp)
 target_link_libraries(audio_qa_initial_state_publication_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_initial_state_publication_test PRIVATE
     cxx_std_20)
 set_target_properties(audio_qa_initial_state_publication_test PROPERTIES
@@ -2349,7 +2349,7 @@ set_tests_properties(audio_qa_initial_state_publication PROPERTIES
 add_executable(audio_qa_recording_replay_loop_test
     recording_replay_loop_test.cpp)
 target_link_libraries(audio_qa_recording_replay_loop_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_recording_replay_loop_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_recording_replay_loop_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2372,7 +2372,7 @@ set_tests_properties(audio_qa_recording_replay_loop PROPERTIES
 add_executable(audio_qa_replay_control_gate_test
     replay_control_gate_test.cpp)
 target_link_libraries(audio_qa_replay_control_gate_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_control_gate_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_control_gate_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2395,7 +2395,7 @@ set_tests_properties(audio_qa_replay_control_gate PROPERTIES
 add_executable(audio_qa_replay_condition_lock_test
     replay_condition_lock_test.cpp)
 target_link_libraries(audio_qa_replay_condition_lock_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_condition_lock_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_condition_lock_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2417,7 +2417,7 @@ set_tests_properties(audio_qa_replay_condition_lock PROPERTIES
 
 add_executable(audio_qa_replay_progress_test replay_progress_test.cpp)
 target_link_libraries(audio_qa_replay_progress_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_progress_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_progress_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2439,7 +2439,7 @@ set_tests_properties(audio_qa_replay_progress PROPERTIES
 add_executable(audio_qa_replay_production_close_test
     replay_production_close_test.cpp)
 target_link_libraries(audio_qa_replay_production_close_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_production_close_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_production_close_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2461,7 +2461,7 @@ set_tests_properties(audio_qa_replay_production_close PROPERTIES
 
 add_executable(audio_qa_run_lifecycle_test run_lifecycle_test.cpp)
 target_link_libraries(audio_qa_run_lifecycle_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_run_lifecycle_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_run_lifecycle_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2483,7 +2483,7 @@ set_tests_properties(audio_qa_run_lifecycle PROPERTIES
 add_executable(audio_qa_run_result_separation_test
     run_result_separation_test.cpp)
 target_link_libraries(audio_qa_run_result_separation_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_run_result_separation_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_run_result_separation_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2505,7 +2505,7 @@ set_tests_properties(audio_qa_run_result_separation PROPERTIES
 
 add_executable(audio_qa_session_occupancy_test session_occupancy_test.cpp)
 target_link_libraries(audio_qa_session_occupancy_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_session_occupancy_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_session_occupancy_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2528,7 +2528,7 @@ set_tests_properties(audio_qa_session_occupancy PROPERTIES
 add_executable(audio_qa_session_cessation_gate_test
     session_cessation_gate_test.cpp)
 target_link_libraries(audio_qa_session_cessation_gate_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_session_cessation_gate_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_session_cessation_gate_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2550,7 +2550,7 @@ set_tests_properties(audio_qa_session_cessation_gate PROPERTIES
 
 add_executable(audio_qa_request_registry_test request_registry_test.cpp)
 target_link_libraries(audio_qa_request_registry_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_request_registry_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_request_registry_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2572,7 +2572,7 @@ set_tests_properties(audio_qa_request_registry PROPERTIES
 add_executable(audio_qa_intentional_repetition_test
     intentional_repetition_test.cpp)
 target_link_libraries(audio_qa_intentional_repetition_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_intentional_repetition_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_intentional_repetition_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2594,7 +2594,7 @@ set_tests_properties(audio_qa_intentional_repetition PROPERTIES
 
 add_executable(audio_qa_take_run_sequence_test take_run_sequence_test.cpp)
 target_link_libraries(audio_qa_take_run_sequence_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_take_run_sequence_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_take_run_sequence_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2616,7 +2616,7 @@ set_tests_properties(audio_qa_take_run_sequence PROPERTIES
 add_executable(audio_qa_take_process_sequence_test
     take_process_sequence_test.cpp)
 target_link_libraries(audio_qa_take_process_sequence_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_take_process_sequence_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_take_process_sequence_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2638,7 +2638,7 @@ set_tests_properties(audio_qa_take_process_sequence PROPERTIES
 
 add_executable(audio_qa_replay_cancellation_test replay_cancellation_test.cpp)
 target_link_libraries(audio_qa_replay_cancellation_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_cancellation_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_cancellation_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2661,7 +2661,7 @@ set_tests_properties(audio_qa_replay_cancellation PROPERTIES
 add_executable(audio_qa_replay_terminal_arbiter_test
     replay_terminal_arbiter_test.cpp)
 target_link_libraries(audio_qa_replay_terminal_arbiter_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_replay_terminal_arbiter_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_replay_terminal_arbiter_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2683,7 +2683,7 @@ set_tests_properties(audio_qa_replay_terminal_arbiter PROPERTIES
 
 add_executable(audio_qa_evidence_close_test evidence_close_test.cpp)
 target_link_libraries(audio_qa_evidence_close_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_evidence_close_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_evidence_close_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2704,7 +2704,7 @@ set_tests_properties(audio_qa_evidence_close PROPERTIES
 
 add_executable(audio_qa_process_cessation_test process_cessation_test.cpp)
 target_link_libraries(audio_qa_process_cessation_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_process_cessation_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_process_cessation_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2726,7 +2726,7 @@ set_tests_properties(audio_qa_process_cessation PROPERTIES
 
 add_executable(audio_qa_capability_gate_test capability_gate_test.cpp)
 target_link_libraries(audio_qa_capability_gate_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_capability_gate_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_capability_gate_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2747,7 +2747,7 @@ set_tests_properties(audio_qa_capability_gate PROPERTIES
 
 add_executable(audio_qa_capability_report_test capability_report_test.cpp)
 target_link_libraries(audio_qa_capability_report_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_capability_report_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_capability_report_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2770,7 +2770,7 @@ set_tests_properties(audio_qa_capability_report PROPERTIES
 add_executable(audio_qa_preparation_watchdog_test
     preparation_watchdog_test.cpp)
 target_link_libraries(audio_qa_preparation_watchdog_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_preparation_watchdog_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_preparation_watchdog_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2793,7 +2793,7 @@ set_tests_properties(audio_qa_preparation_watchdog PROPERTIES
 add_executable(audio_qa_playback_watchdog_test
     playback_watchdog_test.cpp)
 target_link_libraries(audio_qa_playback_watchdog_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_playback_watchdog_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_playback_watchdog_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2816,7 +2816,7 @@ set_tests_properties(audio_qa_playback_watchdog PROPERTIES
 add_executable(audio_qa_closing_watchdog_test
     closing_watchdog_test.cpp)
 target_link_libraries(audio_qa_closing_watchdog_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_closing_watchdog_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_closing_watchdog_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2839,7 +2839,7 @@ set_tests_properties(audio_qa_closing_watchdog PROPERTIES
 add_executable(audio_qa_cancellation_window_test
     cancellation_window_test.cpp)
 target_link_libraries(audio_qa_cancellation_window_test PRIVATE
-    ayther_audio_qa_domain)
+    minos_domain)
 target_compile_features(audio_qa_cancellation_window_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_cancellation_window_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2861,7 +2861,7 @@ set_tests_properties(audio_qa_cancellation_window PROPERTIES
 
 add_executable(audio_qa_control_message_test control_message_test.cpp)
 target_link_libraries(audio_qa_control_message_test PRIVATE
-    ayther_audio_qa_model_toml)
+    minos_model_toml)
 target_compile_features(audio_qa_control_message_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_control_message_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -2877,7 +2877,7 @@ set_tests_properties(audio_qa_control_message PROPERTIES
 
 add_executable(audio_qa_fact_batch_test fact_batch_test.cpp)
 target_link_libraries(audio_qa_fact_batch_test PRIVATE
-    ayther_audio_qa_model_toml)
+    minos_model_toml)
 target_compile_features(audio_qa_fact_batch_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_fact_batch_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -2893,7 +2893,7 @@ set_tests_properties(audio_qa_fact_batch PROPERTIES
 
 add_executable(audio_qa_pcm_message_test pcm_message_test.cpp)
 target_link_libraries(audio_qa_pcm_message_test PRIVATE
-    ayther_audio_qa_model_toml)
+    minos_model_toml)
 target_compile_features(audio_qa_pcm_message_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_pcm_message_test PROPERTIES CXX_EXTENSIONS OFF)
 if(MSVC)
@@ -2909,7 +2909,7 @@ set_tests_properties(audio_qa_pcm_message PROPERTIES
 
 add_executable(audio_qa_pcm_capture_limits_test pcm_capture_limits_test.cpp)
 target_link_libraries(audio_qa_pcm_capture_limits_test PRIVATE
-    ayther_audio_qa_model_toml)
+    minos_model_toml)
 target_compile_features(audio_qa_pcm_capture_limits_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_pcm_capture_limits_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2927,7 +2927,7 @@ set_tests_properties(audio_qa_pcm_capture_limits PROPERTIES
 
 add_executable(audio_qa_evidence_quota_test evidence_quota_test.cpp)
 target_link_libraries(audio_qa_evidence_quota_test PRIVATE
-    ayther_audio_qa_evidence)
+    minos_evidence)
 target_compile_features(audio_qa_evidence_quota_test PRIVATE cxx_std_20)
 set_target_properties(audio_qa_evidence_quota_test PROPERTIES
     CXX_EXTENSIONS OFF)
@@ -2956,7 +2956,7 @@ set_tests_properties(audio_qa_evidence_quota PROPERTIES
 if(WIN32)
     add_executable(audio_qa_inherited_channel_test inherited_channel_test.cpp)
     target_link_libraries(audio_qa_inherited_channel_test PRIVATE
-        ayther_audio_qa_transport)
+        minos_transport)
     target_compile_features(audio_qa_inherited_channel_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_inherited_channel_test PROPERTIES
         CXX_EXTENSIONS OFF)
@@ -2975,7 +2975,7 @@ if(WIN32)
     add_executable(audio_qa_channel_disconnect_latency_test
         channel_disconnect_latency_test.cpp)
     target_link_libraries(audio_qa_channel_disconnect_latency_test PRIVATE
-        ayther_audio_qa_transport)
+        minos_transport)
     target_compile_features(audio_qa_channel_disconnect_latency_test PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_channel_disconnect_latency_test PROPERTIES
@@ -2998,7 +2998,7 @@ if(WIN32)
 
     add_executable(audio_qa_runtime_process_test runtime_process_test.cpp)
     target_link_libraries(audio_qa_runtime_process_test PRIVATE
-        ayther_audio_qa_transport)
+        minos_transport)
     target_compile_features(audio_qa_runtime_process_test PRIVATE cxx_std_20)
     set_target_properties(audio_qa_runtime_process_test PROPERTIES
         CXX_EXTENSIONS OFF)
@@ -3020,7 +3020,7 @@ if(WIN32)
     add_executable(audio_qa_separated_channel_drain_test
         separated_channel_drain_test.cpp)
     target_link_libraries(audio_qa_separated_channel_drain_test PRIVATE
-        ayther_audio_qa_transport)
+        minos_transport)
     target_compile_features(audio_qa_separated_channel_drain_test PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_separated_channel_drain_test PROPERTIES
@@ -3044,7 +3044,7 @@ if(WIN32)
     add_executable(audio_qa_cancellation_message_test
         cancellation_message_test.cpp)
     target_link_libraries(audio_qa_cancellation_message_test PRIVATE
-        ayther_audio_qa_model_toml ayther_audio_qa_transport)
+        minos_model_toml minos_transport)
     target_compile_features(audio_qa_cancellation_message_test PRIVATE
         cxx_std_20)
     set_target_properties(audio_qa_cancellation_message_test PROPERTIES

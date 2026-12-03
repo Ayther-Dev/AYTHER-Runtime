@@ -1,0 +1,73 @@
+assignment_count = 1
+code = 'replay_evidence_streamed'
+ended_paused = false
+evidence_reasons = []
+inputs_consumed = 6
+interruptions = 0
+linear_completed = true
+playback = 'natural_end'
+recording_frames = 6
+run_id = 'run-74f561fe78c479d77d060d2374747e64'
+schema = '1.4'
+succeeded = true
+take_id = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\take-6f.arp'
+traversal = 'linear'
+user_pause_ms = '0'
+
+[final_game_state]
+byte_size = 32
+sha256 = '3789c1f75c45e3d17547371edfd6c5ec0694f326b67ad6539509b07f45128f1a'
+
+[initial_game_state]
+byte_size = 32
+sha256 = '3b8c6c38a13ea496d3759a0c6fb402f81e6185d09ab6d805422f902636083900'
+
+[presentation]
+affected_frames = 0
+audio_backend = ''
+cancelled = false
+code = 'not_requested'
+first_affected_frame = 0
+hd_enabled = false
+initial_height = 0
+initial_width = 0
+last_affected_frame = 0
+mode = 'none'
+output_profile = ''
+physical_reference_equivalence = 'not_verified'
+presented_frames = 0
+shaders_enabled = false
+
+[trace]
+causally_connected = false
+loss_free = true
+observed_fact_count = 135
+occurrence = 0
+
+    [trace.candidate]
+    producer = 0
+    sequence = 0
+
+    [trace.ingress]
+    producer = 0
+    sequence = 0
+
+    [trace.mix_span]
+    producer = 0
+    sequence = 0
+
+    [trace.playback_decision]
+    producer = 0
+    sequence = 0
+
+    [trace.playback_effect]
+    producer = 0
+    sequence = 0
+
+    [trace.playback_request]
+    producer = 0
+    sequence = 0
+
+    [trace.selection]
+    producer = 0
+    sequence = 0

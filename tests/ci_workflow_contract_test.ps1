@@ -133,7 +133,7 @@ $audioQaToolCmake = Get-Content -LiteralPath `
     (Join-Path $runtimeRoot 'tools/minos/CMakeLists.txt') -Raw
 $mandatoryGraph = $runtimeCmake + "`n" + $audioQaCmake + "`n" + $audioQaToolCmake
 foreach ($token in @(
-        'add_executable(ayther_audio_qa',
+        'add_executable(minos',
         'audio_qa_engine_package_contract',
         'audio_qa_real_replay_integration',
         'audio_qa_runtime_process')) {
