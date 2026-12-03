@@ -1,4 +1,4 @@
-#include "audio_qa_presentation.h"
+#include "qa_presentation.h"
 
 #include "pack_layers.h"
 #include "qa_window_events.h"
@@ -57,7 +57,7 @@ void AudioQaPresentation::initialize(AytherSession &session, const RuntimeOption
         return;
     }
     // A normal Runtime Vulkan surface, with window controls available during QA.
-    window_ = SDL_CreateWindow("AYTHER Runtime - QA", 1280, 720,
+    window_ = SDL_CreateWindow("AYTHER Runtime - Minos", 1280, 720,
                                SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN);
     if (!window_) {
         degrade("window_creation_failed");

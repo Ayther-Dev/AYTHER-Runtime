@@ -478,13 +478,13 @@ install(TARGETS minos
 add_subdirectory(tools/doki)
 
 if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
-    target_sources(ayther_runtime PRIVATE src/audio_qa_runtime_session.cpp src/audio_qa_presentation.cpp
-        src/audio_qa_inspection.cpp src/qa_window_events.cpp src/replay_debug_overlay.cpp
+    target_sources(ayther_runtime PRIVATE src/qa_runtime_session.cpp src/qa_presentation.cpp
+        src/qa_inspection.cpp src/qa_window_events.cpp src/replay_debug_overlay.cpp
         src/pack_probe.cpp src/pack_probe_engine.cpp)
     target_link_libraries(ayther_runtime PRIVATE
         minos_engine_replay
         minos_model_toml
         minos_transport
         ayther_replay_inspection)
-    target_compile_definitions(ayther_runtime PRIVATE AYTHER_RUNTIME_AUDIO_QA=1)
+    target_compile_definitions(ayther_runtime PRIVATE AYTHER_RUNTIME_QA=1)
 endif()

@@ -993,7 +993,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
         TIMEOUT 120 FIXTURES_REQUIRED audio_qa_public_recording)
     # Spec 002 (BR-139, BR-155): checkpoints and oracle O3 with the Engine session.
     add_executable(audio_qa_checkpoint_recovery_test checkpoint_recovery_test.cpp
-        "${PROJECT_SOURCE_DIR}/src/audio_qa_inspection.cpp")
+        "${PROJECT_SOURCE_DIR}/src/qa_inspection.cpp")
     target_include_directories(audio_qa_checkpoint_recovery_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src")
     target_link_libraries(audio_qa_checkpoint_recovery_test PRIVATE

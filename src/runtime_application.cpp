@@ -25,8 +25,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#ifdef AYTHER_RUNTIME_AUDIO_QA
-#include "audio_qa_runtime_session.h"
+#ifdef AYTHER_RUNTIME_QA
+#include "qa_runtime_session.h"
 #endif
 #include "capture.h" // #300: captura comparativa sincronizada
 #include "capture_service.h"
@@ -218,7 +218,7 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
     // Back-compat: `ayther_runtime <core> <rom>` (positional) still works.
     // -----------------------------------------------------------------------
     if (options.qa_session) {
-#ifdef AYTHER_RUNTIME_AUDIO_QA
+#ifdef AYTHER_RUNTIME_QA
         return ayther::runtime::run_audio_qa_session(options);
 #else
         std::fprintf(stdout, "AYTHER_QA_SESSION {\"schema\":\"1.0\","
@@ -231,7 +231,7 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
     // Spec 002 (contracts.md C5, «Sondeo de pack del Runtime»): QA build only. One
     // AYTHER_PACK_PROBE line; 0 when the pack can be used, 66 with the reason otherwise.
     if (!options.probe_pack.empty()) {
-#ifdef AYTHER_RUNTIME_AUDIO_QA
+#ifdef AYTHER_RUNTIME_QA
         const auto report =
             ayther::runtime::probe_pack(options.probe_pack, options.trust_registry_path);
         std::fputs(ayther::runtime::format_pack_probe_line(report).c_str(), stdout);

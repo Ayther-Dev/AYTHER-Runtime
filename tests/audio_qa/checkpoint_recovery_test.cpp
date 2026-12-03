@@ -7,7 +7,7 @@
 //          recorded inputs) gives the same image (hash of the frame) and the same render
 //          observation (C3) as linear production.
 // Arguments: core, ROM, take of 600 frames.
-#include "audio_qa_inspection.h"
+#include "qa_inspection.h"
 #include "content_hash.h"
 #include "engine_game_state_restore.h"
 #include "recording_header.h"

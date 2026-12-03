@@ -1,6 +1,6 @@
-#include "audio_qa_runtime_session.h"
-#include "audio_qa_inspection.h"
-#include "audio_qa_presentation.h"
+#include "qa_runtime_session.h"
+#include "qa_inspection.h"
+#include "qa_presentation.h"
 #include "runtime_config.h"
 #include "save_state_store.h"
 

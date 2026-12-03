@@ -6,7 +6,7 @@
 #include <ayther/engine/audio_observer.hpp>
 #endif
 
-#if defined(AYTHER_RUNTIME_AUDIO_QA)
+#if defined(AYTHER_RUNTIME_QA)
 #include "capabilities.h"
 #include "contract_version.h"
 #if __has_include(<ayther/ayther_recording.h>)
@@ -18,7 +18,7 @@
 
 namespace ayther::runtime {
 
-#if defined(AYTHER_RUNTIME_AUDIO_QA)
+#if defined(AYTHER_RUNTIME_QA)
 namespace {
 
 void append_version(std::string &report, const ayther::minos::ContractVersion version) {
@@ -46,7 +46,7 @@ std::string qa_capabilities_report() {
     report.append(std::to_string(observation.minor));
     report.push_back('"');
 #endif
-#if defined(AYTHER_RUNTIME_AUDIO_QA)
+#if defined(AYTHER_RUNTIME_QA)
     report.clear();
     report.append(R"({"schema":"1.0","runtime_version":")");
     report.append(runtime_version);

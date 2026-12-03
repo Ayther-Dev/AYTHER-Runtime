@@ -34,7 +34,7 @@ try {
             if (-not $child.ExecutablePath -or
                 [System.IO.Path]::GetFullPath($child.ExecutablePath) -ne $expectedRuntime) { continue }
             $runtimeProcess = Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
-            if ($runtimeProcess -and $runtimeProcess.MainWindowTitle -eq 'AYTHER Runtime - QA') {
+            if ($runtimeProcess -and $runtimeProcess.MainWindowTitle -eq 'AYTHER Runtime - Minos') {
                 # Give the initialized window one second of actual replay before requesting close.
                 Start-Sleep -Milliseconds 1000
                 $closed = $runtimeProcess.CloseMainWindow()
