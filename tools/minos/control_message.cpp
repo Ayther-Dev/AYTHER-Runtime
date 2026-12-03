@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 EncodedControlMessage encode(const Request &request, const MessageType type,
@@ -88,4 +88,4 @@ DecodedControlMessage decode_admission_message(const std::span<const std::byte> 
     return decode(message, MessageType::session_status, 2, expected_sequence);
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

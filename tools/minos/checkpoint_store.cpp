@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct CheckpointStoreFactory {
     static StoredCheckpoint create(std::filesystem::path path,
@@ -411,4 +411,4 @@ audit_checkpoint_artifacts(const std::filesystem::path &path) noexcept {
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -71,7 +71,7 @@
 namespace ayther::runtime {
 namespace {
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 
 constexpr int qa_protocol_error = 65;
 constexpr int qa_execution_error = 66;

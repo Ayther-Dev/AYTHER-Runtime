@@ -18,7 +18,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class CheckExecutionError {
     reference_unavailable,
@@ -97,4 +97,4 @@ runtime_replay_arguments(const EffectiveRequest &request, std::string_view contr
                                                         ReplayCessation &cessation) noexcept;
 [[nodiscard]] std::string_view check_execution_error_code(CheckExecutionError error) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

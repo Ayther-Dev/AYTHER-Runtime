@@ -37,8 +37,8 @@
 #include <string_view>
 #include <vector>
 
-namespace qa = ayther::audio_qa;
-namespace hn = ayther::audio_qa::harness;
+namespace qa = ayther::minos;
+namespace hn = ayther::minos::harness;
 namespace fs = std::filesystem;
 
 namespace {

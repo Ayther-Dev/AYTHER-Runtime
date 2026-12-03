@@ -1,6 +1,6 @@
 #include "replay_start_policy.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ReplayStartDecision
 decide_replay_start(const ReplayLaunchKind launch,
@@ -21,4 +21,4 @@ decide_replay_start(const ReplayLaunchKind launch,
     return {false, true, true, "none"};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

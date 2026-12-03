@@ -5,7 +5,7 @@
 #include <string>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct LockedRuntimeExecutable {
     Recorded<std::string> resolved_locator;
@@ -49,4 +49,4 @@ compare_runtime_reference(Reference initial, const LockedRuntimeExecutable &lock
                           const ConsumedRuntimeExecutable &consumed,
                           std::string execution_reference_id, Provenance comparison_provenance);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

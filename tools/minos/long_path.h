@@ -4,7 +4,7 @@
 #include <string>
 #include <system_error>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, D-12 (campaign 2026-10-05): the evidence of a take lives under
 // `<output>/runs/<run_id>/fragments/facts-<20 digits>.aqf`. With a long destination that path
@@ -41,4 +41,4 @@ namespace ayther::audio_qa {
 #endif
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

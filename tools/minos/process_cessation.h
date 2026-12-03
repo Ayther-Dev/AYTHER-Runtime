@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class ProcessCessationState {
     connected,
@@ -37,4 +37,4 @@ class ProcessCessation final {
     ProcessCessationStatus status_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

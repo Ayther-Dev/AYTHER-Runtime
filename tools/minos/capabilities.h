@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::array<std::string_view, 10> required_capabilities{
     "take_replay",        "pack_inventory",      "detector_ingress", "selection_trace",
@@ -53,4 +53,4 @@ struct CapabilityCheck {
 // Validates an offer; it does not assert that a binary implements or has passed these capabilities.
 [[nodiscard]] CapabilityCheck validate_capabilities(const CapabilitySet &offer);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

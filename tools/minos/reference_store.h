@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct StoredReference {
     std::filesystem::path path;
@@ -33,4 +33,4 @@ write_immutable_reference(const ExclusiveEvidenceDirectory &directory,
 
 [[nodiscard]] ReferenceStoreResult read_reference(const std::filesystem::path &path) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

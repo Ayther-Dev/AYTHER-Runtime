@@ -23,7 +23,7 @@
 #include <unistd.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::size_t read_block_bytes = 256U * 1024U;
@@ -637,4 +637,4 @@ std::optional<FieldIssue> timeline_duration_issue(const PadTimeline &timeline,
     return FieldIssue{"--timeline", "timeline_too_long"};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

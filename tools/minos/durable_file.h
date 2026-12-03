@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class DurablePublishedFile final {
   public:
@@ -51,4 +51,4 @@ using DurablePublishResult = std::variant<DurablePublishedFile, DurablePublishEr
 publish_durable_file(const std::filesystem::path &target, std::span<const std::byte> bytes,
                      DurablePublicationLimits limits = {}) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

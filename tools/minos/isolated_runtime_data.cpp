@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 IsolatedRuntimeData::IsolatedRuntimeData(IsolatedSaves isolation)
     : isolation_(std::move(isolation)) {}
@@ -29,4 +29,4 @@ prepare_isolated_runtime_data(const std::filesystem::path &user_data_directory,
     return IsolatedRuntimeData{std::move(std::get<IsolatedSaves>(isolation))};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

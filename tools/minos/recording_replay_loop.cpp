@@ -1,6 +1,6 @@
 #include "recording_replay_loop.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 RecordingReplayLoop::RecordingReplayLoop(InitialStatePublication &publication,
                                          RecordingInputSource &inputs,
@@ -85,4 +85,4 @@ std::uint32_t RecordingReplayLoop::frames_completed() const noexcept { return fr
 
 bool RecordingReplayLoop::failed() const noexcept { return failed_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

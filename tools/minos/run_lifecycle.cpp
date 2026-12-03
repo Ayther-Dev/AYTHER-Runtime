@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 RunLifecycle::RunLifecycle(Run run) noexcept : run_(std::move(run)) {
     if (run_.run_id.empty() || run_.request_id.empty() || run_.take_id.empty() ||
@@ -59,4 +59,4 @@ const Run &RunLifecycle::run() const noexcept { return run_; }
 
 RunTransitionError RunLifecycle::error() const noexcept { return error_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -1,6 +1,6 @@
 #include "cancellation_window.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 CancellationWindow::CancellationWindow(const CancellationTrigger trigger,
                                        const std::uint64_t detected_ms) noexcept
@@ -64,4 +64,4 @@ CancellationWindow::check(const std::uint64_t now_ms) const noexcept {
                                           elapsed};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

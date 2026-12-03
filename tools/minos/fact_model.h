@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class Availability { known, not_applicable, unknown };
 template <class T> struct Field {
@@ -94,4 +94,4 @@ struct Fact {
 // Forward links are legal here; final referential integrity is checked after all batches arrive.
 [[nodiscard]] bool well_formed(const Fact &fact) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

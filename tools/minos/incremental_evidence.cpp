@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool same_stream(const AudioChunk &left, const AudioChunk &right) noexcept {
@@ -302,4 +302,4 @@ IncrementalEvidenceOpenResult open_incremental_evidence(const std::filesystem::p
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

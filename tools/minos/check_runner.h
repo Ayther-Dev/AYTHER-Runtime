@@ -16,7 +16,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002 (contracts.md C5, «Biblioteca run_check 1.0»): the request library consumed by
 // the CLI and by the launcher. The request has the selections and options of the CLI
@@ -61,4 +61,4 @@ class CheckObserver {
 [[nodiscard]] RequestOutcome run_check(const ReplayRequest &request, CheckObserver &observer,
                                        CancelToken &cancel);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

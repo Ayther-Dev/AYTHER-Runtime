@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] std::string_view error_code(const ErrorCode code) noexcept {
@@ -43,4 +43,4 @@ GameStateRestoreOperationResult restore_engine_game_state(void *const session,
     return {false, std::string{error_code(restored.error.code)}, restored.error.message};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

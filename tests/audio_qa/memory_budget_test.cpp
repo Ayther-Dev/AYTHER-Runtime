@@ -16,7 +16,7 @@
 #include <string_view>
 #include <vector>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace {
 
 constexpr std::uint64_t mib = std::uint64_t{1} << 20U;

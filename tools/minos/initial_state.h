@@ -4,7 +4,7 @@
 #include "contract_version.h"
 #include "reference_model.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct StateImage {
     std::string image_id;
@@ -75,4 +75,4 @@ struct InitialState {
 // Completeness of the description only; import, hash and actual reset verification are separate.
 [[nodiscard]] bool has_complete_hd_description(const InitialState &state) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

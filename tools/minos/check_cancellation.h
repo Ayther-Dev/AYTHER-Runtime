@@ -8,7 +8,7 @@
 #include <span>
 #include <string>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct CancellationSender {
     void *context{};
@@ -49,4 +49,4 @@ class CheckCancellationCoordinator final {
     CheckCancellationStatus status_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -22,7 +22,7 @@
 #include <unistd.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct DurableFileFactory {
     static DurablePublishedFile create(std::filesystem::path path, const ContentIdentity identity) {
@@ -260,4 +260,4 @@ DurablePublishResult publish_durable_file(const std::filesystem::path &target,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

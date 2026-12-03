@@ -7,7 +7,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, contracts.md C1-3 and C1-6 (RF-2.3, RF-2.9): the Runtime side of the live state
 // of protocol 1.1, a `session_status` (type 4) on the data channel. The supervisor reads it
@@ -40,4 +40,4 @@ using EncodedSessionStatus = std::variant<std::vector<std::byte>, SessionStatusE
 [[nodiscard]] EncodedSessionStatus encode_run_opened(const RunOpenedMessage &opened,
                                                      std::uint64_t sequence);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

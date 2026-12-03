@@ -16,7 +16,7 @@
 #include <unistd.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ExclusiveFileWriteResult write_exclusive_file(const std::filesystem::path &path,
                                               const std::span<const std::byte> bytes) noexcept {
@@ -73,4 +73,4 @@ ExclusiveFileWriteResult write_exclusive_file(const std::filesystem::path &path,
     return ExclusiveFileWriteResult::written;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

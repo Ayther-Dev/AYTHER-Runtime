@@ -4,7 +4,7 @@
 
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class TakeRunSequenceError {
     none,
@@ -27,4 +27,4 @@ class TakeRunSequence final {
     std::vector<Run> runs_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

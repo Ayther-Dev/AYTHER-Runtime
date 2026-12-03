@@ -11,7 +11,7 @@
 #include <thread>
 #include <variant>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace {
 
 constexpr auto disconnect_notification_budget = std::chrono::milliseconds{10};

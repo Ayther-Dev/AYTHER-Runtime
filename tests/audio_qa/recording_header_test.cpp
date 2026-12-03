@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <string_view>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace {
 
 using HeaderBytes = std::array<std::byte, qa::recording_fixed_header_bytes>;

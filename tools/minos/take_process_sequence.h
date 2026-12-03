@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct TakeProcessStart {
     std::size_t take_index{};
@@ -33,4 +33,4 @@ class TakeProcessSequence final {
     std::optional<std::string> active_process_instance_id_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

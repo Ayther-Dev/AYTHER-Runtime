@@ -21,8 +21,8 @@
 #include <string>
 #include <string_view>
 
-namespace qa = ayther::audio_qa;
-namespace harness = ayther::audio_qa::harness;
+namespace qa = ayther::minos;
+namespace harness = ayther::minos::harness;
 namespace fs = std::filesystem;
 
 namespace {

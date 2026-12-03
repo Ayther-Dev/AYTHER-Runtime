@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 TakeProcessSequence::TakeProcessSequence(std::vector<Run> runs) : runs_(std::move(runs)) {
     process_instance_ids_.reserve(runs_.size());
@@ -43,4 +43,4 @@ std::size_t TakeProcessSequence::completed_count() const noexcept { return curre
 
 const std::vector<Run> &TakeProcessSequence::runs() const noexcept { return runs_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

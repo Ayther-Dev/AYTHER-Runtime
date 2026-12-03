@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool interval_reached(const std::uint64_t now_ms, const std::uint64_t since_ms) noexcept {
@@ -96,4 +96,4 @@ bool CheckpointThreshold::publication_pending() const noexcept {
     return publication_bytes_.has_value();
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -3,7 +3,7 @@
 #include <ayther/ayther_session.h>
 #include <ayther/engine/audio_initial_snapshot.hpp>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 namespace observation = engine::audio_observation;
@@ -147,4 +147,4 @@ initialize_engine_hd_audio(void *const session, const std::string_view expected_
                                     {&context, restore_supplied, prepare_fresh});
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

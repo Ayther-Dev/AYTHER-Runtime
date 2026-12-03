@@ -16,7 +16,7 @@
 #include <unistd.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool valid_handle(const NativeChannelHandle handle) noexcept {
@@ -244,4 +244,4 @@ ChannelPollResult poll_channel(OwnedChannelHandle &channel) noexcept {
 #endif
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

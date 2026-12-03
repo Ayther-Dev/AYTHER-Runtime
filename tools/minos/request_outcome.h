@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, plan §4.2 (RF-2.3, RF-2.4, RF-2.12, RF-2.13, RF-5.8): how a request and each
 // of its takes end. Playback, traversal and evidence are separate results: a technical
@@ -113,4 +113,4 @@ struct RequestPhase {
 // inspected, cancelled or failed, or whose traversal is unknown, prevents it.
 [[nodiscard]] bool linear_complete(const std::vector<TakeSlotOutcome> &per_take) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

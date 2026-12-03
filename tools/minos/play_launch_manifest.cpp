@@ -9,7 +9,7 @@
 #include <toml++/toml.hpp>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool identifier(const std::string_view value) noexcept {
@@ -207,4 +207,4 @@ PlayLaunchManifestResult load_play_launch_manifest(const std::filesystem::path &
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

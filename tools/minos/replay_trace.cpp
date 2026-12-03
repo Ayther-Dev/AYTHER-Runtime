@@ -12,7 +12,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 namespace observation = engine::audio_observation;
@@ -561,4 +561,4 @@ void consume_replay_trace_pcm(void *const context, const std::string_view run_id
         static_cast<ReplayTraceCollector *>(context)->consume(run_id, pcm);
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

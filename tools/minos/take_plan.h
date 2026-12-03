@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002 (RF-1.2, RF-1.4): a take is identified by its position in the request.
 // The same path may appear more than once; each occurrence is its own run.
@@ -35,4 +35,4 @@ struct TakeSlot {
 // The same, with `-timeline-N` for a pad timeline that is not at position 0.
 [[nodiscard]] std::string run_id_for_slot(std::string_view base_run_id, const TakeSlot &slot);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

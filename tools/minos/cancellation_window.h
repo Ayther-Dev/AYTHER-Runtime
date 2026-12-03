@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::uint64_t cancellation_response_deadline_ms = 2000;
 inline constexpr std::uint64_t cancellation_wait_deadline_ms = 5000;
@@ -46,4 +46,4 @@ class CancellationWindow final {
     bool request_delivered_{};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

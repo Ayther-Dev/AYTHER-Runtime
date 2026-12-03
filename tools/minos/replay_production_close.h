@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct ReplayProductionLimit {
     bool succeeded{};
@@ -78,4 +78,4 @@ close_replay_production(const ReplayProgressPublisher &progress,
                         const ReplayProductionCloseOperations &operations,
                         bool cancelled = false) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

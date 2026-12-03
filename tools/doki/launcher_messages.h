@@ -66,9 +66,9 @@ enum class LauncherText {
 [[nodiscard]] std::string_view field_label(LauncherLanguage language,
                                            std::string_view launcher_field) noexcept;
 [[nodiscard]] std::string_view section_title(LauncherLanguage language,
-                                             audio_qa::CheckOptionCategory category) noexcept;
+                                             minos::CheckOptionCategory category) noexcept;
 [[nodiscard]] std::string_view source_text(LauncherLanguage language,
-                                           audio_qa::ValueSource source) noexcept;
+                                           minos::ValueSource source) noexcept;
 [[nodiscard]] LauncherLanguage parse_launcher_language(std::string_view code) noexcept;
 
 } // namespace ayther::replay_qa_launcher

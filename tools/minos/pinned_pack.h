@@ -12,7 +12,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_external_pack_resources = 4096;
 
@@ -79,4 +79,4 @@ stage_pinned_pack(const std::filesystem::path &pack_source,
                   const std::vector<ExternalPackResource> &external_resources,
                   const std::filesystem::path &staging_root) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

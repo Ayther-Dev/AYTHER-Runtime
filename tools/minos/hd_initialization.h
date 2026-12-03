@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class HdStateAvailability { absent, supplied };
 
@@ -42,4 +42,4 @@ struct HdInitializationSelection {
 select_hd_initialization(HdStateAvailability availability,
                          const HdInitializationOperations &operations) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

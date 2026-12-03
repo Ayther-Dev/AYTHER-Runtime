@@ -6,7 +6,7 @@
 #include <new>
 #include <span>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] ProtocolIoError read_exact(OwnedChannelHandle &channel,
@@ -51,4 +51,4 @@ ProtocolReadResult read_protocol_message(OwnedChannelHandle &channel,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

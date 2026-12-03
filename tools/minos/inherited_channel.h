@@ -6,7 +6,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 #ifdef _WIN32
 using NativeChannelHandle = void *;
@@ -75,4 +75,4 @@ enum class ChannelPollResult { idle, pending, closed, failed };
                                              std::span<std::byte> buffer,
                                              std::size_t &bytes_read) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

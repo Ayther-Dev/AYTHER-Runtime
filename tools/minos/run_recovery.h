@@ -8,7 +8,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class RecoveredCheckpointState { absent, verified, unreadable };
 
@@ -32,4 +32,4 @@ using RunRecoveryResult = std::variant<InterruptedRunRecovery, RunRecoveryError>
 recover_interrupted_run(RequestLedger &ledger, std::string_view request_id,
                         const std::filesystem::path &checkpoint_path) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -15,7 +15,7 @@
 #include <string_view>
 #include <type_traits>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array availability_names{"known", "not_applicable", "unknown"};
@@ -863,4 +863,4 @@ DecodedFactBatch decode_fact_batch(const std::span<const std::byte> message,
     return facts;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -1,6 +1,6 @@
 #include "replay_cancellation.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool valid_position(const std::uint32_t frames_completed,
@@ -43,4 +43,4 @@ bool ReplayCancellation::apply_at_frame_boundary(
 
 const ReplayCancellationRecord &ReplayCancellation::record() const noexcept { return record_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

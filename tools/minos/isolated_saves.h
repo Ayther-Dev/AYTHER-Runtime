@@ -9,7 +9,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_user_save_entries = 4096;
 inline constexpr std::uint64_t max_user_save_bytes = 1ULL * 1024ULL * 1024ULL * 1024ULL;
@@ -70,4 +70,4 @@ using IsolatedSavesResult = std::variant<IsolatedSaves, IsolatedSavesError>;
 prepare_isolated_saves(const std::filesystem::path &user_saves_directory,
                        const std::filesystem::path &private_directory) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class ControlMessageError {
     invalid_model,
@@ -31,4 +31,4 @@ using DecodedControlMessage = std::variant<Request, ControlMessageError>;
 [[nodiscard]] DecodedControlMessage decode_admission_message(std::span<const std::byte> message,
                                                              std::uint64_t expected_sequence);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

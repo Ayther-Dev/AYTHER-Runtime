@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::uint64_t max_request_ledger_bytes = 64U * 1024U * 1024U;
 
@@ -63,4 +63,4 @@ using RequestLedgerOpenResult = std::variant<RequestLedger, RequestLedgerError>;
 [[nodiscard]] RequestLedgerOpenResult
 open_request_ledger(const std::filesystem::path &output_root) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

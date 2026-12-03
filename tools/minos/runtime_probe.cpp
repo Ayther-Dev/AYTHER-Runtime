@@ -6,7 +6,7 @@
 #include <cctype>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::string_view status_prefix = "AYTHER_STATUS ";
@@ -228,4 +228,4 @@ PackProbeResult probe_pack(const RuntimeBinaryIdentity &runtime, const std::file
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

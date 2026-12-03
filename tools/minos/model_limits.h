@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 inline constexpr std::size_t max_metadata_bytes = 256 * 1024;
 inline constexpr std::size_t max_identity_bytes = 256;
 inline constexpr std::size_t max_request_takes = 1024;
@@ -23,4 +23,4 @@ inline constexpr std::size_t max_initial_requests = 4096;
 inline constexpr std::size_t max_initial_audio_queues = 256;
 inline constexpr std::size_t max_capability_names = 64;
 inline constexpr std::size_t max_contract_versions = 16;
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

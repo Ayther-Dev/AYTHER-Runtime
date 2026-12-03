@@ -13,7 +13,7 @@
 #include <span>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 using EngineFactView = ayther::engine::audio_observation::FactView;
 using EnginePcmView = ayther::engine::audio_observation::PcmView;
@@ -510,4 +510,4 @@ using VisibleObservationBridge =
                              ayther::engine::audio_observation::max_pcm_bytes, 4U, 1024U>;
 static_assert(sizeof(VisibleObservationBridge) <= 64U * 1024U * 1024U);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

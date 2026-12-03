@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_derived_wav_blocks = 4096;
 inline constexpr std::size_t max_derived_wav_pcm_bytes = 64U * 1024U * 1024U;
@@ -35,4 +35,4 @@ using WavDerivationResult = std::variant<DerivedWav, WavDerivationError>;
 [[nodiscard]] WavDerivationResult derive_wav(const std::vector<std::filesystem::path> &pcm_blocks,
                                              const std::filesystem::path &output_path) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

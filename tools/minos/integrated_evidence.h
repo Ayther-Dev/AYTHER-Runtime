@@ -10,7 +10,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct IntegratedEvidenceSummary {
     std::filesystem::path directory;
@@ -48,4 +48,4 @@ persist_and_reopen_evidence(const std::filesystem::path &output_root, std::strin
 [[nodiscard]] std::string_view
 integrated_evidence_error_code(IntegratedEvidenceError error) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

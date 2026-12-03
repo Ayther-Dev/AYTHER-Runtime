@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <array>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array replay_phases{"preparing",  "playing",     "pausing",      "paused",
@@ -161,4 +161,4 @@ std::optional<InspectionEvent> read_inspection_event(const Fact &fact) {
     return InspectionEvent{*seq, *control, *before, *after, *visit, *elapsed};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

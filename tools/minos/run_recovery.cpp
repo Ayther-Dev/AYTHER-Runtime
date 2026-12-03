@@ -5,7 +5,7 @@
 #include <utility>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 RunRecoveryResult recover_interrupted_run(RequestLedger &ledger, const std::string_view request_id,
                                           const std::filesystem::path &checkpoint_path) noexcept {
@@ -50,4 +50,4 @@ RunRecoveryResult recover_interrupted_run(RequestLedger &ledger, const std::stri
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

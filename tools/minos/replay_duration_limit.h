@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr double max_replay_duration_seconds = 900.0;
 
@@ -24,4 +24,4 @@ struct ReplayDurationLimit {
 
 [[nodiscard]] std::string_view replay_duration_error_code(ReplayDurationError error) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

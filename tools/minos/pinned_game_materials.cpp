@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 using CopyResult = std::variant<PinnedDiskMaterial, PinnedGameMaterialsError>;
@@ -214,4 +214,4 @@ PinnedGameMaterialsResult stage_pinned_game_materials(
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

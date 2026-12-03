@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ReplayConditionLock::ReplayConditionLock(ReplayConditions conditions) noexcept
     : conditions_(std::move(conditions)) {}
@@ -32,4 +32,4 @@ ReplayConditionLock::check_change(const ReplayConditions &proposed,
                 : "configuration_change_rejected"};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

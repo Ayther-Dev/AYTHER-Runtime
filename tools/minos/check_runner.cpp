@@ -35,7 +35,7 @@
 #include <unistd.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 void CheckObserver::on_report(std::string_view) {}
 void CheckObserver::on_message(CheckMessage) {}
@@ -716,4 +716,4 @@ RequestOutcome run_check(const ReplayRequest &request, CheckObserver &observer,
     return RequestRun{request, observer, cancel}.run();
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -12,7 +12,7 @@
 #include <system_error>
 #include <variant>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 
 namespace {
 

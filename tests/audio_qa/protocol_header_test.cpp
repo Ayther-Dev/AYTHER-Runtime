@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace {
 
 template <typename UInt>

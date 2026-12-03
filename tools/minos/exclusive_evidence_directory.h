@@ -8,7 +8,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class ExclusiveEvidenceDirectory final {
   public:
@@ -36,4 +36,4 @@ using ExclusiveEvidenceDirectoryResult =
 create_exclusive_evidence_directory(const std::filesystem::path &evidence_root,
                                     std::string_view run_id) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

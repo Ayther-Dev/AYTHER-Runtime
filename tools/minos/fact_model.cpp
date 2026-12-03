@@ -4,7 +4,7 @@
 #include <cmath>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 bool identifier(std::string_view value) noexcept {
     return !value.empty() && value.size() <= max_identity_bytes;
@@ -90,4 +90,4 @@ bool well_formed(const Fact &fact) noexcept {
     return true;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

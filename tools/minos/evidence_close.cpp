@@ -1,6 +1,6 @@
 #include "evidence_close.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 bool EvidenceClose::finish(EvidenceCloseReport report, RunLifecycle &lifecycle) noexcept {
     if (report_.has_value()) {
@@ -17,4 +17,4 @@ bool EvidenceClose::finish(EvidenceCloseReport report, RunLifecycle &lifecycle) 
 
 const std::optional<EvidenceCloseReport> &EvidenceClose::report() const noexcept { return report_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

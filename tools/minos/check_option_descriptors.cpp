@@ -6,7 +6,7 @@
 #include <array>
 #include <sstream>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -478,4 +478,4 @@ std::string format_check_usage() {
     return output.str();
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

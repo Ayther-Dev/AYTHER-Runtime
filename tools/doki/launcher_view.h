@@ -39,7 +39,7 @@ struct DialogSpec {
 // BR-167 (RF-1.5): one section per category, with every option of the table once.
 enum class FieldInput { text, path, choice, number, key_value };
 
-[[nodiscard]] FieldInput input_for(audio_qa::CheckOptionKind kind) noexcept;
+[[nodiscard]] FieldInput input_for(minos::CheckOptionKind kind) noexcept;
 
 struct LauncherSectionField {
     std::string_view flag;
@@ -51,14 +51,14 @@ struct LauncherSectionField {
 };
 
 struct LauncherSection {
-    audio_qa::CheckOptionCategory category{audio_qa::CheckOptionCategory::rom};
+    minos::CheckOptionCategory category{minos::CheckOptionCategory::rom};
     std::vector<LauncherSectionField> fields;
 };
 
 [[nodiscard]] std::vector<LauncherSection> launcher_sections();
 
 // The validation of the kind of the option, before the preflight: the code of the parser.
-[[nodiscard]] std::optional<std::string> local_issue(const audio_qa::CheckOptionDescriptor &option,
+[[nodiscard]] std::optional<std::string> local_issue(const minos::CheckOptionDescriptor &option,
                                                      std::string_view value);
 
 // BR-167, BR-168 (RF-1.2, RF-1.5, RF-1.7): the error shown under a field. The validation of

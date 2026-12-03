@@ -65,21 +65,21 @@ std::string_view obligation(bool required) noexcept {
     return required ? "obligatoria" : "opcional";
 }
 
-std::string_view correspondence_text(audio_qa::ReferenceCorrespondence value) noexcept {
+std::string_view correspondence_text(minos::ReferenceCorrespondence value) noexcept {
     switch (value) {
-    case audio_qa::ReferenceCorrespondence::same:
+    case minos::ReferenceCorrespondence::same:
         return "misma";
-    case audio_qa::ReferenceCorrespondence::changed:
+    case minos::ReferenceCorrespondence::changed:
         return "cambiada";
-    case audio_qa::ReferenceCorrespondence::added:
+    case minos::ReferenceCorrespondence::added:
         return "añadida";
     }
     return "—";
 }
 
-const audio_qa::FixedOptionDescriptor *find_fixed(std::string_view command,
+const minos::FixedOptionDescriptor *find_fixed(std::string_view command,
                                                   std::string_view flag) noexcept {
-    for (const auto &option : audio_qa::fixed_option_descriptors())
+    for (const auto &option : minos::fixed_option_descriptors())
         if (option.command == command && option.flag == flag)
             return &option;
     return nullptr;
@@ -92,7 +92,7 @@ bool in_reference(const ReferenceInventory &inventory, std::string_view flag) {
     return false;
 }
 
-void check_row(std::ostringstream &output, const audio_qa::CheckOptionDescriptor &option,
+void check_row(std::ostringstream &output, const minos::CheckOptionDescriptor &option,
                std::string_view reference) {
     output << "| `" << option.flag << "` | " << reference << " | " << obligation(option.required)
            << (option.repeatable ? ", repetible" : "") << " | `" << option.launcher_field << "` | "
@@ -110,13 +110,13 @@ format_option_correspondence(std::string_view reference_inventory) {
 
     for (const auto &option : inventory.options) {
         if (option.command == "check") {
-            const auto *delivered = audio_qa::find_check_option(option.flag);
+            const auto *delivered = minos::find_check_option(option.flag);
             if (delivered == nullptr)
                 return CorrespondenceError{option.flag, "missing_in_delivered_table"};
-            if (delivered->correspondence != audio_qa::ReferenceCorrespondence::same &&
+            if (delivered->correspondence != minos::ReferenceCorrespondence::same &&
                 delivered->requirements.empty())
                 return CorrespondenceError{option.flag, "change_without_requirement"};
-            if (delivered->correspondence == audio_qa::ReferenceCorrespondence::same &&
+            if (delivered->correspondence == minos::ReferenceCorrespondence::same &&
                 delivered->required != option.required)
                 return CorrespondenceError{option.flag, "inconsistent_correspondence"};
         } else {
@@ -127,11 +127,11 @@ format_option_correspondence(std::string_view reference_inventory) {
                 return CorrespondenceError{option.flag, "inconsistent_correspondence"};
         }
     }
-    for (const auto &option : audio_qa::check_option_descriptors()) {
+    for (const auto &option : minos::check_option_descriptors()) {
         if (option.launcher_field.empty())
             return CorrespondenceError{std::string{option.flag}, "missing_launcher_field"};
         const bool reference = in_reference(inventory, option.flag);
-        if (reference == (option.correspondence == audio_qa::ReferenceCorrespondence::added))
+        if (reference == (option.correspondence == minos::ReferenceCorrespondence::added))
             return CorrespondenceError{std::string{option.flag}, "inconsistent_correspondence"};
         if (!reference && option.requirements.empty())
             return CorrespondenceError{std::string{option.flag}, "addition_without_requirement"};
@@ -154,9 +154,9 @@ format_option_correspondence(std::string_view reference_inventory) {
            << "|---|---|---|---|---|---|\n";
     for (const auto &option : inventory.options)
         if (option.command == "check")
-            check_row(output, *audio_qa::find_check_option(option.flag),
+            check_row(output, *minos::find_check_option(option.flag),
                       obligation(option.required));
-    for (const auto &option : audio_qa::check_option_descriptors())
+    for (const auto &option : minos::check_option_descriptors())
         if (!in_reference(inventory, option.flag))
             check_row(output, option, "—");
 

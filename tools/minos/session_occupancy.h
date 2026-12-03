@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class SessionAdmissionDecision {
     accepted,
@@ -36,4 +36,4 @@ class SessionOccupancy final {
     std::string run_id_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

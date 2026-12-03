@@ -29,7 +29,7 @@
 #include <string_view>
 #include <vector>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace ri = ayther::replay_inspection;
 namespace rt = ayther::runtime;
 

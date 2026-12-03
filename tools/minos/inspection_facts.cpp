@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <system_error>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 const FactField *find(const Fact &fact, std::string_view name) {
@@ -130,4 +130,4 @@ RunInspectionFactsResult read_run_inspection_facts(const std::filesystem::path &
     return result;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

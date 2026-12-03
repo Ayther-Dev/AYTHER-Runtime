@@ -26,7 +26,7 @@ namespace ayther::runtime {
 // Presentation consumes a borrowed frame; it never steps or supplies game input.
 class AudioQaPresentation final {
   public:
-    explicit AudioQaPresentation(audio_qa::ReplayPresentation &report) noexcept : report_(report) {}
+    explicit AudioQaPresentation(minos::ReplayPresentation &report) noexcept : report_(report) {}
     ~AudioQaPresentation();
     AudioQaPresentation(const AudioQaPresentation &) = delete;
     AudioQaPresentation &operator=(const AudioQaPresentation &) = delete;
@@ -79,7 +79,7 @@ class AudioQaPresentation final {
   private:
     [[nodiscard]] bool rebuild(int width, int height);
     void degrade(std::string_view code);
-    audio_qa::ReplayPresentation &report_;
+    minos::ReplayPresentation &report_;
     SDL_Window *window_{};
     bool video_initialized_{};
     PresentationController presentation_;

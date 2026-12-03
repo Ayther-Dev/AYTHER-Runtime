@@ -7,7 +7,7 @@
 #include <optional>
 #include <span>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct RecordingFrameInput {
     std::uint32_t frame{};
@@ -49,4 +49,4 @@ struct RecordingInputSourceResult {
 make_recording_input_source(std::span<const std::byte> recording,
                             const RecordingLayout &layout) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

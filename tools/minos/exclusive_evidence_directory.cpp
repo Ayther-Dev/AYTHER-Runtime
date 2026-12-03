@@ -6,7 +6,7 @@
 #include <system_error>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool valid_run_id(const std::string_view value) noexcept {
@@ -88,4 +88,4 @@ create_exclusive_evidence_directory(const std::filesystem::path &evidence_root,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

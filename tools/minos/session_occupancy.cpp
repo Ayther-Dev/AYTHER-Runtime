@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 SessionAdmissionResult SessionOccupancy::admit(const Request &request, std::string run_id) {
     if (request.request_id.empty() || run_id.empty()) {
@@ -35,4 +35,4 @@ std::string_view SessionOccupancy::active_run_id() const noexcept { return run_i
 
 std::size_t SessionOccupancy::queued_requests() const noexcept { return 0; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

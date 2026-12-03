@@ -917,24 +917,24 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
                          options.input_script_path.c_str());
             return 64;
         }
-        const auto parsed = ayther::audio_qa::parse_pad_timeline(text);
-        if (parsed.error != ayther::audio_qa::TimelineParseError::none ||
-            parsed.timeline.start.kind != ayther::audio_qa::TimelineStartKind::power_on) {
+        const auto parsed = ayther::minos::parse_pad_timeline(text);
+        if (parsed.error != ayther::minos::TimelineParseError::none ||
+            parsed.timeline.start.kind != ayther::minos::TimelineStartKind::power_on) {
             std::fprintf(
                 stderr, "[script] guion inválido (%s, línea %zu)\n",
-                parsed.error == ayther::audio_qa::TimelineParseError::none
+                parsed.error == ayther::minos::TimelineParseError::none
                     ? "start_state_unsupported"
-                    : std::string(ayther::audio_qa::timeline_parse_error_code(parsed.error))
+                    : std::string(ayther::minos::timeline_parse_error_code(parsed.error))
                           .c_str(),
                 parsed.line);
             return 64;
         }
         const double script_fps = pacing_fps > 0.0 ? pacing_fps : 59.922743;
-        auto compiled = ayther::audio_qa::compile_pad_timeline(parsed.timeline, script_fps);
-        if (compiled.error != ayther::audio_qa::TimelineCompileError::none) {
+        auto compiled = ayther::minos::compile_pad_timeline(parsed.timeline, script_fps);
+        if (compiled.error != ayther::minos::TimelineCompileError::none) {
             std::fprintf(
                 stderr, "[script] guion inválido (%s, línea %zu)\n",
-                std::string(ayther::audio_qa::timeline_compile_error_code(compiled.error)).c_str(),
+                std::string(ayther::minos::timeline_compile_error_code(compiled.error)).c_str(),
                 compiled.line);
             return 64;
         }

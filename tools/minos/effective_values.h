@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002 (RF-1.2, RF-1.6, plan §5.1): every value the replay uses, with the
 // place it came from. Precedence: explicit option > Play manifest > reference >
@@ -93,4 +93,4 @@ play_ce_platform_for_extension(std::string_view extension) noexcept;
                                                                std::string_view rom_path) noexcept;
 [[nodiscard]] std::optional<std::filesystem::path> default_play_config_path();
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -11,19 +11,19 @@ namespace {
 
 constexpr DialogFilter any_file{"*", "*"};
 
-constexpr std::array<audio_qa::CheckOptionCategory, 8> section_order{
-    audio_qa::CheckOptionCategory::rom,          audio_qa::CheckOptionCategory::take,
-    audio_qa::CheckOptionCategory::pack,         audio_qa::CheckOptionCategory::environment,
-    audio_qa::CheckOptionCategory::auxiliary,    audio_qa::CheckOptionCategory::destination,
-    audio_qa::CheckOptionCategory::presentation, audio_qa::CheckOptionCategory::language,
+constexpr std::array<minos::CheckOptionCategory, 8> section_order{
+    minos::CheckOptionCategory::rom,          minos::CheckOptionCategory::take,
+    minos::CheckOptionCategory::pack,         minos::CheckOptionCategory::environment,
+    minos::CheckOptionCategory::auxiliary,    minos::CheckOptionCategory::destination,
+    minos::CheckOptionCategory::presentation, minos::CheckOptionCategory::language,
 };
 
-std::string invalid_code(const audio_qa::CheckOptionDescriptor &option) {
-    return std::string{audio_qa::check_option_error_code(option.invalid_value_error)};
+std::string invalid_code(const minos::CheckOptionDescriptor &option) {
+    return std::string{minos::check_option_error_code(option.invalid_value_error)};
 }
 
-std::string phase_text(LauncherLanguage language, audio_qa::RequestPhaseKind kind) {
-    using enum audio_qa::RequestPhaseKind;
+std::string phase_text(LauncherLanguage language, minos::RequestPhaseKind kind) {
+    using enum minos::RequestPhaseKind;
     switch (kind) {
     case validating:
         return std::string{launcher_text(language, LauncherText::phase_validating)};
@@ -62,23 +62,23 @@ DialogSpec dialog_for(std::string_view flag) {
         return {FileDialog::open_file, {{"DLL", "dll"}, any_file}};
     if (flag == "--output")
         return {FileDialog::open_folder, {}};
-    const auto *option = audio_qa::find_check_option(flag);
-    if (option != nullptr && option->kind == audio_qa::CheckOptionKind::path)
+    const auto *option = minos::find_check_option(flag);
+    if (option != nullptr && option->kind == minos::CheckOptionKind::path)
         return {FileDialog::open_file, {any_file}};
     return {};
 }
 
-FieldInput input_for(audio_qa::CheckOptionKind kind) noexcept {
+FieldInput input_for(minos::CheckOptionKind kind) noexcept {
     switch (kind) {
-    case audio_qa::CheckOptionKind::text:
+    case minos::CheckOptionKind::text:
         return FieldInput::text;
-    case audio_qa::CheckOptionKind::path:
+    case minos::CheckOptionKind::path:
         return FieldInput::path;
-    case audio_qa::CheckOptionKind::choice:
+    case minos::CheckOptionKind::choice:
         return FieldInput::choice;
-    case audio_qa::CheckOptionKind::unsigned_integer:
+    case minos::CheckOptionKind::unsigned_integer:
         return FieldInput::number;
-    case audio_qa::CheckOptionKind::key_value:
+    case minos::CheckOptionKind::key_value:
         return FieldInput::key_value;
     }
     return FieldInput::text;
@@ -88,7 +88,7 @@ std::vector<LauncherSection> launcher_sections() {
     std::vector<LauncherSection> sections;
     for (const auto category : section_order) {
         LauncherSection section{category, {}};
-        for (const auto &option : audio_qa::check_option_descriptors())
+        for (const auto &option : minos::check_option_descriptors())
             if (option.category == category)
                 section.fields.push_back({option.flag, option.launcher_field,
                                           input_for(option.kind), option.required,
@@ -98,16 +98,16 @@ std::vector<LauncherSection> launcher_sections() {
     return sections;
 }
 
-std::optional<std::string> local_issue(const audio_qa::CheckOptionDescriptor &option,
+std::optional<std::string> local_issue(const minos::CheckOptionDescriptor &option,
                                        std::string_view value) {
     if (value.empty())
         return std::nullopt;
     switch (option.kind) {
-    case audio_qa::CheckOptionKind::choice:
+    case minos::CheckOptionKind::choice:
         if (std::find(option.values.begin(), option.values.end(), value) == option.values.end())
             return invalid_code(option);
         break;
-    case audio_qa::CheckOptionKind::unsigned_integer: {
+    case minos::CheckOptionKind::unsigned_integer: {
         std::uint32_t number{};
         const auto *end = value.data() + value.size();
         const auto [last, error] = std::from_chars(value.data(), end, number);
@@ -115,14 +115,14 @@ std::optional<std::string> local_issue(const audio_qa::CheckOptionDescriptor &op
             return invalid_code(option);
         break;
     }
-    case audio_qa::CheckOptionKind::key_value: {
+    case minos::CheckOptionKind::key_value: {
         const auto equals = value.find('=');
         if (equals == std::string_view::npos || equals == 0U)
             return invalid_code(option);
         break;
     }
-    case audio_qa::CheckOptionKind::text:
-    case audio_qa::CheckOptionKind::path:
+    case minos::CheckOptionKind::text:
+    case minos::CheckOptionKind::path:
         break;
     }
     return std::nullopt;
@@ -146,7 +146,7 @@ std::optional<std::string> field_error(const LauncherModel &model, LauncherLangu
     const auto missing = model.missing_required();
     const auto flagged =
         std::find_if(missing.begin(), missing.end(),
-                     [flag](const audio_qa::FieldIssue &issue) { return issue.field == flag; });
+                     [flag](const minos::FieldIssue &issue) { return issue.field == flag; });
     if (flagged != missing.end())
         return std::string{launcher_text(language, flagged->code == "missing_required_material"
                                                        ? LauncherText::required_material_missing
@@ -176,7 +176,7 @@ ResultsView results_view(const LauncherModel &model, LauncherLanguage language) 
     for (const auto &row : model.results()) {
         // Spec 006 (RF-5): a pad timeline row says so before its path.
         ResultRowView item{std::to_string(row.position + 1U),
-                           row.kind == audio_qa::MaterialKind::timeline
+                           row.kind == minos::MaterialKind::timeline
                                ? std::string{field_label(language, "timelines")} + ": " + row.take
                                : row.take,
                            std::string{launcher_text(language, row.playback)},

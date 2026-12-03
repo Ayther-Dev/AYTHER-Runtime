@@ -31,7 +31,7 @@
 #include <Windows.h>
 #endif
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace obs = ayther::engine::audio_observation;
 namespace {
 

@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct EngineHdStateBundle {
     engine::audio_observation::AudioHdStateHeader header;
@@ -20,4 +20,4 @@ struct EngineHdStateBundle {
 initialize_engine_hd_audio(void *session, std::string_view expected_game_state_identity,
                            const EngineHdStateBundle *supplied_state) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

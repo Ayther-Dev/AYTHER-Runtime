@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class WatchdogPhase { preparation, playback, closing };
 enum class WatchdogTimeoutReason { no_progress, total_time };
@@ -70,4 +70,4 @@ class ProgressWatchdog final {
     std::uint64_t bytes_durable_{};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

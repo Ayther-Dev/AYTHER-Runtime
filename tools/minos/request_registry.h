@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_registered_requests = 1024;
 
@@ -39,4 +39,4 @@ class RequestRegistry final {
     std::vector<Entry> entries_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

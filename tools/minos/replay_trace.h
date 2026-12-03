@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class ReplayTraceCollector final {
   public:
@@ -53,4 +53,4 @@ void consume_replay_trace_fact(void *context, std::string_view run_id,
 void consume_replay_trace_pcm(void *context, std::string_view run_id,
                               const engine::audio_observation::PcmView &pcm) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

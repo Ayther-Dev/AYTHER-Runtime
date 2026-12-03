@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t recording_fixed_header_bytes = 8;
 inline constexpr std::uint32_t oldest_supported_recording_version = 2;
@@ -112,4 +112,4 @@ decode_recording_fm_registers(std::span<const std::byte> recording, const Record
 [[nodiscard]] std::string_view
 recording_fm_registers_error_code(RecordingFmRegistersError error) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

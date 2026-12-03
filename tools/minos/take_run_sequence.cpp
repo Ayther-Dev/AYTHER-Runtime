@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool has_empty_or_duplicate(const std::vector<std::string> &values) {
@@ -63,4 +63,4 @@ bool TakeRunSequence::update(const Run &run) noexcept {
     return true;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::string_view marker{"AYTHER_QA_CAPABILITIES "};
@@ -191,4 +191,4 @@ CapabilityReportResult decode_runtime_capability_report(const std::string_view p
     return decode_json(json);
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

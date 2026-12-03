@@ -1,6 +1,6 @@
 #include "replay_progress.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ReplayProgressPublisher::ReplayProgressPublisher(const std::uint32_t total_inputs,
                                                  void *const context,
@@ -82,4 +82,4 @@ void ReplayProgressPublisher::emit(const ReplayProgressKind kind,
                          engine_frame});
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

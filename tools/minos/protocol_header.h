@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <span>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t protocol_header_bytes = 40;
 inline constexpr std::uint32_t max_protocol_payload_bytes = 256U * 1024U - protocol_header_bytes;
@@ -54,4 +54,4 @@ struct HeaderDecodeResult {
 [[nodiscard]] std::array<std::byte, protocol_header_bytes>
 encode_protocol_header(const ProtocolHeader &header) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

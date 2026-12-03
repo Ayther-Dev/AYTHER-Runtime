@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, contracts.md C2 (RF-2.13, RF-5.8): the `inspection_event` fact class. The
 // supervisor reads it with read_inspection_event; the Runtime builds it with the builder.
@@ -90,4 +90,4 @@ struct TimelineCompiledRecord {
 // non-empty interval from 1 and the cause `silent_recovery`; anything else is not one.
 [[nodiscard]] std::optional<FactExclusion> read_fact_exclusion(const Fact &fact);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -33,51 +33,51 @@ constexpr int incomplete_exit_code = 2;
 constexpr int invalid_invocation_exit_code = 3;
 constexpr int evidence_failure_exit_code = 4;
 
-void emit_user_message(ayther::audio_qa::CheckLanguage language,
-                       ayther::audio_qa::CheckMessage message) {
-    std::cerr << "audio_qa_message[" << ayther::audio_qa::check_language_code(language)
-              << "]: " << ayther::audio_qa::check_message(language, message) << '\n';
+void emit_user_message(ayther::minos::CheckLanguage language,
+                       ayther::minos::CheckMessage message) {
+    std::cerr << "audio_qa_message[" << ayther::minos::check_language_code(language)
+              << "]: " << ayther::minos::check_message(language, message) << '\n';
 }
 
 // Spec 002 (RF-1.2, RNF-7): parse errors happen before the language is validated;
 // honour `--language en` when it is present so the message is still localized.
-ayther::audio_qa::CheckLanguage language_hint(std::span<const std::string_view> arguments) {
+ayther::minos::CheckLanguage language_hint(std::span<const std::string_view> arguments) {
     for (std::size_t index = 0; index + 1U < arguments.size(); ++index)
         if (arguments[index] == "--language" && arguments[index + 1U] == "en")
-            return ayther::audio_qa::CheckLanguage::english;
-    return ayther::audio_qa::CheckLanguage::spanish;
+            return ayther::minos::CheckLanguage::english;
+    return ayther::minos::CheckLanguage::spanish;
 }
 
 int run_query(std::span<const std::string_view> arguments) {
-    const auto parsed = ayther::audio_qa::parse_query_options(arguments);
-    const auto *options = std::get_if<ayther::audio_qa::QueryOptions>(&parsed);
+    const auto parsed = ayther::minos::parse_query_options(arguments);
+    const auto *options = std::get_if<ayther::minos::QueryOptions>(&parsed);
     if (options == nullptr) {
-        const auto &error = std::get<ayther::audio_qa::CheckOptionError>(parsed);
-        std::cerr << "audio_qa_error: " << ayther::audio_qa::check_option_error_code(error.code);
+        const auto &error = std::get<ayther::minos::CheckOptionError>(parsed);
+        std::cerr << "audio_qa_error: " << ayther::minos::check_option_error_code(error.code);
         if (!error.option.empty())
             std::cerr << ": " << error.option;
         std::cerr << '\n';
-        emit_user_message(ayther::audio_qa::CheckLanguage::spanish,
-                          ayther::audio_qa::CheckMessage::invalid_options);
+        emit_user_message(ayther::minos::CheckLanguage::spanish,
+                          ayther::minos::CheckMessage::invalid_options);
         return invalid_invocation_exit_code;
     }
-    const auto language = options->language == "en" ? ayther::audio_qa::CheckLanguage::english
-                                                    : ayther::audio_qa::CheckLanguage::spanish;
-    const auto opened = ayther::audio_qa::read_evidence_query_index(options->index);
-    const auto *index = std::get_if<ayther::audio_qa::EvidenceQueryIndex>(&opened);
+    const auto language = options->language == "en" ? ayther::minos::CheckLanguage::english
+                                                    : ayther::minos::CheckLanguage::spanish;
+    const auto opened = ayther::minos::read_evidence_query_index(options->index);
+    const auto *index = std::get_if<ayther::minos::EvidenceQueryIndex>(&opened);
     if (index == nullptr) {
         std::cerr << "audio_qa_error: evidence_query_index_unavailable\n";
-        emit_user_message(language, ayther::audio_qa::CheckMessage::query_index_unavailable);
+        emit_user_message(language, ayther::minos::CheckMessage::query_index_unavailable);
         return evidence_failure_exit_code;
     }
-    const ayther::audio_qa::FactId origin{options->run_id, options->producer_id, options->sequence};
-    const auto routes = ayther::audio_qa::query_evidence_index(*index, origin);
-    std::cout << ayther::audio_qa::format_evidence_query(origin, routes) << '\n';
+    const ayther::minos::FactId origin{options->run_id, options->producer_id, options->sequence};
+    const auto routes = ayther::minos::query_evidence_index(*index, origin);
+    std::cout << ayther::minos::format_evidence_query(origin, routes) << '\n';
     if (routes.empty()) {
-        emit_user_message(language, ayther::audio_qa::CheckMessage::query_not_found);
+        emit_user_message(language, ayther::minos::CheckMessage::query_not_found);
         return incomplete_exit_code;
     }
-    emit_user_message(language, ayther::audio_qa::CheckMessage::query_found);
+    emit_user_message(language, ayther::minos::CheckMessage::query_found);
     return 0;
 }
 
@@ -121,13 +121,13 @@ int run_audit(const std::span<const std::string_view> arguments) {
         std::cerr << "audio_qa_error: invalid_audit_options\n";
         return invalid_invocation_exit_code;
     }
-    const auto audited = ayther::audio_qa::audit_campaign_evidence(
+    const auto audited = ayther::minos::audit_campaign_evidence(
         std::filesystem::path{run_directory}, run_id, expected);
-    const auto *summary = std::get_if<ayther::audio_qa::CampaignAuditSummary>(&audited);
+    const auto *summary = std::get_if<ayther::minos::CampaignAuditSummary>(&audited);
     if (summary == nullptr) {
         std::cerr << "audio_qa_error: campaign_audit_"
-                  << ayther::audio_qa::campaign_audit_error_code(
-                         std::get<ayther::audio_qa::CampaignAuditError>(audited))
+                  << ayther::minos::campaign_audit_error_code(
+                         std::get<ayther::minos::CampaignAuditError>(audited))
                   << '\n';
         std::cerr << "audio_qa_message[" << language << "]: "
                   << (language == "es" ? "No se pudo reabrir y auditar la evidencia."
@@ -135,7 +135,7 @@ int run_audit(const std::span<const std::string_view> arguments) {
                   << '\n';
         return evidence_failure_exit_code;
     }
-    std::cout << ayther::audio_qa::format_campaign_audit(*summary) << '\n';
+    std::cout << ayther::minos::format_campaign_audit(*summary) << '\n';
     std::cerr << "audio_qa_message[" << language << "]: "
               << (summary->complete
                       ? (language == "es" ? "La evidencia de la campaña está completa."
@@ -151,7 +151,7 @@ int run_audit(const std::span<const std::string_view> arguments) {
 int run_options(const std::span<const std::string_view> arguments) {
     if (arguments.size() != 2U || arguments[0] != "--format" || arguments[1] != "toml") {
         std::cerr << "audio_qa_error: invalid_options_invocation\n";
-        std::cerr << ayther::audio_qa::format_check_usage() << '\n';
+        std::cerr << ayther::minos::format_check_usage() << '\n';
         return invalid_invocation_exit_code;
     }
 #if defined(AYTHER_AUDIO_QA_HAS_RUNTIME_VERSION)
@@ -165,26 +165,26 @@ int run_options(const std::span<const std::string_view> arguments) {
 #else
     constexpr std::string_view compiled_commit{};
 #endif
-    std::cout << ayther::audio_qa::format_check_option_inventory(compiled_ref, compiled_commit);
+    std::cout << ayther::minos::format_check_option_inventory(compiled_ref, compiled_commit);
     return 0;
 }
 
 // The console client of run_check: every report line goes to stderr, as before, and the
 // messages follow --language (RNF-7).
-class ConsoleObserver final : public ayther::audio_qa::CheckObserver {
+class ConsoleObserver final : public ayther::minos::CheckObserver {
   public:
-    explicit ConsoleObserver(ayther::audio_qa::CheckLanguage language) : language_(language) {}
+    explicit ConsoleObserver(ayther::minos::CheckLanguage language) : language_(language) {}
 
-    void on_phase(ayther::audio_qa::RequestPhase) override {}
-    void on_replay_state(const ayther::audio_qa::ReplayStateView &) override {}
-    void on_take_outcome(const ayther::audio_qa::TakeOutcome &) override {}
+    void on_phase(ayther::minos::RequestPhase) override {}
+    void on_replay_state(const ayther::minos::ReplayStateView &) override {}
+    void on_take_outcome(const ayther::minos::TakeOutcome &) override {}
     void on_report(std::string_view line) override { std::cerr << line << '\n'; }
-    void on_message(ayther::audio_qa::CheckMessage message) override {
+    void on_message(ayther::minos::CheckMessage message) override {
         emit_user_message(language_, message);
     }
 
   private:
-    ayther::audio_qa::CheckLanguage language_;
+    ayther::minos::CheckLanguage language_;
 };
 
 } // namespace
@@ -213,9 +213,9 @@ int main(int argc, char **argv) {
     }
     if (argc < 2 || std::string_view{argv[1]} != "check") {
         std::cerr << "audio_qa_error: invalid_invocation: expected command 'check'\n";
-        std::cerr << ayther::audio_qa::format_check_usage() << '\n';
-        emit_user_message(ayther::audio_qa::CheckLanguage::spanish,
-                          ayther::audio_qa::CheckMessage::invalid_invocation);
+        std::cerr << ayther::minos::format_check_usage() << '\n';
+        emit_user_message(ayther::minos::CheckLanguage::spanish,
+                          ayther::minos::CheckMessage::invalid_invocation);
         return invalid_invocation_exit_code;
     }
 
@@ -224,37 +224,37 @@ int main(int argc, char **argv) {
     for (int index = 2; index < argc; ++index)
         arguments.emplace_back(argv[index] != nullptr ? argv[index] : "");
 
-    const auto parsed = ayther::audio_qa::parse_check_options(arguments);
+    const auto parsed = ayther::minos::parse_check_options(arguments);
     if (const auto *error = parsed.error()) {
-        const auto code = ayther::audio_qa::check_option_error_code(error->code);
+        const auto code = ayther::minos::check_option_error_code(error->code);
         std::cerr << "audio_qa_error: " << code;
         if (!error->option.empty())
             std::cerr << ": " << error->option;
         std::cerr << '\n';
         // RNF-7: the field and its problem, localized.
         const auto hinted = language_hint(arguments);
-        if (const auto text = ayther::audio_qa::check_issue_message(hinted, code))
-            std::cerr << "audio_qa_message[" << ayther::audio_qa::check_language_code(hinted)
+        if (const auto text = ayther::minos::check_issue_message(hinted, code))
+            std::cerr << "audio_qa_message[" << ayther::minos::check_language_code(hinted)
                       << "]: " << (error->option.empty() ? "" : error->option + ": ") << *text
                       << '\n';
-        emit_user_message(hinted, ayther::audio_qa::CheckMessage::invalid_options);
+        emit_user_message(hinted, ayther::minos::CheckMessage::invalid_options);
         return invalid_invocation_exit_code;
     }
 
     const auto language = parsed.options()->language == "en"
-                              ? ayther::audio_qa::CheckLanguage::english
-                              : ayther::audio_qa::CheckLanguage::spanish;
+                              ? ayther::minos::CheckLanguage::english
+                              : ayther::minos::CheckLanguage::spanish;
 
     // Spec 002 (contracts.md C5, BR-070): the command is a thin client of run_check; Ctrl+C
     // requests the same cancellation as the library token (RF-2.5).
-    ayther::audio_qa::CancelToken cancel;
-    const ayther::audio_qa::ConsoleInterruptHandler interrupt_handler{cancel};
+    ayther::minos::CancelToken cancel;
+    const ayther::minos::ConsoleInterruptHandler interrupt_handler{cancel};
     if (!interrupt_handler.installed()) {
         std::cerr << "audio_qa_error: interrupt_handler_unavailable\n";
-        emit_user_message(language, ayther::audio_qa::CheckMessage::interrupt_handler_unavailable);
+        emit_user_message(language, ayther::minos::CheckMessage::interrupt_handler_unavailable);
         return evidence_failure_exit_code;
     }
     ConsoleObserver observer{language};
-    const auto outcome = ayther::audio_qa::run_check(*parsed.options(), observer, cancel);
+    const auto outcome = ayther::minos::run_check(*parsed.options(), observer, cancel);
     return outcome.exit_code;
 }

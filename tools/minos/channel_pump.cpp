@@ -13,7 +13,7 @@
 #include <windows.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -88,4 +88,4 @@ ProtocolReadResult ChannelPump::pop() {
     return result;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

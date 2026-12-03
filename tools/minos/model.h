@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class Admission { pending, accepted, rejected };
 enum class Phase { preparing, ready, playing, closing, closed };
@@ -44,4 +44,4 @@ struct Run {
     bool operator==(const Run &) const = default;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

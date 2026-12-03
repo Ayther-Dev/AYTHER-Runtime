@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct ReplayConditions {
     std::string profile_id;
@@ -51,4 +51,4 @@ class ReplayConditionLock final {
     ReplayConditions conditions_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

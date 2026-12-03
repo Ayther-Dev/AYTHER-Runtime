@@ -19,7 +19,7 @@
 #include <system_error>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array<std::byte, 8> fragment_magic{std::byte{'A'}, std::byte{'Y'}, std::byte{'T'},
@@ -220,4 +220,4 @@ FactFragmentStoreResult read_fact_fragment(const std::filesystem::path &path) no
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

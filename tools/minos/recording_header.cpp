@@ -2,7 +2,7 @@
 
 #include <array>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] std::uint32_t read_u32_le(const std::span<const std::byte> bytes,
@@ -301,4 +301,4 @@ std::string_view recording_fm_registers_error_code(const RecordingFmRegistersErr
     return "unknown_recording_fm_registers_error";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

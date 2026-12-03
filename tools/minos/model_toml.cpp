@@ -8,7 +8,7 @@
 #include <sstream>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 constexpr std::array admission_names{"pending", "accepted", "rejected"};
 constexpr std::array phase_names{"preparing", "ready", "playing", "closing", "closed"};
@@ -222,4 +222,4 @@ DecodeResult<Run> run_from_toml(std::string_view text) {
     });
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

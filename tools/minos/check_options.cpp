@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -201,4 +201,4 @@ std::string_view check_option_error_code(CheckOptionErrorCode code) noexcept {
     return "invalid_option";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

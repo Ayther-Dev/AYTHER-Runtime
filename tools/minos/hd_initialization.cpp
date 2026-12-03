@@ -1,6 +1,6 @@
 #include "hd_initialization.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] HdInitializationOperationRecord
@@ -46,4 +46,4 @@ select_hd_initialization(const HdStateAvailability availability,
     return selection;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

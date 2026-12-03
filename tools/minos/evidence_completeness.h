@@ -2,7 +2,7 @@
 
 #include "request_outcome.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, contracts.md C2 «Evidencia completa» (RF-2.13, RNF-5): what must have been kept
 // and checked for the evidence of a traversal to be complete.
@@ -34,4 +34,4 @@ struct EvidenceParts {
 [[nodiscard]] bool credits_full_take(const EvidenceOutcome &evidence, PlaybackKind playback,
                                      TraversalKind traversal) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

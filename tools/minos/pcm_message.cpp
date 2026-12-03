@@ -13,7 +13,7 @@
 #include <string>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array format_names{"s16le", "s24le", "s32le", "f32le"};
@@ -443,4 +443,4 @@ DecodedPcmMessage decode_pcm_message(const std::span<const std::byte> message,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

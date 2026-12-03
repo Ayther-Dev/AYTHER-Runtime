@@ -6,7 +6,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class ProtocolIoError {
     none,
@@ -21,4 +21,4 @@ using ProtocolReadResult = std::variant<std::vector<std::byte>, ProtocolIoError>
 [[nodiscard]] ProtocolReadResult read_protocol_message(OwnedChannelHandle &channel,
                                                        std::uint32_t expected_channel) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

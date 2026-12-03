@@ -1,6 +1,6 @@
 #include "replay_terminal_arbiter.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool valid(const ReplayTerminalEvent &event) noexcept {
@@ -37,4 +37,4 @@ const std::optional<ReplayTerminalEvent> &ReplayTerminalArbiter::terminal() cons
     return terminal_;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

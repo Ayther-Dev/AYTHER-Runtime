@@ -7,7 +7,7 @@
 #include <utility>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool same_format(const AudioFormat &left, const AudioFormat &right) noexcept {
@@ -158,4 +158,4 @@ AudioIntegrityAudit audit_audio_integrity(const std::span<const std::filesystem:
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

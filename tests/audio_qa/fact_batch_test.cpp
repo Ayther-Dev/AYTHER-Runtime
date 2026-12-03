@@ -9,7 +9,7 @@
 #include <variant>
 #include <vector>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace {
 template <typename UInt>
 UInt read_le(const std::vector<std::byte> &bytes, const std::size_t offset) {

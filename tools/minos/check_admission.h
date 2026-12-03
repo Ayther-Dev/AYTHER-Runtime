@@ -9,7 +9,7 @@
 #include <string>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct CheckRequestDraft {
     Request request;
@@ -49,4 +49,4 @@ using CheckAdmissionOutcome = std::variant<CheckAdmissionResult, RequestLedgerEr
                                                         CheckRequestDraft draft) noexcept;
 [[nodiscard]] std::string generate_check_id(std::string_view prefix);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

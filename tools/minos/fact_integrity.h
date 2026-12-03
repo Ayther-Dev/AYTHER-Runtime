@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class FactIntegrityIssueKind {
     empty_segment,
@@ -64,4 +64,4 @@ struct FactIntegrityAudit {
 audit_fact_integrity(std::span<const std::filesystem::path> fragment_paths,
                      std::vector<Fact> *reopened_facts = nullptr) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

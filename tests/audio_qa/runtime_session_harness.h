@@ -35,7 +35,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa::harness {
+namespace ayther::minos::harness {
 
 namespace fs = std::filesystem;
 
@@ -324,4 +324,4 @@ inline Session run(const Options &options) {
     return session;
 }
 
-} // namespace ayther::audio_qa::harness
+} // namespace ayther::minos::harness

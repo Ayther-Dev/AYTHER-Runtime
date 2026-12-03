@@ -9,7 +9,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class CampaignAuditError {
     invalid_input,
@@ -105,4 +105,4 @@ audit_campaign_evidence(const std::filesystem::path &run_directory, std::string_
 [[nodiscard]] std::string format_campaign_audit(const CampaignAuditSummary &summary);
 [[nodiscard]] std::string_view campaign_audit_error_code(CampaignAuditError error) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

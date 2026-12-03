@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 namespace observation = ayther::engine::audio_observation;
 
 namespace {

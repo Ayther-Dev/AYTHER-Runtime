@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <sstream>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -119,4 +119,4 @@ std::string_view check_technical_outcome_code(CheckTechnicalOutcome outcome) noe
     return "invalid_request";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

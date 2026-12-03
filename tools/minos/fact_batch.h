@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_fact_batch_records = 1024;
 inline constexpr std::size_t max_encoded_fact_bytes = 64U * 1024U;
@@ -34,4 +34,4 @@ using DecodedFactBatch = std::variant<std::vector<Fact>, FactBatchError>;
 [[nodiscard]] DecodedFactBatch decode_fact_batch(std::span<const std::byte> message,
                                                  std::uint64_t expected_sequence);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

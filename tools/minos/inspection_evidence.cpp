@@ -14,7 +14,7 @@
 #include <sstream>
 #include <system_error>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::int64_t traversal_schema_version = 1;
@@ -388,4 +388,4 @@ DurablePublishResult write_traversal(const std::filesystem::path &path,
     return publish_durable_file(path, std::as_bytes(std::span{text.data(), text.size()}), limits);
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

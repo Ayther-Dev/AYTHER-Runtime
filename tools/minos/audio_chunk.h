@@ -5,7 +5,7 @@
 #include <array>
 #include <cstddef>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class PcmFormat { s16le, s24le, s32le, f32le };
 struct AudioFormat {
@@ -46,4 +46,4 @@ expected_payload_bytes(const AudioFormat &format, std::uint64_t sample_frames) n
 // Does not compute a hash or confirm physical durability.
 [[nodiscard]] bool well_formed(const AudioChunk &chunk) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

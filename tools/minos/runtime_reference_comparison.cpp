@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr auto runtime_material_id = "runtime-executable";
@@ -115,4 +115,4 @@ compare_runtime_reference(Reference initial, const LockedRuntimeExecutable &lock
     return comparison;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

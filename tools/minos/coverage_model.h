@@ -5,7 +5,7 @@
 
 #include <span>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct AssignmentId {
     std::string pack_content_id;
@@ -165,4 +165,4 @@ aggregate_assignment_coverage(std::span<const Coverage> coverage_rows);
 summarize_assignment_inventory(const AssignmentInventoryReference &reference,
                                std::span<const Assignment> observations);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

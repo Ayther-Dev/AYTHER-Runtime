@@ -16,7 +16,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, plan §4.1 and §5.2 (RF-2.2, RF-2.11): the identity of each selected material
 // is fixed before the request is admitted, and the take uses exactly that content.
@@ -200,4 +200,4 @@ using TimelineInspection = std::variant<TimelineFacts, TimelineInspectionIssue>;
 [[nodiscard]] std::optional<FieldIssue> timeline_duration_issue(const PadTimeline &timeline,
                                                                 std::optional<double> timing_fps);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -6,7 +6,7 @@
 #include <set>
 #include <string>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool identifier(const std::string_view value) noexcept {
@@ -124,4 +124,4 @@ material_staging_rejection_code(const MaterialStagingRejectionReason reason) noe
     return "material_staging_unknown";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

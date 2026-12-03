@@ -17,7 +17,7 @@
 #include <utility>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 std::optional<std::wstring> environment_value(const char *name) {
@@ -386,4 +386,4 @@ RequestPreflight preflight_request(const EffectiveRequest &request) {
     return result;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

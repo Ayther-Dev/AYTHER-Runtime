@@ -5,7 +5,7 @@
 #include <string_view>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 bool identifier(std::string_view value) noexcept {
     return !value.empty() && value.size() <= max_identity_bytes;
@@ -365,4 +365,4 @@ bool well_formed(const Diagnostic &diagnostic) noexcept {
            diagnostic.detail.size() <= max_reference_value_bytes;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

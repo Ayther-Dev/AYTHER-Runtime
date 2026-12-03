@@ -13,7 +13,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_checkpoint_artifacts = 65536;
 
@@ -104,4 +104,4 @@ write_checkpoint(const ExclusiveEvidenceDirectory &directory, std::string checkp
 [[nodiscard]] CheckpointArtifactAuditResult
 audit_checkpoint_artifacts(const std::filesystem::path &path) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

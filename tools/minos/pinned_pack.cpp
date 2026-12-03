@@ -9,7 +9,7 @@
 #include <span>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 using CopyResult = std::variant<PinnedDiskMaterial, PinnedPackError>;
@@ -260,4 +260,4 @@ PinnedPackResult stage_pinned_pack(const std::filesystem::path &pack_source,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

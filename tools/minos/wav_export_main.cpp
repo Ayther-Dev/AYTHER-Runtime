@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 
 int main(const int argc, char *argv[]) {
     if (argc != 3) {

@@ -5,7 +5,7 @@
 #include <limits>
 #include <new>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] bool contains(const std::span<const std::byte> bytes,
@@ -90,4 +90,4 @@ prepare_recording_replay(const std::span<const std::byte> recording, const Recor
     return result;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

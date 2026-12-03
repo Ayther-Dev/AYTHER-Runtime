@@ -9,7 +9,7 @@
 #include <span>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 struct FileIdentityResult {
@@ -240,4 +240,4 @@ prepare_isolated_saves(const std::filesystem::path &user_saves_directory,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

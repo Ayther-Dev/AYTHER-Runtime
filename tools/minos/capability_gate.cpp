@@ -1,6 +1,6 @@
 #include "capability_gate.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 bool CapabilityGate::negotiate(const CapabilitySet &offer) {
     if (state_ != CapabilityGateState::pending) {
@@ -42,4 +42,4 @@ std::string_view CapabilityGate::diagnostic_code() const noexcept {
     return "capabilities_unknown";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

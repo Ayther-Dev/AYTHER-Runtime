@@ -9,7 +9,7 @@
 #include <string_view>
 
 namespace la = ayther::replay_qa_launcher;
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 
 namespace {
 

@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class CancellationStage {
     requested,
@@ -47,4 +47,4 @@ encode_cancellation_message(const CancellationMessage &message, std::uint64_t se
 decode_cancellation_message(std::span<const std::byte> bytes, CancellationStage expected_stage,
                             std::uint64_t expected_sequence);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

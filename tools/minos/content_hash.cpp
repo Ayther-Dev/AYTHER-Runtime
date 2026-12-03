@@ -5,7 +5,7 @@
 #include <bit>
 #include <cstdint>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array<std::uint32_t, 64> sha256_constants{
@@ -136,4 +136,4 @@ ContentIdentity identify_content(const std::span<const std::byte> bytes) noexcep
     return hasher.finish();
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

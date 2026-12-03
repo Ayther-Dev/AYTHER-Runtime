@@ -5,7 +5,7 @@
 #include <system_error>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 void append_utf8(std::string &output, std::uint32_t code_point) {
@@ -330,4 +330,4 @@ std::optional<JsonFields> parse_json_fields(std::string_view text) {
     return JsonFields{std::move(*fields)};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

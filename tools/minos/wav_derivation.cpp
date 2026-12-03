@@ -12,7 +12,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::size_t wav_header_bytes = 44;
@@ -140,4 +140,4 @@ WavDerivationResult derive_wav(const std::vector<std::filesystem::path> &pcm_blo
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

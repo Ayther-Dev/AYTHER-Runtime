@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t fact_fragment_header_bytes = 64;
 
@@ -48,4 +48,4 @@ write_fact_fragment(const ExclusiveEvidenceDirectory &directory, std::uint64_t s
 [[nodiscard]] FactFragmentStoreResult
 read_fact_fragment(const std::filesystem::path &path) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct ReplayCancellationRecord {
     bool requested{};
@@ -33,4 +33,4 @@ class ReplayCancellation final {
     ReplayCancellationRecord record_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

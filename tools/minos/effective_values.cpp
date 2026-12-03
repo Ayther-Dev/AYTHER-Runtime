@@ -13,7 +13,7 @@
 #include <system_error>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -397,4 +397,4 @@ std::optional<std::filesystem::path> default_play_config_path() {
 #endif
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

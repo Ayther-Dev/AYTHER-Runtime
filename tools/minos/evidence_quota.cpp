@@ -5,7 +5,7 @@
 #include <limits>
 #include <string>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 struct AccountedUsage {
@@ -177,4 +177,4 @@ std::string_view evidence_quota_failure_code(const EvidenceQuotaFailureReason re
     return "evidence_quota_unknown";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

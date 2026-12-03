@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ProgressWatchdog::ProgressWatchdog(const WatchdogPhase phase,
                                    const std::uint64_t started_ms) noexcept
@@ -116,4 +116,4 @@ WatchdogPolicy ProgressWatchdog::policy() const noexcept {
     return preparation_watchdog_policy;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

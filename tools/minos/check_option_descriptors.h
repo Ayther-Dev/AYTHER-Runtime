@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002 (RF-1.5, RF-1.8; contracts.md C5): the single source of the `check`
 // options. The parser, the usage text, the `options` inventory and the launcher
@@ -74,4 +74,4 @@ reference_correspondence_code(ReferenceCorrespondence correspondence) noexcept;
 // One line per option, for `audio_qa_usage:` diagnostics.
 [[nodiscard]] std::string format_check_usage();
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -3,7 +3,7 @@
 #include <array>
 #include <string>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 
 int main() {
     const qa::FactId event{"run-query", "detector", 1};

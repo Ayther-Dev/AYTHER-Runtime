@@ -5,7 +5,7 @@
 #include <string_view>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool identifier(std::string_view value) noexcept {
@@ -178,4 +178,4 @@ EventAudioQueryResult query_event_to_audio(const FactId &event_id, std::span<con
     return result;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -23,7 +23,7 @@ EnvironmentValues resolve_environment(const std::filesystem::path &launcher_dire
     if (std::filesystem::is_regular_file(runtime, error) && !error)
         values.runtime = runtime.string();
     if (!rom.empty())
-        values.core = audio_qa::read_play_config_core(play_config, rom);
+        values.core = minos::read_play_config_core(play_config, rom);
     return values;
 }
 

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool same_content(const Request &left, const Request &right) noexcept {
@@ -56,4 +56,4 @@ bool RequestRegistry::update_run(const Run &run) {
 
 std::size_t RequestRegistry::size() const noexcept { return entries_.size(); }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

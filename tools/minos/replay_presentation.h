@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct ReplayPresentation {
     std::string mode = "none";
@@ -121,4 +121,4 @@ struct ReplayPresentation {
     }
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <span>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class ContentHasher final {
   public:
@@ -24,4 +24,4 @@ class ContentHasher final {
 
 [[nodiscard]] ContentIdentity identify_content(std::span<const std::byte> bytes) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

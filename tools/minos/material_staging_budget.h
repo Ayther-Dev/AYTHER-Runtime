@@ -9,7 +9,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::uint64_t max_pinned_private_material_bytes = std::uint64_t{8} << 30U;
 inline constexpr std::uint64_t private_material_staging_margin_bytes = std::uint64_t{2} << 30U;
@@ -65,4 +65,4 @@ check_material_staging_budget(std::string_view run_id,
 [[nodiscard]] std::string_view
 material_staging_rejection_code(MaterialStagingRejectionReason reason) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

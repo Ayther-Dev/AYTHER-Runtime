@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class PcmMessageError {
     invalid_chunk,
@@ -35,4 +35,4 @@ using DecodedPcmMessage = std::variant<AudioChunk, PcmMessageError>;
 [[nodiscard]] DecodedPcmMessage decode_pcm_message(std::span<const std::byte> message,
                                                    std::uint64_t expected_sequence);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

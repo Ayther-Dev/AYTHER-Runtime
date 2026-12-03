@@ -13,7 +13,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::int64_t request_summary_schema_version = 1;
 // Minor 2 (spec 006): a take row may say `kind = 'timeline'`.
@@ -86,4 +86,4 @@ using RequestSummaryReadResult = std::variant<RequestSummaryDocument, RequestSum
 [[nodiscard]] std::optional<CheckTechnicalSummary>
 technical_summary(const RequestSummaryDocument &document);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

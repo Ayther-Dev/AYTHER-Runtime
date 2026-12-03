@@ -4,12 +4,12 @@
 
 namespace ayther::replay_qa_launcher {
 
-class LauncherRunner::QueueObserver final : public audio_qa::CheckObserver {
+class LauncherRunner::QueueObserver final : public minos::CheckObserver {
   public:
     explicit QueueObserver(LauncherRunner &runner) : runner_(runner) {}
-    void on_phase(audio_qa::RequestPhase phase) override { runner_.push(phase); }
-    void on_replay_state(const audio_qa::ReplayStateView &state) override { runner_.push(state); }
-    void on_take_outcome(const audio_qa::TakeOutcome &outcome) override { runner_.push(outcome); }
+    void on_phase(minos::RequestPhase phase) override { runner_.push(phase); }
+    void on_replay_state(const minos::ReplayStateView &state) override { runner_.push(state); }
+    void on_take_outcome(const minos::TakeOutcome &outcome) override { runner_.push(outcome); }
     void on_report(std::string_view line) override { runner_.push(std::string{line}); }
 
   private:
@@ -24,16 +24,16 @@ LauncherRunner::~LauncherRunner() {
         worker_.join();
 }
 
-bool LauncherRunner::start(audio_qa::ReplayRequest request) {
+bool LauncherRunner::start(minos::ReplayRequest request) {
     bool expected = false;
     if (!active_.compare_exchange_strong(expected, true))
         return false;
     if (worker_.joinable())
         worker_.join();
-    cancel_ = std::make_unique<audio_qa::CancelToken>();
+    cancel_ = std::make_unique<minos::CancelToken>();
     worker_ = std::thread{[this, request = std::move(request), token = cancel_.get()] {
         QueueObserver observer{*this};
-        audio_qa::RequestOutcome outcome;
+        minos::RequestOutcome outcome;
         try {
             outcome = run_(request, observer, *token);
         } catch (...) {

@@ -2,7 +2,7 @@
 
 #include <csignal>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -57,4 +57,4 @@ ConsoleInterruptHandler::~ConsoleInterruptHandler() {
 
 bool ConsoleInterruptHandler::installed() const noexcept { return installed_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

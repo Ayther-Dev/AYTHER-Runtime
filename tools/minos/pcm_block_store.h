@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t pcm_block_header_bytes = 64;
 
@@ -44,4 +44,4 @@ using PcmBlockStoreResult = std::variant<StoredPcmBlock, PcmBlockStoreError>;
 
 [[nodiscard]] PcmBlockStoreResult read_pcm_block(const std::filesystem::path &path) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

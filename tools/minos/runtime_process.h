@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct RuntimeBinaryIdentity {
     std::filesystem::path path;
@@ -94,4 +94,4 @@ query_runtime_process(const RuntimeBinaryIdentity &identity,
                       std::vector<RuntimeEnvironmentEntry> environment,
                       std::size_t max_output_bytes, std::uint32_t timeout_ms) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

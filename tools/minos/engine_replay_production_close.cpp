@@ -2,7 +2,7 @@
 
 #include <ayther/ayther_session.h>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 ReplayProductionLimit freeze(void *const value) noexcept {
@@ -87,4 +87,4 @@ engine_replay_production_close_operations(void *const session) noexcept {
     return {session, freeze, finalize, drain};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

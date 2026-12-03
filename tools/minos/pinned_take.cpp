@@ -6,7 +6,7 @@
 #include <limits>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 PinnedTake::PinnedTake(std::filesystem::path source_path, std::vector<std::byte> bytes,
                        const ContentIdentity identity)
@@ -62,4 +62,4 @@ PinnedTakeResult open_pinned_take(const std::filesystem::path &path,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

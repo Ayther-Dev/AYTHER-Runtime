@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct ReplayTerminalEvent {
     PlaybackResult result{PlaybackResult::not_started};
@@ -28,4 +28,4 @@ class ReplayTerminalArbiter final {
     std::optional<ReplayTerminalEvent> terminal_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

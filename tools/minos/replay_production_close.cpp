@@ -1,6 +1,6 @@
 #include "replay_production_close.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ReplayProductionCloseResult
 close_replay_production(const ReplayProgressPublisher &progress,
@@ -48,4 +48,4 @@ close_replay_production(const ReplayProgressPublisher &progress,
     return result;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

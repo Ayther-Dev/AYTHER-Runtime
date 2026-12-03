@@ -3,7 +3,7 @@
 #include <utility>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 CheckCancellationCoordinator::CheckCancellationCoordinator(std::string request_id,
                                                            std::string run_id,
@@ -74,4 +74,4 @@ const CheckCancellationStatus &CheckCancellationCoordinator::status() const noex
     return status_;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

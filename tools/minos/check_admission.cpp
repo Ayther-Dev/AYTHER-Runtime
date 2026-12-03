@@ -11,7 +11,7 @@
 #include <string_view>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -167,4 +167,4 @@ std::string generate_check_id(std::string_view prefix) {
            hexadecimal({reinterpret_cast<const std::uint8_t *>(entropy.data()), sizeof(entropy)});
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

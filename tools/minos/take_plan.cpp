@@ -1,6 +1,6 @@
 #include "take_plan.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 std::vector<TakeSlot> plan_takes(std::span<const std::string> paths) {
     std::vector<TakeSlot> slots;
@@ -35,4 +35,4 @@ std::string run_id_for_slot(std::string_view base_run_id, const TakeSlot &slot) 
     return run_id;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

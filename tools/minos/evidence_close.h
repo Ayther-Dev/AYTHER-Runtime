@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class EvidenceCloseFailure {
     none,
@@ -29,4 +29,4 @@ class EvidenceClose final {
     std::optional<EvidenceCloseReport> report_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

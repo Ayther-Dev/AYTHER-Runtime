@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] FactId domain_id(const std::string_view run_id, const ReplayTraceFactId id) {
@@ -224,4 +224,4 @@ std::string_view integrated_evidence_error_code(const IntegratedEvidenceError er
     return "integrated_evidence_failed";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

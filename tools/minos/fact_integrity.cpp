@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 struct FactIdHash {
@@ -197,4 +197,4 @@ FactIntegrityAudit audit_fact_integrity(const std::span<const std::filesystem::p
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

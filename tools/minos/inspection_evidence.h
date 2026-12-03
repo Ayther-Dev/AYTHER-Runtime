@@ -15,7 +15,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, plan §4.6 and contracts.md C2 (RF-5.8, RF-2.13): `runs/<run>/traversal.toml`
 // 1.1. The linear part of a take is kept as compact segments; every inspection control is
@@ -136,4 +136,4 @@ using TraversalReadResult = std::variant<TraversalDocument, TraversalReadError>;
                                                    const TraversalDocument &document,
                                                    DurablePublicationLimits limits = {});
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

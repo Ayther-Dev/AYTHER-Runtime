@@ -37,13 +37,13 @@
 namespace {
 // Which check rejected the Runtime's evidence stream, in the technical log (stderr), so an
 // intermittent rejection in a campaign can be traced to its step.
-ayther::audio_qa::CheckExecutionError evidence_stream_invalid(const int source_line) {
+ayther::minos::CheckExecutionError evidence_stream_invalid(const int source_line) {
     std::fprintf(stderr, "audio_qa_diagnostic: runtime_evidence_stream_invalid source_line=%d\n",
                  source_line);
-    return ayther::audio_qa::CheckExecutionError::evidence_stream_invalid;
+    return ayther::minos::CheckExecutionError::evidence_stream_invalid;
 }
 } // namespace
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] std::wstring wide(const std::string &value) {
@@ -566,4 +566,4 @@ std::string_view check_execution_error_code(const CheckExecutionError error) noe
     return "check_execution_failed";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

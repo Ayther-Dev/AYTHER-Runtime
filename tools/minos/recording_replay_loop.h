@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct ReplayFrameOperationResult {
     bool succeeded{};
@@ -65,4 +65,4 @@ class RecordingReplayLoop final {
     bool failed_{};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

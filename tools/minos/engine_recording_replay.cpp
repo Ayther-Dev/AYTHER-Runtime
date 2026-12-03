@@ -2,7 +2,7 @@
 
 #include <ayther/ayther_session.h>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] ReplayFrameOperationResult set_recorded_input(void *const value, const std::uint32_t,
@@ -36,4 +36,4 @@ ReplayFrameOperations engine_recording_replay_operations(void *const session) no
     return {session, set_recorded_input, step_recorded_frame};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

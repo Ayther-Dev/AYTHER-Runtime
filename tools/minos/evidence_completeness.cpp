@@ -3,7 +3,7 @@
 #include <array>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 EvidenceOutcome evaluate_evidence(const EvidenceParts &parts) {
     const std::array<std::pair<bool, const char *>, 8> checks{{
@@ -30,4 +30,4 @@ bool credits_full_take(const EvidenceOutcome &evidence, PlaybackKind playback,
            traversal == TraversalKind::linear;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

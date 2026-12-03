@@ -2,9 +2,9 @@
 
 #include "replay_production_close.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 [[nodiscard]] ReplayProductionCloseOperations
 engine_replay_production_close_operations(void *session) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

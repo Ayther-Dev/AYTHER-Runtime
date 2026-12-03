@@ -10,7 +10,7 @@
 #include <string_view>
 #include <toml++/toml.hpp>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array<std::string_view, 4> stage_names{"requested", "acknowledged", "applied",
@@ -142,4 +142,4 @@ DecodedCancellationMessage decode_cancellation_message(const std::span<const std
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

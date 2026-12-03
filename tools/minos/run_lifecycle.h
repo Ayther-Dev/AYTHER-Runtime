@@ -2,7 +2,7 @@
 
 #include "model.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class RunTransitionError {
     none,
@@ -29,4 +29,4 @@ class RunLifecycle final {
     RunTransitionError error_{RunTransitionError::none};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

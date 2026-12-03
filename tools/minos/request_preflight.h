@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, plan §5.2 (RF-1.2, RF-1.7, RF-2.2, RNF-3; contracts.md C5): everything that
 // is validated before the request is admitted. Each material is pinned, the takes are
@@ -70,4 +70,4 @@ struct RequestPreflight {
 
 [[nodiscard]] RequestPreflight preflight_request(const EffectiveRequest &request);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

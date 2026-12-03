@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class CapabilityGateState { pending, accepted, rejected, game_started };
 
@@ -24,4 +24,4 @@ class CapabilityGate final {
     CapabilityCheck check_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

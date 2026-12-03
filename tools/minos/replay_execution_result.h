@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_replay_trace_facts = 10'000'000;
 
@@ -96,4 +96,4 @@ encode_replay_execution_result(const ReplayExecutionResult &result, std::uint64_
 [[nodiscard]] DecodedReplayExecutionResult
 decode_replay_execution_result(std::span<const std::byte> message, std::uint64_t expected_sequence);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

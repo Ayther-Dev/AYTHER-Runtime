@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::uint32_t runtime_probe_timeout_ms = 15'000;
 inline constexpr std::size_t max_runtime_probe_output_bytes = 64U * 1024U;
@@ -98,4 +98,4 @@ using PackProbeResult = std::variant<PackProbe, FieldIssue>;
                                          const std::optional<std::filesystem::path> &trust_registry,
                                          std::vector<RuntimeEnvironmentEntry> environment) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

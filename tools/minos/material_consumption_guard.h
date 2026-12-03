@@ -9,7 +9,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct MaterialConsumptionObservation {
     std::string stage;
@@ -54,4 +54,4 @@ using MaterialConsumptionCheckResult =
 check_material_consumption(const Reference &initial_reference, std::string_view material_id,
                            const MaterialConsumptionObservation &observation) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

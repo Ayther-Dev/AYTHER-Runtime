@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 std::string_view playback_kind_code(PlaybackKind kind) noexcept {
     switch (kind) {
@@ -91,4 +91,4 @@ bool linear_complete(const std::vector<TakeSlotOutcome> &per_take) noexcept {
            });
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -8,7 +8,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class CodecError { too_large, malformed_document, incompatible_version, invalid_field };
 template <class T> using DecodeResult = std::variant<T, CodecError>;
@@ -19,4 +19,4 @@ using EncodeResult = std::variant<std::string, CodecError>;
 [[nodiscard]] DecodeResult<Request> request_from_toml(std::string_view text);
 [[nodiscard]] DecodeResult<Run> run_from_toml(std::string_view text);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

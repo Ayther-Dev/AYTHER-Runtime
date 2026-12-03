@@ -15,7 +15,7 @@
 #include <variant>
 #include <vector>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 
 namespace {
 

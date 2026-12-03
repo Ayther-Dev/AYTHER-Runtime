@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::uint64_t max_pinned_take_bytes = 64U * 1024U * 1024U;
 
@@ -43,4 +43,4 @@ using PinnedTakeResult = std::variant<PinnedTake, PinnedTakeError>;
 open_pinned_take(const std::filesystem::path &path,
                  std::optional<ContentIdentity> expected = std::nullopt) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

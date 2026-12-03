@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool identifier(const std::string_view value) noexcept {
@@ -111,4 +111,4 @@ check_material_consumption(const Reference &initial_reference, const std::string
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

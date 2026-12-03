@@ -8,7 +8,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct QueryOptions {
     std::string index;
@@ -23,4 +23,4 @@ using QueryOptionsParseResult = std::variant<QueryOptions, CheckOptionError>;
 [[nodiscard]] QueryOptionsParseResult
 parse_query_options(std::span<const std::string_view> arguments);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

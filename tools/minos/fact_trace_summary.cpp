@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::uint32_t unresolved_token = (std::numeric_limits<std::uint32_t>::max)();
@@ -486,4 +486,4 @@ ReplayTraceSummary summarize_replay_facts(const std::span<const Fact> facts,
     return accumulator.summarize(loss_free);
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

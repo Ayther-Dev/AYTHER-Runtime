@@ -19,7 +19,7 @@
 #include <system_error>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array<std::byte, 8> block_magic{std::byte{'A'}, std::byte{'Y'}, std::byte{'T'},
@@ -215,4 +215,4 @@ PcmBlockStoreResult read_pcm_block(const std::filesystem::path &path) noexcept {
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

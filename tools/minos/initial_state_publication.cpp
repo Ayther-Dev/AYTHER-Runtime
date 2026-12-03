@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 InitialStatePublication::InitialStatePublication(InitialState state) : state_(std::move(state)) {}
 
@@ -57,4 +57,4 @@ bool InitialStatePublication::input_permitted() const noexcept {
 
 const InitialState &InitialStatePublication::state() const noexcept { return state_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

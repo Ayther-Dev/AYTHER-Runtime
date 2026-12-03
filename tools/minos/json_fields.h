@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002 (contracts.md C5): the Runtime probes answer with one JSON object per line.
 // The object is flattened into paths such as `catalog.poses` or `unreadable_assets[0]`;
@@ -50,4 +50,4 @@ inline constexpr std::size_t max_json_bytes = 256U * 1024U;
 // too many fields, duplicate keys, or keys that would make a path ambiguous.
 [[nodiscard]] std::optional<JsonFields> parse_json_fields(std::string_view text);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -2,7 +2,7 @@
 
 #include <limits>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] bool contains(const std::span<const std::byte> bytes,
@@ -59,4 +59,4 @@ std::uint32_t RecordingInputSource::consumed() const noexcept { return cursor_; 
 
 bool RecordingInputSource::exhausted() const noexcept { return cursor_ >= frame_count_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

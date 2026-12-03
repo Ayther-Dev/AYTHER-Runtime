@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class IsolatedRuntimeData final {
   public:
@@ -29,4 +29,4 @@ using IsolatedRuntimeDataResult = std::variant<IsolatedRuntimeData, IsolatedSave
 prepare_isolated_runtime_data(const std::filesystem::path &user_data_directory,
                               const std::filesystem::path &private_directory) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

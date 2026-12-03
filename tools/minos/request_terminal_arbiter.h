@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, plan §5.3 (RF-2.5, RF-2.10): decides how the active take and the request end
 // when events coincide. Pure; the supervisor feeds it the events in the order it observes
@@ -62,4 +62,4 @@ class RequestTerminalArbiter final {
     Stop stop_{Stop::none};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -7,7 +7,7 @@
 #include <limits>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array<GenesisButton, 12> buttons_table{{
@@ -454,4 +454,4 @@ std::filesystem::path timeline_fm_sidecar_path(const std::filesystem::path &stat
     return sidecar;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

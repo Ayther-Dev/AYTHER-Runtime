@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 006 (RF-2, RF-3): a pad timeline («guion de mando») is a text file that drives the
 // game instead of a recorded take. One step per line, `#` starts a comment, keywords and
@@ -180,4 +180,4 @@ resolve_timeline_state_path(const std::filesystem::path &timeline_file, std::str
 [[nodiscard]] std::filesystem::path timeline_fm_sidecar_path(const std::filesystem::path &state);
 inline constexpr std::size_t timeline_fm_sidecar_bytes = 512;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

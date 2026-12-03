@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-namespace hn = ayther::audio_qa::harness;
+namespace hn = ayther::minos::harness;
 namespace fs = std::filesystem;
 
 namespace {
@@ -103,8 +103,8 @@ std::uint32_t take_frames(const fs::path &path) {
     std::vector<std::byte> bytes(characters.size());
     for (std::size_t index = 0; index < characters.size(); ++index)
         bytes[index] = static_cast<std::byte>(characters[index]);
-    const auto layout = ayther::audio_qa::decode_recording_layout(bytes);
-    return layout.error == ayther::audio_qa::RecordingLayoutError::none ? layout.layout.frame_count
+    const auto layout = ayther::minos::decode_recording_layout(bytes);
+    return layout.error == ayther::minos::RecordingLayoutError::none ? layout.layout.frame_count
                                                                         : 0U;
 }
 

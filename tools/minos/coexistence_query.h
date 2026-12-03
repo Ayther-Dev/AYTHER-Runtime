@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct TransitionMarker {
     std::string run_id;
@@ -43,4 +43,4 @@ struct CoexistenceQueryResult {
                                                        std::span<const Occurrence> occurrences,
                                                        std::span<const MixSpan> mix_spans);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

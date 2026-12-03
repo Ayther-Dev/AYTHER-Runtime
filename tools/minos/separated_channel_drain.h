@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class DrainedChannel : std::size_t { facts, pcm, logs };
 
@@ -41,4 +41,4 @@ class SeparatedChannelDrain final {
     bool started_{};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

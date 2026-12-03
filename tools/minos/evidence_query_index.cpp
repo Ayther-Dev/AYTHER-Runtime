@@ -11,7 +11,7 @@
 #include <toml++/toml.hpp>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::size_t max_query_entries = 4096;
@@ -258,4 +258,4 @@ std::string format_evidence_query(const FactId &origin, std::span<const EventAud
     return output.str();
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

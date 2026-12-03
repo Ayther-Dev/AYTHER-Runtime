@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 struct MixRange {
@@ -600,4 +600,4 @@ std::string_view campaign_audit_error_code(const CampaignAuditError error) noexc
     return "unknown";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

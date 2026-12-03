@@ -4,7 +4,7 @@
 
 #include <csignal>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class ControlledInterrupt final {
   public:
@@ -34,4 +34,4 @@ class ConsoleInterruptHandler final {
     bool installed_{};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

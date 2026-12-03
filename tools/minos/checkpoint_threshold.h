@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::uint64_t checkpoint_interval_ms = 1'000;
 inline constexpr std::uint64_t checkpoint_pending_byte_limit = 1U << 20U;
@@ -45,4 +45,4 @@ class CheckpointThreshold final {
     std::optional<std::uint64_t> post_request_pending_since_ms_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

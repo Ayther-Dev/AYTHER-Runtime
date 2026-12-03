@@ -7,7 +7,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::size_t max_check_arguments = 4096;
 inline constexpr std::size_t max_check_option_value_bytes = 32768;
@@ -98,4 +98,4 @@ class CheckOptionsParseResult final {
 parse_check_options(std::span<const std::string_view> arguments);
 [[nodiscard]] std::string_view check_option_error_code(CheckOptionErrorCode code) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 void RequestTerminalArbiter::begin_take(std::size_t) noexcept {
     take_active_ = true;
@@ -100,4 +100,4 @@ void RequestTerminalArbiter::stop(Stop reason) noexcept {
         stop_ = reason;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

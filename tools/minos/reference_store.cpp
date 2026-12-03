@@ -26,7 +26,7 @@
 #include <unistd.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array origin_names{
@@ -476,4 +476,4 @@ ReferenceStoreResult read_reference(const std::filesystem::path &path) noexcept 
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

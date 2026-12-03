@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 namespace {
 
@@ -342,4 +342,4 @@ std::optional<std::string_view> check_issue_message(CheckLanguage language,
     return language == CheckLanguage::english ? found->english : found->spanish;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

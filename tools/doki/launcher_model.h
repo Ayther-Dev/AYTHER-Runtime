@@ -17,7 +17,7 @@ namespace ayther::replay_qa_launcher {
 // option of the table; it builds the ReplayRequest, keeps the result of the preflight per
 // field, knows the phase and the take in progress, and enables Start and Cancel.
 struct ModelField {
-    const audio_qa::CheckOptionDescriptor *descriptor{};
+    const minos::CheckOptionDescriptor *descriptor{};
     std::string value;
     // Repeatable options: takes and core options, in order.
     std::vector<std::string> values;
@@ -26,7 +26,7 @@ struct ModelField {
 struct SummaryLine {
     std::string key;
     std::string value;
-    audio_qa::ValueSource source{audio_qa::ValueSource::explicit_option};
+    minos::ValueSource source{minos::ValueSource::explicit_option};
     // RF-1.3: the pack value `none` is shown as «Sin pack».
     bool no_pack{};
 };
@@ -35,7 +35,7 @@ struct TakeResultRow {
     std::size_t position{};
     // The take or the pad timeline (`kind`) of the slot.
     std::string take;
-    audio_qa::MaterialKind kind{audio_qa::MaterialKind::take};
+    minos::MaterialKind kind{minos::MaterialKind::take};
     LauncherText playback{LauncherText::playback_not_started};
     LauncherText traversal{LauncherText::traversal_unknown};
     LauncherText evidence{LauncherText::evidence_incomplete};
@@ -48,7 +48,7 @@ struct TakeResultRow {
 // the effective value shown and the one recorded are the path itself.
 [[nodiscard]] std::string unquoted_path(std::string value);
 
-using Preflighter = std::function<audio_qa::PreflightResult(const audio_qa::ReplayRequest &)>;
+using Preflighter = std::function<minos::PreflightResult(const minos::ReplayRequest &)>;
 
 class LauncherModel;
 
@@ -88,13 +88,13 @@ class LauncherModel final {
     void set_environment(EnvironmentValues environment);
     [[nodiscard]] std::optional<std::string> environment_issue(std::string_view flag) const;
 
-    [[nodiscard]] audio_qa::ReplayRequest request() const;
-    [[nodiscard]] std::vector<audio_qa::FieldIssue> missing_required() const;
+    [[nodiscard]] minos::ReplayRequest request() const;
+    [[nodiscard]] std::vector<minos::FieldIssue> missing_required() const;
 
     // RF-1.7, RF-2.2: any change requires a new preflight before starting.
     void revalidate(const Preflighter &preflight);
     [[nodiscard]] bool needs_validation() const noexcept { return dirty_; }
-    [[nodiscard]] const std::vector<audio_qa::FieldIssue> &issues() const noexcept {
+    [[nodiscard]] const std::vector<minos::FieldIssue> &issues() const noexcept {
         return issues_;
     }
     [[nodiscard]] std::optional<std::string> issue_of(std::string_view flag) const;
@@ -107,7 +107,7 @@ class LauncherModel final {
         return diagnostics_;
     }
     [[nodiscard]] std::vector<SummaryLine> summary() const;
-    [[nodiscard]] std::optional<audio_qa::ValueSource> source_of(std::string_view key) const;
+    [[nodiscard]] std::optional<minos::ValueSource> source_of(std::string_view key) const;
 
     [[nodiscard]] bool can_start() const;
     [[nodiscard]] bool start_enabled() const { return can_start(); }
@@ -115,16 +115,16 @@ class LauncherModel final {
 
     // RF-2.3: phases of the request in progress.
     void on_started();
-    void on_phase(audio_qa::RequestPhase phase);
-    void on_finished(const audio_qa::RequestOutcome &outcome);
+    void on_phase(minos::RequestPhase phase);
+    void on_finished(const minos::RequestOutcome &outcome);
     [[nodiscard]] bool active() const noexcept { return active_; }
-    [[nodiscard]] audio_qa::RequestPhase phase() const noexcept { return phase_; }
+    [[nodiscard]] minos::RequestPhase phase() const noexcept { return phase_; }
     [[nodiscard]] std::optional<std::size_t> current_take() const noexcept { return current_take_; }
 
     // RF-2.4, RF-2.12: the results of the last request.
     [[nodiscard]] const std::vector<TakeResultRow> &results() const noexcept { return results_; }
     [[nodiscard]] std::optional<LauncherText> joint_result() const noexcept { return joint_; }
-    [[nodiscard]] const std::vector<audio_qa::FieldIssue> &run_issues() const noexcept {
+    [[nodiscard]] const std::vector<minos::FieldIssue> &run_issues() const noexcept {
         return run_issues_;
     }
 
@@ -135,16 +135,16 @@ class LauncherModel final {
 
     std::vector<ModelField> fields_;
     EnvironmentValues environment_;
-    std::vector<audio_qa::EffectiveValue> effective_;
-    std::vector<audio_qa::FieldIssue> issues_;
+    std::vector<minos::EffectiveValue> effective_;
+    std::vector<minos::FieldIssue> issues_;
     std::vector<std::string> diagnostics_;
     bool dirty_{true};
     bool active_{};
-    audio_qa::RequestPhase phase_{};
+    minos::RequestPhase phase_{};
     std::optional<std::size_t> current_take_;
     std::vector<TakeResultRow> results_;
     std::optional<LauncherText> joint_;
-    std::vector<audio_qa::FieldIssue> run_issues_;
+    std::vector<minos::FieldIssue> run_issues_;
 };
 
 } // namespace ayther::replay_qa_launcher

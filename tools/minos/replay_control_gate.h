@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class ReplayExternalControl {
     game_keyboard,
@@ -37,4 +37,4 @@ class ReplayControlGate final {
     bool cancellation_requested_{};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

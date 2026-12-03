@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ProcessCessation::ProcessCessation(Run last_known_run) noexcept
     : status_{ProcessCessationState::connected, std::move(last_known_run), {}} {}
@@ -54,4 +54,4 @@ bool ProcessCessation::confirm_exit(const std::int32_t exit_code) noexcept {
 
 const ProcessCessationStatus &ProcessCessation::status() const noexcept { return status_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

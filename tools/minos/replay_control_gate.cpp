@@ -1,6 +1,6 @@
 #include "replay_control_gate.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ReplayControlResult ReplayControlGate::handle(const ReplayExternalControlCommand command) noexcept {
     switch (command.control) {
@@ -19,4 +19,4 @@ ReplayControlResult ReplayControlGate::handle(const ReplayExternalControlCommand
 
 bool ReplayControlGate::cancellation_requested() const noexcept { return cancellation_requested_; }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

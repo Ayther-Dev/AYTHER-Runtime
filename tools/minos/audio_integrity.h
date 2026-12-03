@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class AudioIntegrityIssueKind {
     empty_capture,
@@ -95,4 +95,4 @@ struct AudioIntegrityAudit {
 audit_audio_integrity(std::span<const std::filesystem::path> block_paths,
                       PcmContinuity continuity = PcmContinuity::single) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

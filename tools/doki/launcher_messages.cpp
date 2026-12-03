@@ -126,43 +126,43 @@ std::string_view field_label(LauncherLanguage language, std::string_view launche
 }
 
 std::string_view section_title(LauncherLanguage language,
-                               audio_qa::CheckOptionCategory category) noexcept {
+                               minos::CheckOptionCategory category) noexcept {
     const bool english = language == LauncherLanguage::english;
     switch (category) {
-    case audio_qa::CheckOptionCategory::rom:
+    case minos::CheckOptionCategory::rom:
         return english ? "Game" : "Juego";
-    case audio_qa::CheckOptionCategory::take:
+    case minos::CheckOptionCategory::take:
         return english ? "Takes" : "Tomas";
-    case audio_qa::CheckOptionCategory::pack:
+    case minos::CheckOptionCategory::pack:
         return english ? "HD pack" : "Pack";
-    case audio_qa::CheckOptionCategory::environment:
+    case minos::CheckOptionCategory::environment:
         return english ? "Environment and conditions" : "Entorno y condiciones";
-    case audio_qa::CheckOptionCategory::auxiliary:
+    case minos::CheckOptionCategory::auxiliary:
         return english ? "Auxiliary information" : "Información auxiliar";
-    case audio_qa::CheckOptionCategory::destination:
+    case minos::CheckOptionCategory::destination:
         return english ? "Destination and identity" : "Destino e identidad";
-    case audio_qa::CheckOptionCategory::presentation:
+    case minos::CheckOptionCategory::presentation:
         return english ? "Presentation" : "Presentación";
-    case audio_qa::CheckOptionCategory::language:
+    case minos::CheckOptionCategory::language:
         return english ? "Language" : "Idioma";
     }
     return {};
 }
 
-std::string_view source_text(LauncherLanguage language, audio_qa::ValueSource source) noexcept {
+std::string_view source_text(LauncherLanguage language, minos::ValueSource source) noexcept {
     const bool english = language == LauncherLanguage::english;
     switch (source) {
-    case audio_qa::ValueSource::explicit_option:
+    case minos::ValueSource::explicit_option:
         return english ? "selected" : "seleccionado";
-    case audio_qa::ValueSource::play_manifest:
+    case minos::ValueSource::play_manifest:
         return english ? "Play manifest" : "manifiesto de Play";
-    case audio_qa::ValueSource::reference:
+    case minos::ValueSource::reference:
         return english ? "reference" : "referencia";
-    case audio_qa::ValueSource::environment:
+    case minos::ValueSource::environment:
         return english ? "environment" : "entorno";
-    case audio_qa::ValueSource::default_value:
+    case minos::ValueSource::default_value:
         return english ? "default" : "por defecto";
-    case audio_qa::ValueSource::generated:
+    case minos::ValueSource::generated:
         return english ? "generated" : "generado";
     }
     return {};

@@ -6,36 +6,36 @@
 namespace ayther::replay_qa_launcher {
 namespace {
 
-LauncherText playback_text(audio_qa::PlaybackKind kind) noexcept {
+LauncherText playback_text(minos::PlaybackKind kind) noexcept {
     switch (kind) {
-    case audio_qa::PlaybackKind::natural_end:
+    case minos::PlaybackKind::natural_end:
         return LauncherText::playback_natural_end;
-    case audio_qa::PlaybackKind::cancelled:
+    case minos::PlaybackKind::cancelled:
         return LauncherText::playback_cancelled;
-    case audio_qa::PlaybackKind::failed:
+    case minos::PlaybackKind::failed:
         return LauncherText::playback_failed;
-    case audio_qa::PlaybackKind::interrupted:
+    case minos::PlaybackKind::interrupted:
         return LauncherText::playback_interrupted;
     }
     return LauncherText::playback_failed;
 }
 
-LauncherText traversal_text(std::optional<audio_qa::TraversalKind> kind) noexcept {
+LauncherText traversal_text(std::optional<minos::TraversalKind> kind) noexcept {
     if (!kind)
         return LauncherText::traversal_unknown;
     switch (*kind) {
-    case audio_qa::TraversalKind::linear:
+    case minos::TraversalKind::linear:
         return LauncherText::traversal_linear;
-    case audio_qa::TraversalKind::inspection:
+    case minos::TraversalKind::inspection:
         return LauncherText::traversal_inspection;
-    case audio_qa::TraversalKind::post_end_inspection:
+    case minos::TraversalKind::post_end_inspection:
         return LauncherText::traversal_post_end_inspection;
     }
     return LauncherText::traversal_unknown;
 }
 
 // `--take[2]` belongs to the field `--take`.
-bool issue_in_field(const audio_qa::FieldIssue &issue, std::string_view flag) {
+bool issue_in_field(const minos::FieldIssue &issue, std::string_view flag) {
     if (issue.field == flag)
         return true;
     return issue.field.size() > flag.size() && issue.field.starts_with(flag) &&
@@ -43,8 +43,8 @@ bool issue_in_field(const audio_qa::FieldIssue &issue, std::string_view flag) {
 }
 
 // D-10: a path pasted with Windows "Copy as path" comes between double quotes.
-std::string pasted_value(const audio_qa::CheckOptionDescriptor &descriptor, std::string value) {
-    return descriptor.kind == audio_qa::CheckOptionKind::path ? unquoted_path(std::move(value))
+std::string pasted_value(const minos::CheckOptionDescriptor &descriptor, std::string value) {
+    return descriptor.kind == minos::CheckOptionKind::path ? unquoted_path(std::move(value))
                                                               : value;
 }
 
@@ -57,7 +57,7 @@ std::string unquoted_path(std::string value) {
 }
 
 LauncherModel::LauncherModel() {
-    for (const auto &descriptor : audio_qa::check_option_descriptors()) {
+    for (const auto &descriptor : minos::check_option_descriptors()) {
         ModelField field;
         field.descriptor = &descriptor;
         field.value = std::string{descriptor.default_value};
@@ -181,8 +181,8 @@ std::optional<std::string> LauncherModel::environment_issue(std::string_view fla
     return std::nullopt;
 }
 
-audio_qa::ReplayRequest LauncherModel::request() const {
-    audio_qa::ReplayRequest request;
+minos::ReplayRequest LauncherModel::request() const {
+    minos::ReplayRequest request;
     for (const auto &field : fields_) {
         const auto &descriptor = *field.descriptor;
         if (descriptor.text_field != nullptr)
@@ -197,8 +197,8 @@ audio_qa::ReplayRequest LauncherModel::request() const {
     return request;
 }
 
-std::vector<audio_qa::FieldIssue> LauncherModel::missing_required() const {
-    std::vector<audio_qa::FieldIssue> missing;
+std::vector<minos::FieldIssue> LauncherModel::missing_required() const {
+    std::vector<minos::FieldIssue> missing;
     const auto empty_field = [](const ModelField &field) {
         return field.descriptor->repeatable ? field.values.empty() : field.value.empty();
     };
@@ -265,7 +265,7 @@ std::vector<SummaryLine> LauncherModel::summary() const {
     for (const auto &value : effective_) {
         SummaryLine line{value.key, value.value, value.source, false};
         if (from_environment(value.key))
-            line.source = audio_qa::ValueSource::environment;
+            line.source = minos::ValueSource::environment;
         line.no_pack = value.key == "pack" && value.value == "none";
         lines.push_back(std::move(line));
     }
@@ -275,17 +275,17 @@ std::vector<SummaryLine> LauncherModel::summary() const {
         if (!present && from_environment(key))
             lines.push_back(
                 {key, std::string{key} == "runtime" ? *environment_.runtime : *environment_.core,
-                 audio_qa::ValueSource::environment, false});
+                 minos::ValueSource::environment, false});
     }
     return lines;
 }
 
-std::optional<audio_qa::ValueSource> LauncherModel::source_of(std::string_view key) const {
+std::optional<minos::ValueSource> LauncherModel::source_of(std::string_view key) const {
     for (const auto &line : summary())
         if (line.key == key)
             return line.source;
     if (from_environment(key))
-        return audio_qa::ValueSource::environment;
+        return minos::ValueSource::environment;
     return std::nullopt;
 }
 
@@ -295,32 +295,32 @@ bool LauncherModel::can_start() const {
 
 void LauncherModel::on_started() {
     active_ = true;
-    phase_ = {audio_qa::RequestPhaseKind::validating, 0};
+    phase_ = {minos::RequestPhaseKind::validating, 0};
     current_take_.reset();
     results_.clear();
     joint_.reset();
     run_issues_.clear();
 }
 
-void LauncherModel::on_phase(audio_qa::RequestPhase phase) {
+void LauncherModel::on_phase(minos::RequestPhase phase) {
     phase_ = phase;
-    if (phase.kind == audio_qa::RequestPhaseKind::preparing ||
-        phase.kind == audio_qa::RequestPhaseKind::running)
+    if (phase.kind == minos::RequestPhaseKind::preparing ||
+        phase.kind == minos::RequestPhaseKind::running)
         current_take_ = phase.take_position;
-    if (phase.kind == audio_qa::RequestPhaseKind::closed) {
+    if (phase.kind == minos::RequestPhaseKind::closed) {
         active_ = false;
         current_take_.reset();
     }
 }
 
-void LauncherModel::on_finished(const audio_qa::RequestOutcome &outcome) {
+void LauncherModel::on_finished(const minos::RequestOutcome &outcome) {
     active_ = false;
-    phase_ = {audio_qa::RequestPhaseKind::closed, 0};
+    phase_ = {minos::RequestPhaseKind::closed, 0};
     current_take_.reset();
     results_.clear();
     for (const auto &slot : outcome.per_take) {
         TakeResultRow row;
-        if (const auto *take = std::get_if<audio_qa::TakeOutcome>(&slot)) {
+        if (const auto *take = std::get_if<minos::TakeOutcome>(&slot)) {
             row.position = take->position;
             row.take = take->take;
             row.kind = take->kind;
@@ -331,7 +331,7 @@ void LauncherModel::on_finished(const audio_qa::RequestOutcome &outcome) {
             row.reasons = take->evidence.reasons;
             row.diagnostic = take->playback.diagnostic;
         } else {
-            const auto &pending = std::get<audio_qa::NotStartedTake>(slot);
+            const auto &pending = std::get<minos::NotStartedTake>(slot);
             row.position = pending.position;
             row.take = pending.take;
             row.kind = pending.kind;

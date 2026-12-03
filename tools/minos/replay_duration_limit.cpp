@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 ReplayDurationLimit validate_replay_duration(const std::uint32_t frame_count,
                                              const double declared_fps) noexcept {
@@ -34,4 +34,4 @@ std::string_view replay_duration_error_code(const ReplayDurationError error) noe
     return "unknown_replay_duration_error";
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

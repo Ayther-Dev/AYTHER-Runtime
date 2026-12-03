@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002, contracts.md C2 (RF-2.13): the fact classes the inspection adds, read with
 // their typed fields. A measure the Runtime could not take stays unknown (RF-7.7).
@@ -53,4 +53,4 @@ using RunInspectionFactsResult = std::variant<RunInspectionFacts, InspectionFact
 [[nodiscard]] RunInspectionFactsResult
 read_run_inspection_facts(const std::filesystem::path &run_directory);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

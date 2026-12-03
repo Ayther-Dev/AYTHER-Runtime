@@ -8,7 +8,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 inline constexpr std::uint64_t max_evidence_bytes = std::uint64_t{8} << 30U;
 inline constexpr std::uint64_t evidence_terminal_reserve_bytes = std::uint64_t{1} << 20U;
@@ -76,4 +76,4 @@ check_initial_evidence_reserve(std::string_view run_id, std::uint64_t available_
 [[nodiscard]] std::string_view
 evidence_quota_failure_code(EvidenceQuotaFailureReason reason) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

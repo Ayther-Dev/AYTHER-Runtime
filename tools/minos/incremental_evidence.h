@@ -14,7 +14,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class IncrementalEvidenceWriter final {
   public:
@@ -54,4 +54,4 @@ using IncrementalEvidenceOpenResult =
 open_incremental_evidence(const std::filesystem::path &output_root,
                           std::string_view run_id) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

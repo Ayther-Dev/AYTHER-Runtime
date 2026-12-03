@@ -2,7 +2,7 @@
 
 #include <array>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 template <typename UInt>
@@ -100,4 +100,4 @@ encode_protocol_header(const ProtocolHeader &header) noexcept {
     return bytes;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

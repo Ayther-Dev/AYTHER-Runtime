@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 CapabilityCheck validate_capabilities(const CapabilitySet &offer) {
     CapabilityCheck result;
     if (offer.capabilities.size() > max_capability_names) {
@@ -67,4 +67,4 @@ CapabilityCheck validate_capabilities(const CapabilitySet &offer) {
     result.negotiated_limits = required_limits;
     return result;
 }
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

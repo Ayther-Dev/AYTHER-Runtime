@@ -10,7 +10,7 @@
 #include <mutex>
 #include <thread>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002 (RF-4.6, D-6b): reads protocol messages on its own thread into a bounded queue, so
 // the consumer may persist each one durably without stalling the producer at the other end of
@@ -46,4 +46,4 @@ class ChannelPump final {
     std::thread thread_;
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

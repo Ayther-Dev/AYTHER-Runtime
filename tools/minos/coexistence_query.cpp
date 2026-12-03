@@ -5,7 +5,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 bool identifier(std::string_view value) noexcept {
@@ -112,4 +112,4 @@ CoexistenceQueryResult query_coexistence(const TransitionMarker &marker,
     return result;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 FactField known(std::string name, FactFieldValue value, FactFieldUnit unit = FactFieldUnit::none) {
@@ -131,4 +131,4 @@ std::optional<FactExclusion> read_fact_exclusion(const Fact &fact) {
     return FactExclusion{*recovery, *producer, *from, *to, *cause};
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

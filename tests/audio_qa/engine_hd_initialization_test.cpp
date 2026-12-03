@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <stdexcept>
 
-namespace qa = ayther::audio_qa;
+namespace qa = ayther::minos;
 
 int main() {
     try {

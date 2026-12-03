@@ -11,7 +11,7 @@
 #include <windows.h>
 #endif
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 #ifdef _WIN32
@@ -417,4 +417,4 @@ RuntimeQueryResult query_runtime_process(const RuntimeBinaryIdentity &identity,
 #endif
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

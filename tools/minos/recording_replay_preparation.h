@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class RecordingStateError {
     none,
@@ -48,4 +48,4 @@ struct RecordingReplayPreparationResult {
 prepare_recording_replay(std::span<const std::byte> recording, const RecordingLayout &layout,
                          void *restore_context, RestoreGameStateOperation restore) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

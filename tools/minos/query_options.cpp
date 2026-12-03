@@ -6,7 +6,7 @@
 #include <charconv>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 CheckOptionError error(CheckOptionErrorCode code, std::string_view option, std::size_t index) {
@@ -80,4 +80,4 @@ QueryOptionsParseResult parse_query_options(std::span<const std::string_view> ar
     return options;
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class Origin {
     unknown,
@@ -84,4 +84,4 @@ struct Reference {
 [[nodiscard]] bool well_formed(const Material &material) noexcept;
 [[nodiscard]] bool well_formed(const Reference &reference) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

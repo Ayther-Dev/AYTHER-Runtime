@@ -4,7 +4,7 @@
 #include <span>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class CheckLanguage { spanish, english };
 
@@ -44,4 +44,4 @@ enum class CheckMessage {
 [[nodiscard]] std::optional<std::string_view> check_issue_message(CheckLanguage language,
                                                                   std::string_view code) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

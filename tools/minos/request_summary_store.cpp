@@ -15,7 +15,7 @@
 #include <system_error>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::uintmax_t max_request_summary_bytes = 16U * 1024U * 1024U;
@@ -289,4 +289,4 @@ std::optional<CheckTechnicalSummary> technical_summary(const RequestSummaryDocum
     return summarize_check_results(results);
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

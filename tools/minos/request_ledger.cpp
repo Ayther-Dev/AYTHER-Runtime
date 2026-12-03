@@ -23,7 +23,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct RequestLedgerFactory {
     static RequestLedger create(std::filesystem::path path, const std::uint64_t generation,
@@ -346,4 +346,4 @@ RequestLedgerOpenResult open_request_ledger(const std::filesystem::path &output_
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

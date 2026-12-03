@@ -14,7 +14,7 @@
 #include <string_view>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 // Spec 002 (contracts.md C1): the supervisor side of the Runtime QA protocol 1.1.
 inline constexpr ContractVersion runtime_protocol_v11{1, 1};
@@ -68,4 +68,4 @@ using SessionStatus = std::variant<ReplayStateView, RunOpened, ProtocolV11Error>
 // C2: the `inspection_event` fact class (InspectionEvent, inspection_fact_builder.h).
 [[nodiscard]] std::optional<InspectionEvent> read_inspection_event(const Fact &fact);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

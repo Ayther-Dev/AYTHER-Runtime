@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <variant>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class PrivateGameMaterialKind { rom, core };
 enum class EvidenceContentPolicy { excluded };
@@ -58,4 +58,4 @@ using PinnedGameMaterialsResult = std::variant<PinnedGameMaterials, PinnedGameMa
     const std::filesystem::path &core_source, const ContentIdentity &expected_core_identity,
     const std::filesystem::path &staging_root) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

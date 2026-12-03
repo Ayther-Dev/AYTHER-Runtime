@@ -11,7 +11,7 @@
 #include <sstream>
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 constexpr std::array<std::string_view, 8> replay_phases{"preparing",    "playing",    "pausing",
@@ -77,4 +77,4 @@ EncodedSessionStatus encode_run_opened(const RunOpenedMessage &opened, std::uint
                  sequence);
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

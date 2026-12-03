@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct EvidenceQueryEntry {
     FactId origin;
@@ -44,4 +44,4 @@ read_evidence_query_index(const std::filesystem::path &path) noexcept;
 [[nodiscard]] std::string format_evidence_query(const FactId &origin,
                                                 std::span<const EventAudioRoute> routes);
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

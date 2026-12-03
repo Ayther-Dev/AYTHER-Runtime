@@ -2,7 +2,7 @@
 
 #include "fact_model.h"
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct OccurrenceId {
     std::string run_id;
@@ -66,4 +66,4 @@ struct MixSpan {
 [[nodiscard]] std::optional<bool> overlaps(const SampleFrameRange &left,
                                            const SampleFrameRange &right) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

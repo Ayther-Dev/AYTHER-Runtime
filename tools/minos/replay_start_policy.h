@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class ReplayLaunchKind { ordinary_game, qa_replay };
 
@@ -19,4 +19,4 @@ struct ReplayStartDecision {
 decide_replay_start(ReplayLaunchKind launch,
                     const RecordingReplayPreparationResult &preparation) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

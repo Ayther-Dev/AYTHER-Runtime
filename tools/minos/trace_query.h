@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 struct TemporalTraceLink {
     FactId event_id;
@@ -45,4 +45,4 @@ query_event_to_audio(const FactId &event_id, std::span<const Fact> facts,
                      std::span<const MixSpan> mix_spans,
                      std::span<const TemporalTraceLink> temporal_links = {});
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

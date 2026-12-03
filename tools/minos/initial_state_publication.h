@@ -5,7 +5,7 @@
 
 #include <optional>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class InitialStatePublicationStatus { pending, acknowledged, failed };
 
@@ -38,4 +38,4 @@ class InitialStatePublication final {
     InitialStatePublicationError error_{InitialStatePublicationError::none};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class ReplayProgressKind {
     request_accepted,
@@ -57,4 +57,4 @@ class ReplayProgressPublisher final {
     std::uint64_t last_engine_frame_{};
 };
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

@@ -14,7 +14,7 @@
 #include <string_view>
 #include <toml++/toml.hpp>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 namespace {
 
 [[nodiscard]] bool identifier(const std::string_view value) noexcept {
@@ -396,4 +396,4 @@ decode_replay_execution_result(const std::span<const std::byte> message,
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

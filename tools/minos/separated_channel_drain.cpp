@@ -5,7 +5,7 @@
 #include <span>
 #include <utility>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 SeparatedChannelDrain::SeparatedChannelDrain(OwnedChannelHandle facts, OwnedChannelHandle pcm,
                                              OwnedChannelHandle logs,
@@ -64,4 +64,4 @@ void SeparatedChannelDrain::drain(OwnedChannelHandle &channel, const std::size_t
     }
 }
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

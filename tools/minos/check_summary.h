@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 enum class CheckTechnicalOutcome {
     complete,
@@ -58,4 +58,4 @@ summarize_check_results(std::span<const TakeTechnicalResult> results);
 [[nodiscard]] std::string format_check_summary(const CheckTechnicalSummary &summary);
 [[nodiscard]] std::string_view check_technical_outcome_code(CheckTechnicalOutcome outcome) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos

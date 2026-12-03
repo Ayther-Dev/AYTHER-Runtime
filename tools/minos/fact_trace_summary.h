@@ -9,7 +9,7 @@
 #include <span>
 #include <string>
 
-namespace ayther::audio_qa {
+namespace ayther::minos {
 
 class ReplayFactTraceAccumulator final {
   public:
@@ -33,4 +33,4 @@ class ReplayFactTraceAccumulator final {
 [[nodiscard]] ReplayTraceSummary summarize_replay_facts(std::span<const Fact> facts,
                                                         bool loss_free) noexcept;
 
-} // namespace ayther::audio_qa
+} // namespace ayther::minos
