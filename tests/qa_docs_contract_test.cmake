@@ -26,8 +26,8 @@ endfunction()
 
 # BR-176: the launcher guide, in English, with usage, build and tests. The Spanish
 # labels («Iniciar», «Cancelar», «Sin pack») are real UI strings of the launcher.
-read_doc(launcher "tools/replay_qa_launcher/README.md")
-require("${launcher}" "tools/replay_qa_launcher/README.md"
+read_doc(launcher "tools/doki/README.md")
+require("${launcher}" "tools/doki/README.md"
     "## Usage" "## Build" "## Tests" "ayther_replay_qa" "Iniciar" "Cancelar"
     "Sin pack" "--language" "es" "en" "--smoke-frames" "--self-test"
     "replay_qa_launcher_interface_smoke" "sdl3-renderer-binding")

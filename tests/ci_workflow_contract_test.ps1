@@ -130,7 +130,7 @@ $runtimeCmake = Get-Content -LiteralPath (Join-Path $runtimeRoot 'CMakeLists.txt
 $audioQaCmake = Get-Content -LiteralPath `
     (Join-Path $runtimeRoot 'tests/audio_qa/CMakeLists.txt') -Raw
 $audioQaToolCmake = Get-Content -LiteralPath `
-    (Join-Path $runtimeRoot 'tools/audio_qa/CMakeLists.txt') -Raw
+    (Join-Path $runtimeRoot 'tools/minos/CMakeLists.txt') -Raw
 $mandatoryGraph = $runtimeCmake + "`n" + $audioQaCmake + "`n" + $audioQaToolCmake
 foreach ($token in @(
         'add_executable(ayther_audio_qa',

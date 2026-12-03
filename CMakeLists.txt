@@ -280,13 +280,13 @@ target_include_directories(ayther_runtime PRIVATE
     src/vulkan_backend
     "${AYTHER_RUNTIME_GENERATED_DIR}"
     # Public ayther/*.h and ayther/engine/*.hpp headers: Ayther::engine
-    tools/audio_qa # pad_timeline.h: --input-script
+    tools/minos # pad_timeline.h: --input-script
 )
 # --input-script compiles the pad timeline of the replay QA (std-only
 # sources). The QA build already links them through ayther_audio_qa_domain.
 if(NOT AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
-    target_sources(ayther_runtime PRIVATE tools/audio_qa/pad_timeline.cpp
-        tools/audio_qa/recording_header.cpp tools/audio_qa/recording_input_source.cpp)
+    target_sources(ayther_runtime PRIVATE tools/minos/pad_timeline.cpp
+        tools/minos/recording_header.cpp tools/minos/recording_input_source.cpp)
 endif()
 
 # `Ayther::engine` owns the transitive Engine, Rust core, system-library, and
@@ -475,7 +475,7 @@ install(TARGETS ayther_audio_qa
 
 # Spec 002 (BR-157): the replay QA launcher, a client of run_check, in the `qa` component
 # with the supervisor and never in the Runtime component.
-add_subdirectory(tools/replay_qa_launcher)
+add_subdirectory(tools/doki)
 
 if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     target_sources(ayther_runtime PRIVATE src/audio_qa_runtime_session.cpp src/audio_qa_presentation.cpp

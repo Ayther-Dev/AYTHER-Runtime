@@ -261,7 +261,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
         LABELS "audio_qa;contract;integration" TIMEOUT 10)
 endif()
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../tools/audio_qa"
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../tools/minos"
     "${CMAKE_CURRENT_BINARY_DIR}/domain")
 add_test(NAME audio_qa_check_entry
     COMMAND ${CMAKE_COMMAND}
