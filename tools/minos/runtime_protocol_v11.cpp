@@ -74,6 +74,8 @@ ProtocolChoice negotiate_runtime_protocol(const CapabilitySet &offer, const Prot
         return FieldIssue{"--runtime", "runtime_missing_close_at_end_v1"};
     if (needs.newest_take_version >= 10U && !offers(offer, take_format_v10_capability))
         return FieldIssue{"--take", "runtime_missing_take_format_v10"};
+    if (needs.provider == "tessera" && !offers(offer, provider_tessera_v1_capability))
+        return FieldIssue{"--runtime", "runtime_missing_provider_tessera"};
     const auto &runtime = offer.contracts[static_cast<std::size_t>(ContractKind::runtime)];
     const bool v20 =
         std::find(runtime.begin(), runtime.end(), runtime_protocol_v20) != runtime.end();

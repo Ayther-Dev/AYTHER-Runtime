@@ -45,9 +45,13 @@ struct ProtocolNeeds {
     /// (embedded take id) needs `take_format_v10` (`runtime_missing_take_format_v10`
     /// in the --take field otherwise); older takes negotiate as before.
     std::uint32_t newest_take_version{};
+    // Spec 012 (RF-3.4): provider capability (`provider_libretro_v1` / `provider_tessera_v1`).
+    std::string_view provider{"libretro"};
 };
 inline constexpr std::string_view take_format_v10_capability = "take_format_v10";
 inline constexpr std::string_view close_at_end_capability = "close_at_end_v1";
+inline constexpr std::string_view provider_libretro_v1_capability = "provider_libretro_v1";
+inline constexpr std::string_view provider_tessera_v1_capability = "provider_tessera_v1";
 [[nodiscard]] ProtocolChoice negotiate_runtime_protocol(const CapabilitySet &offer,
                                                         const ProtocolNeeds &needs);
 

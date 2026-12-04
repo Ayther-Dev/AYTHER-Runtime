@@ -364,7 +364,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                 newest_take = std::max(newest_take, facts.version);
             auto chosen = negotiate_runtime_protocol(
                 *offer, ProtocolNeeds{request.presentation, !request.timelines.empty(),
-                                      request.at_end == "close", newest_take});
+                                      request.at_end == "close", newest_take, request.provider});
             if (auto *issue = std::get_if<FieldIssue>(&chosen))
                 add_issue(issues, std::move(*issue));
             else

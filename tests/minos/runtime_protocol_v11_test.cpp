@@ -132,6 +132,20 @@ void negotiation() {
     expect(std::holds_alternative<qa::ContractVersion>(modern_none) &&
                std::get<qa::ContractVersion>(modern_none) == v20,
            "RF-1.4: without presentation 2.0 is chosen when offered");
+
+    // T-PROTO-4 (MD-303): provider_tessera_v1 required when provider is tessera.
+    const auto missing_tessera =
+        qa::negotiate_runtime_protocol(full, qa::ProtocolNeeds{"none", false, false, 0, "tessera"});
+    expect(std::holds_alternative<qa::FieldIssue>(missing_tessera) &&
+               std::get<qa::FieldIssue>(missing_tessera) ==
+                   qa::FieldIssue{"--runtime", "runtime_missing_provider_tessera"},
+           "T-PROTO-4: missing provider_tessera_v1 reports runtime_missing_provider_tessera");
+    const auto with_tessera =
+        qa::negotiate_runtime_protocol(offer({v20}, {"provider_tessera_v1"}),
+                                       qa::ProtocolNeeds{"none", false, false, 0, "tessera"});
+    expect(std::holds_alternative<qa::ContractVersion>(with_tessera) &&
+               std::get<qa::ContractVersion>(with_tessera) == v20,
+           "T-PROTO-4: provider_tessera_v1 negotiates 2.0 for tessera");
 }
 
 void replay_state() {

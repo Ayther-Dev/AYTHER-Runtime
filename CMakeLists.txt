@@ -258,6 +258,9 @@ if(AYTHER_ENABLE_TESSERA_NATIVE)
         target_compile_definitions(ayther_runtime PRIVATE AYTHER_NATIVE_ALLOCATION_METRICS=1)
     endif()
 endif()
+if(AYTHER_RUNTIME_TESSERA_PROVIDER)
+    target_compile_definitions(ayther_runtime PRIVATE AYTHER_TESSERA_NATIVE_PROVIDER=1)
+endif()
 
 if(WIN32)
     target_sources(ayther_runtime PRIVATE

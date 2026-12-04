@@ -4,6 +4,7 @@
 
 #if defined(AYTHER_AUDIO_QA_ENGINE_PACKAGE)
 #include <ayther/engine/audio_observer.hpp>
+#include <ayther/engine/native_emulation.hpp>
 #endif
 
 #if defined(AYTHER_RUNTIME_QA)
@@ -72,7 +73,17 @@ std::string qa_capabilities_report() {
     const auto &limits = ayther::minos::required_limits;
     // Spec 006 (RF-4.4): pad timelines drive the game instead of a take; (RF-7.3): the
     // window can close itself after the natural end.
-    report.append(R"(,"visible_replay_v1","inspection_v1","timeline_replay_v1","close_at_end_v1")");
+    report.append(
+        R"(,"visible_replay_v1","inspection_v1","timeline_replay_v1","close_at_end_v1","provider_libretro_v1")");
+#if defined(AYTHER_TESSERA_NATIVE_PROVIDER) && AYTHER_TESSERA_NATIVE_PROVIDER
+    {
+        std::vector<ayther::engine::native::NativeBackendInfo> backends;
+        if (ayther::engine::native::NativeEmulation::backends(backends).code == 0 &&
+            !backends.empty()) {
+            report.append(R"(,"provider_tessera_v1")");
+        }
+    }
+#endif
 #if defined(AYTHER_RECORDING_TAKE_ID)
     // Engine spec 007: this Runtime's Engine loads takes of format 10 (embedded take id).
     report.append(R"(,"take_format_v10")");
