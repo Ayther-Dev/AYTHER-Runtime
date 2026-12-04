@@ -197,6 +197,29 @@ std::string detect_video_region(const ayther::AytherSession &session, double fps
     return "unknown";
 }
 
+std::vector<std::string> axes_for_provider(std::string_view provider, std::string_view family) {
+    if (provider == "tessera" || family == "gpgx") {
+        return {"inputs", "hd", "audio", "video", "game_state"};
+    }
+    return {"inputs", "hd", "audio"};
+}
+
+void evaluate_pack_support(const RuntimeOptions &options, const ayther::AytherSession &session,
+                           ProviderProbeReport &report) {
+    if (options.pack_path.empty()) {
+        report.pack_supported = true;
+        report.pack_reason.reset();
+        return;
+    }
+    if (!session.has_pack()) {
+        report.pack_supported = false;
+        report.pack_reason = "pack_unsupported_for_provider";
+    } else {
+        report.pack_supported = true;
+        report.pack_reason.reset();
+    }
+}
+
 } // namespace
 
 ProviderProbeReport probe_provider(const RuntimeOptions &options) {
@@ -250,6 +273,8 @@ ProviderProbeReport probe_provider(const RuntimeOptions &options) {
         ayther::AytherSession::Config scfg;
         scfg.provider = ayther::EmulationProvider::tessera_native;
         scfg.native_config = std::move(prepared.config);
+        scfg.pack_path = options.pack_path;
+        scfg.trust_registry = options.trust_registry_path;
         scfg.enable_audio = false;
         scfg.derive_core_pack = false;
         auto created = ayther::AytherSession::create(scfg);
@@ -263,6 +288,9 @@ ProviderProbeReport probe_provider(const RuntimeOptions &options) {
             return report;
         }
         report.video_region = detect_video_region(**created, report.timing_fps);
+        evaluate_pack_support(options, **created, report);
+        report.deterministic_axes = axes_for_provider(report.provider, report.family);
+        report.available_axes = axes_for_provider(report.provider, report.family);
         report.ok = true;
         return report;
     }
@@ -295,6 +323,8 @@ ProviderProbeReport probe_provider(const RuntimeOptions &options) {
     ayther::AytherSession::Config scfg;
     scfg.core_path = options.core_path;
     scfg.rom_path = options.rom_path;
+    scfg.pack_path = options.pack_path;
+    scfg.trust_registry = options.trust_registry_path;
     scfg.enable_audio = false;
     scfg.derive_core_pack = false;
     scfg.core_options = options.core_options;
@@ -310,6 +340,9 @@ ProviderProbeReport probe_provider(const RuntimeOptions &options) {
         return report;
     }
     report.video_region = detect_video_region(**created, report.timing_fps);
+    evaluate_pack_support(options, **created, report);
+    report.deterministic_axes = axes_for_provider(report.provider, report.family);
+    report.available_axes = axes_for_provider(report.provider, report.family);
     report.ok = true;
     return report;
 }
@@ -356,6 +389,29 @@ int run_qa_provider_probe(const RuntimeOptions &options) noexcept {
                              "{\"ok\":false,\"error_code\":\"provider_probe_exception\"}\n");
         std::fflush(stdout);
         return 1;
+    }
+}
+
+std::vector<std::string> axes_for_provider(std::string_view provider, std::string_view family) {
+    if (provider == "tessera" || family == "gpgx") {
+        return {"inputs", "hd", "audio", "video", "game_state"};
+    }
+    return {"inputs", "hd", "audio"};
+}
+
+void evaluate_pack_support(const RuntimeOptions &options, const ayther::AytherSession &session,
+                           ProviderProbeReport &report) {
+    if (options.pack_path.empty()) {
+        report.pack_supported = true;
+        report.pack_reason.reset();
+        return;
+    }
+    if (!session.has_pack()) {
+        report.pack_supported = false;
+        report.pack_reason = "pack_unsupported_for_provider";
+    } else {
+        report.pack_supported = true;
+        report.pack_reason.reset();
     }
 }
 

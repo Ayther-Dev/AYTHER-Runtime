@@ -38,12 +38,15 @@ int main(int argc, char **argv) {
             parsed->binary_digest != "aaaa" || parsed->config_digest != "bbbb" ||
             parsed->systems_supported != std::vector<std::string>{"synthetic"} ||
             parsed->rom_system != "synthetic" || parsed->video_region != "ntsc" ||
-            parsed->timing_fps < 59.0 || !parsed->pack_supported) {
+            parsed->timing_fps < 59.0 || !parsed->pack_supported ||
+            parsed->deterministic_axes != std::vector<std::string>{"inputs", "hd", "audio"} ||
+            parsed->available_axes.size() != 5U) {
             return fail("libretro ProviderProbe §2.3 schema parse mismatch");
         }
     }
 
-    // 2. Validate §2.3 schema parsing for tessera (includes backend_id & tessera_content_digest)
+    // 2. Validate §2.3 schema parsing for tessera (includes backend_id, tessera_content_digest,
+    // pack_supported=false + pack_reason, and all 5 axes)
     {
         const std::string sample_ts =
             "AYTHER_QA_PROVIDER_PROBE "
@@ -53,7 +56,8 @@ int main(int argc, char **argv) {
             "\"tessera_content_digest\":\"rom789\",\"systems_supported\":[\"megadrive\",\"sg1000\"]"
             ","
             "\"rom_system\":\"megadrive\",\"video_region\":\"ntsc\","
-            "\"timing_fps\":59.922743,\"pack_supported\":true,"
+            "\"timing_fps\":59.922743,\"pack_supported\":false,"
+            "\"pack_reason\":\"pack_unsupported_for_provider\","
             "\"deterministic_axes\":[\"inputs\",\"hd\",\"audio\",\"video\",\"game_state\"],"
             "\"available_axes\":[\"inputs\",\"hd\",\"audio\",\"video\",\"game_state\"]}\n";
         const auto parsed = qa::parse_provider_probe_output(sample_ts);
@@ -61,7 +65,9 @@ int main(int argc, char **argv) {
             parsed->family != "tessera" || parsed->backend_id != "megadrive" ||
             parsed->tessera_content_digest != "rom789" || parsed->systems_supported.size() != 2U ||
             parsed->rom_system != "megadrive" || parsed->video_region != "ntsc" ||
-            parsed->timing_fps < 59.0) {
+            parsed->timing_fps < 59.0 || parsed->pack_supported ||
+            parsed->pack_reason != "pack_unsupported_for_provider" ||
+            parsed->deterministic_axes.size() != 5U || parsed->available_axes.size() != 5U) {
             return fail("tessera ProviderProbe §2.3 schema parse mismatch");
         }
     }
