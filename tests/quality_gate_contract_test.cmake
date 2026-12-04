@@ -6,9 +6,9 @@ endif()
 
 file(READ "${RUNTIME_SOURCE_DIR}/CMakeLists.txt" cmake_text)
 file(READ "${RUNTIME_SOURCE_DIR}/tests/CMakeLists.txt" tests_cmake_text)
-file(READ "${RUNTIME_SOURCE_DIR}/tests/audio_qa/CMakeLists.txt"
-    audio_qa_cmake_text)
-string(APPEND cmake_text "\n${tests_cmake_text}\n${audio_qa_cmake_text}")
+file(READ "${RUNTIME_SOURCE_DIR}/tests/minos/CMakeLists.txt"
+    minos_cmake_text)
+string(APPEND cmake_text "\n${tests_cmake_text}\n${minos_cmake_text}")
 file(READ "${RUNTIME_SOURCE_DIR}/CMakePresets.json" presets_text)
 file(READ "${RUNTIME_SOURCE_DIR}/.clang-format" format_text)
 file(READ "${RUNTIME_SOURCE_DIR}/.clang-tidy" tidy_text)
@@ -32,7 +32,7 @@ foreach(token IN ITEMS
 endforeach()
 
 foreach(token IN ITEMS
-        "set(CMAKE_CXX_CLANG_TIDY" "audio_qa_build_targets"
+        "set(CMAKE_CXX_CLANG_TIDY" "minos_build_targets"
         "run_clang_format_changed.sh" "Check modified C++ formatting")
     string(FIND "${cmake_text}\n${ci_text}" "${token}" position)
     if(position EQUAL -1)
@@ -40,11 +40,11 @@ foreach(token IN ITEMS
     endif()
 endforeach()
 
-string(FIND "${audio_qa_cmake_text}"
-    "set(CMAKE_CXX_CLANG_TIDY" audio_qa_tidy_default_position)
-string(FIND "${audio_qa_cmake_text}"
-    "add_executable(audio_qa_campaign_audit_test" audio_qa_first_target_position)
-if(audio_qa_tidy_default_position GREATER audio_qa_first_target_position)
+string(FIND "${minos_cmake_text}"
+    "set(CMAKE_CXX_CLANG_TIDY" minos_tidy_default_position)
+string(FIND "${minos_cmake_text}"
+    "add_executable(minos_campaign_audit_test" minos_first_target_position)
+if(minos_tidy_default_position GREATER minos_first_target_position)
     message(FATAL_ERROR
         "audio QA must enable clang-tidy before creating its first target")
 endif()

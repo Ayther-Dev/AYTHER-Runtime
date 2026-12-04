@@ -123,7 +123,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Continue"
-          & ctest --preset windows-qa -L audio_qa -LE gpu `
+          & ctest --preset windows-qa -L minos -LE gpu `
               --output-junit "$($PWD.Path)/artifacts/junit.xml" 2>&1 |
               Tee-Object -FilePath artifacts/test.log
           $exitCode = $LASTEXITCODE

@@ -42,7 +42,7 @@ Assert-Condition ($text -match 'tools/bootstrap_ayther_engine_qa\.ps1') 'The QA 
 Assert-Condition ($text -notmatch 'AllowLocalArtifactForTest') 'CI must never accept an unattested local artifact.'
 Assert-Condition ($text -match 'cmake --preset windows-qa(\s|$)') 'The QA job must configure the windows-qa preset.'
 Assert-Condition ($text -match 'cmake --build --preset windows-qa(\s|$)') 'The QA job must build the windows-qa preset.'
-Assert-Condition ($text -match 'ctest --preset windows-qa -L audio_qa -LE gpu') `
+Assert-Condition ($text -match 'ctest --preset windows-qa -L minos -LE gpu') `
     'The QA job must run the audio QA tests without GPU.'
 Assert-Condition ($text -match '--output-junit') 'The QA job must keep a JUnit report.'
 Assert-Condition ($text -match 'if \(\$exitCode -ne 0\) \{ exit \$exitCode \}') 'A failing step must fail the job.'

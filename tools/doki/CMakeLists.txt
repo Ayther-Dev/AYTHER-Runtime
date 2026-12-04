@@ -39,33 +39,33 @@ install(TARGETS doki
 
 # Spec 002 (BR-157): the window opens and draws; needs a desktop session and a GPU.
 if(AYTHER_ENABLE_GPU_TESTS)
-    add_test(NAME replay_qa_launcher_window_smoke
+    add_test(NAME doki_window_smoke
         COMMAND doki --smoke-frames 30)
-    set_tests_properties(replay_qa_launcher_window_smoke PROPERTIES
+    set_tests_properties(doki_window_smoke PROPERTIES
         LABELS "qa;gpu" TIMEOUT 60 PASS_REGULAR_EXPRESSION "smoke frames=30")
     # Campaign 2026-10-07 (RNF-2): idle, the window waits for input instead of spinning.
-    add_test(NAME replay_qa_launcher_idle_cpu
+    add_test(NAME doki_idle_cpu
         COMMAND ${CMAKE_COMMAND} "-DLAUNCHER=$<TARGET_FILE:doki>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/idle_cpu_test.cmake")
-    set_tests_properties(replay_qa_launcher_idle_cpu PROPERTIES
+    set_tests_properties(doki_idle_cpu PROPERTIES
         LABELS "qa;gpu;launcher" TIMEOUT 90 RUN_SERIAL TRUE)
     # Spec 002, BR-172 (RF-1.1, RF-2.1): the launcher opens, shows the errors of the required
     # fields, starts a visible request with the synthetic core, cancels it and shows the result.
     if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND TARGET ayther_runtime AND TARGET synthetic_libretro_core)
-        add_test(NAME replay_qa_launcher_interface_smoke
+        add_test(NAME doki_interface_smoke
             COMMAND doki --self-test
                 --runtime "$<TARGET_FILE:ayther_runtime>"
                 --core "$<TARGET_FILE:synthetic_libretro_core>"
-                --rom "${PROJECT_SOURCE_DIR}/tests/audio_qa/fixtures/public-synthetic.aytest"
-                --take "${CMAKE_BINARY_DIR}/tests/audio_qa/fixtures/$<CONFIG>/public-synthetic-long.arp"
+                --rom "${PROJECT_SOURCE_DIR}/tests/minos/fixtures/public-synthetic.aytest"
+                --take "${CMAKE_BINARY_DIR}/tests/minos/fixtures/$<CONFIG>/public-synthetic-long.arp"
                 --output "${CMAKE_CURRENT_BINARY_DIR}/interface-smoke/$<CONFIG>")
-        set_tests_properties(replay_qa_launcher_interface_smoke PROPERTIES
+        set_tests_properties(doki_interface_smoke PROPERTIES
             LABELS "qa;gpu;launcher" TIMEOUT 90 RUN_SERIAL TRUE
             PASS_REGULAR_EXPRESSION "ayther_replay_qa: self_test passed"
-            FIXTURES_REQUIRED audio_qa_public_recording
+            FIXTURES_REQUIRED minos_public_recording
             ENVIRONMENT "APPDATA=${CMAKE_CURRENT_BINARY_DIR}/interface-smoke/appdata")
     endif()
 endif()
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../tests/replay_qa_launcher"
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../tests/doki"
     "${CMAKE_CURRENT_BINARY_DIR}/tests")
