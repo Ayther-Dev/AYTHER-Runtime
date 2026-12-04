@@ -127,6 +127,11 @@ EffectiveResult resolve_effective_request(const CheckOptions &options,
     request.runtime = options.runtime;
     builder.add("runtime", options.runtime, ValueSource::explicit_option);
 
+    request.provider = options.provider.empty() ? "libretro" : options.provider;
+    builder.add("provider", request.provider,
+                options.was_given("--provider") ? ValueSource::explicit_option
+                                                : ValueSource::default_value);
+
     // RF-1.1, RF-1.2: the ROM is always the explicit one. Auxiliary sources that name
     // another ROM describe conditions of another game.
     request.rom = options.rom;
@@ -138,8 +143,13 @@ EffectiveResult resolve_effective_request(const CheckOptions &options,
         rom != nullptr && !same_file(*rom, options.rom))
         builder.issues.push_back({"--reference", "reference_rom_mismatch"});
 
-    // RF-1.6: the core may come from the environment, shown with its origin.
-    if (!options.core.empty()) {
+    // RF-1.6 (spec 012 RF-3.1, RF-3.2): libretro resolves core from explicit or auxiliary
+    // sources; tessera rejects explicit --core and ignores implicit core sources.
+    if (request.provider == "tessera") {
+        if (options.was_given("--core") || !options.core.empty()) {
+            builder.issues.push_back({"--core", "provider_conflict"});
+        }
+    } else if (!options.core.empty()) {
         request.core = options.core;
         builder.add("core", options.core, ValueSource::explicit_option);
     } else if (const auto *core = material(sources.play_manifest, MaterialRole::core)) {

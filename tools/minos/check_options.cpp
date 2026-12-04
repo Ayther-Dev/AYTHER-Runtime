@@ -191,6 +191,8 @@ std::string_view check_option_error_code(CheckOptionErrorCode code) noexcept {
         return "unsupported_pack_mode";
     case CheckOptionErrorCode::unsupported_shaders:
         return "unsupported_shaders";
+    case CheckOptionErrorCode::unsupported_provider:
+        return "unsupported_provider";
     case CheckOptionErrorCode::invalid_unsigned_value:
         return "invalid_unsigned_value";
     case CheckOptionErrorCode::malformed_core_option:

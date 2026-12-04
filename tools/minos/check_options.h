@@ -18,6 +18,7 @@ inline constexpr std::size_t max_check_takes = 1024;
 // are explicit options too. Empty strings mean "not given".
 struct CheckOptions {
     std::string runtime;
+    std::string provider = "libretro";
     std::string rom;
     std::string core;
     std::string reference;
@@ -71,6 +72,7 @@ enum class CheckOptionErrorCode {
     unsupported_at_end,
     unsupported_pack_mode,
     unsupported_shaders,
+    unsupported_provider,
     invalid_unsigned_value,
     malformed_core_option,
     too_many_values,

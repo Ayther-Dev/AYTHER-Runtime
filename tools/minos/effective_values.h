@@ -45,6 +45,7 @@ struct EffectiveConditions {
 
 struct EffectiveRequest {
     std::string runtime;
+    std::string provider = "libretro";
     std::string rom;
     std::string core;
     std::vector<std::string> takes;

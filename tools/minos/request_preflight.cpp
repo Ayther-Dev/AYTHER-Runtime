@@ -169,6 +169,10 @@ FormValidationResult validate_form(const std::span<const std::string_view> cli_a
     if (options != nullptr && options->request_id.size() > max_identity_bytes) {
         result.issues.push_back({"--request-id", "request_id_too_long"});
     }
+    if (options != nullptr && options->provider == "tessera" &&
+        (options->was_given("--core") || !options->core.empty())) {
+        result.issues.push_back({"--core", "provider_conflict"});
+    }
     return result;
 }
 
@@ -207,7 +211,10 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     auto runtime =
         pinned(issues, pin_material(MaterialPinRole::runtime, "--runtime", request.runtime));
     auto rom = pinned(issues, pin_material(MaterialPinRole::rom, "--rom", request.rom));
-    auto core = pinned(issues, pin_material(MaterialPinRole::core, "--core", request.core));
+    std::optional<MaterialPin> core;
+    if (request.provider != "tessera") {
+        core = pinned(issues, pin_material(MaterialPinRole::core, "--core", request.core));
+    }
     std::optional<MaterialPin> trust_registry;
     bool trust_registry_valid = true;
     if (!request.trust_registry.empty()) {
@@ -433,13 +440,13 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
         return result;
     PreflightPins pins{std::move(*runtime),
                        std::move(*rom),
-                       std::move(*core),
+                       core ? std::move(*core) : MaterialPin{},
                        std::move(takes),
                        std::move(take_facts),
                        std::move(pack),
                        std::move(trust_registry),
                        std::move(*identity),
-                       std::move(*core_probe),
+                       core_probe ? std::move(*core_probe) : CoreProbe{},
                        std::move(pack_probe),
                        *protocol};
     pins.timelines = std::move(timelines);

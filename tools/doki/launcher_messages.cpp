@@ -78,6 +78,7 @@ struct FieldText {
 
 constexpr std::array field_texts{
     FieldText{"runtime", "Runtime", "Runtime executable"},
+    FieldText{"provider", "Proveedor", "Provider"},
     FieldText{"rom", "ROM", "ROM file"},
     FieldText{"core", "Core", "Libretro core"},
     FieldText{"reference", "Referencia", "Reference"},

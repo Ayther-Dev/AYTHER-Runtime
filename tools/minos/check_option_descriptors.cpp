@@ -16,6 +16,7 @@ constexpr std::array<std::string_view, 2> presentation_values{"none", "visible"}
 constexpr std::array<std::string_view, 2> at_end_values{"inspect", "close"};
 constexpr std::array<std::string_view, 2> pack_mode_values{"hd", "original"};
 constexpr std::array<std::string_view, 2> shaders_values{"on", "off"};
+constexpr std::array<std::string_view, 2> provider_values{"libretro", "tessera"};
 constexpr std::array<std::string_view, 1> dep_presentation{"presentation"};
 constexpr std::array<std::string_view, 1> dep_pack{"pack"};
 constexpr std::array<std::string_view, 1> dep_core{"core"};
@@ -28,7 +29,25 @@ constexpr auto no_error = CheckOptionErrorCode::unknown_option;
 
 // Order matters: required options are reported in this order and choices are
 // validated in this order. The first options keep the reference order.
-const std::array<CheckOptionDescriptor, 22> descriptors{{
+const std::array<CheckOptionDescriptor, 23> descriptors{{
+    {"--provider",
+     environment,
+     choice,
+     false,
+     false,
+     "libretro",
+     provider_values,
+     CheckOptionErrorCode::unsupported_provider,
+     &CheckOptions::provider,
+     nullptr,
+     "provider",
+     added,
+     "012:RF-3.1",
+     {},
+     "provider",
+     shared,
+     {},
+     "Execution provider (libretro or tessera)."},
     {"--runtime",
      environment,
      path,

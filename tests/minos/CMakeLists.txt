@@ -3236,6 +3236,13 @@ foreach(mode IN ITEMS block errors)
         LABELS "minos;fixture" TIMEOUT 15)
 endforeach()
 
+add_executable(minos_provider_options_test provider_options_test.cpp)
+target_link_libraries(minos_provider_options_test PRIVATE minos_cli minos_materials)
+set_target_properties(minos_provider_options_test PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME minos_provider_options COMMAND minos_provider_options_test)
+set_tests_properties(minos_provider_options PROPERTIES
+    LABELS "minos;cli;unit" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)
