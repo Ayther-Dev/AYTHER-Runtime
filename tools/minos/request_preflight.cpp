@@ -2,6 +2,8 @@
 
 #include "capability_gate.h"
 #include "capability_report.h"
+#include "check_option_descriptors.h"
+#include "model_limits.h"
 #include "pad_timeline.h"
 #include "recording_header.h"
 
@@ -153,6 +155,51 @@ std::string timeline_field(std::size_t index) {
 }
 
 RequestPreflight preflight_request(const EffectiveRequest &request) {
+    return validate_materials(request);
+}
+
+FormValidationResult validate_form(const std::span<const std::string_view> cli_arguments) {
+    FormValidationResult result;
+    const auto parsed = parse_check_options(cli_arguments);
+    if (const auto *error = parsed.error()) {
+        result.issues.push_back({error->option, std::string{check_option_error_code(error->code)}});
+        return result;
+    }
+    const auto *options = parsed.options();
+    if (options != nullptr && options->request_id.size() > max_identity_bytes) {
+        result.issues.push_back({"--request-id", "request_id_too_long"});
+    }
+    return result;
+}
+
+FormValidationResult validate_form(const CheckOptions &options) {
+    // Reconstruct the canonical CLI argument list in memory from `options` and delegate to
+    // `parse_check_options` so form validation shares the exact same rules without opening files.
+    std::vector<std::string> owned;
+    const auto push_opt = [&owned](const std::string_view flag, const std::string &value) {
+        if (!value.empty()) {
+            owned.emplace_back(flag);
+            owned.push_back(value);
+        }
+    };
+    for (const auto &d : check_option_descriptors()) {
+        if (d.text_field != nullptr) {
+            push_opt(d.flag, options.*(d.text_field));
+        } else if (d.list_field != nullptr) {
+            for (const auto &item : options.*(d.list_field)) {
+                push_opt(d.flag, item);
+            }
+        }
+    }
+    std::vector<std::string_view> views;
+    views.reserve(owned.size());
+    for (const auto &s : owned) {
+        views.push_back(s);
+    }
+    return validate_form(views);
+}
+
+RequestPreflight validate_materials(const EffectiveRequest &request) {
     RequestPreflight result;
     auto &issues = result.issues;
 

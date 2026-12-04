@@ -8,7 +8,9 @@
 #include "runtime_protocol_v11.h"
 
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ayther::minos {
@@ -68,6 +70,17 @@ struct RequestPreflight {
 // The field of the timeline at `index` in `--timeline` order: `--timeline[<index>]`.
 [[nodiscard]] std::string timeline_field(std::size_t index);
 
+struct FormValidationResult {
+    std::vector<FieldIssue> issues;
+    std::vector<std::string> diagnostics;
+    [[nodiscard]] bool ok() const noexcept { return issues.empty(); }
+};
+
+// Spec 012 (RF-2.3, DT-6): pure in-memory form validation (never opens files) and
+// material validation (pins materials, parses timelines, and runs Runtime probes).
+[[nodiscard]] FormValidationResult validate_form(std::span<const std::string_view> cli_arguments);
+[[nodiscard]] FormValidationResult validate_form(const CheckOptions &options);
+[[nodiscard]] RequestPreflight validate_materials(const EffectiveRequest &request);
 [[nodiscard]] RequestPreflight preflight_request(const EffectiveRequest &request);
 
 } // namespace ayther::minos

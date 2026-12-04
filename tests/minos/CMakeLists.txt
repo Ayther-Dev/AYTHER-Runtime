@@ -1362,6 +1362,19 @@ add_test(NAME minos_describe_contract
 set_tests_properties(minos_describe_contract PROPERTIES
     LABELS "minos;cli;contract" TIMEOUT 15)
 
+add_executable(minos_preflight_split_test preflight_split_test.cpp)
+target_link_libraries(minos_preflight_split_test PRIVATE minos_cli minos_materials minos_domain)
+target_compile_features(minos_preflight_split_test PRIVATE cxx_std_20)
+set_target_properties(minos_preflight_split_test PROPERTIES CXX_EXTENSIONS OFF)
+if(MSVC)
+    target_compile_options(minos_preflight_split_test PRIVATE /W4 /WX /permissive- /EHsc)
+else()
+    target_compile_options(minos_preflight_split_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME minos_preflight_split COMMAND minos_preflight_split_test)
+set_tests_properties(minos_preflight_split PROPERTIES
+    LABELS "minos;unit;contract" TIMEOUT 15)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE
