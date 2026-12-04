@@ -74,7 +74,7 @@ if(NOT summary_count EQUAL 1)
     message(FATAL_ERROR "The confirmed request has no durable summary: ${summaries}")
 endif()
 file(READ "${summaries}" summary_text)
-expect_in("${summary_text}" "schema_version = 1" "schema_minor = 2" "confirmed = true"
+expect_in("${summary_text}" "schema_version = 2" "schema_minor = 0" "confirmed = true"
           "pack = 'none'" "playback = 'natural_end'" "traversal = 'linear'"
           "evidence = 'complete'" "linear_complete = true")
 file(GLOB runs_before "${MAIN}/runs/*")
@@ -238,7 +238,7 @@ expect_in("${last_report}"
     "playback=natural_end" "minos_summary: exit_code=0")
 file(GLOB timeline_summaries "${TEST_ROOT}/timeline-main/requests/*/request-summary.toml")
 file(READ "${timeline_summaries}" timeline_summary)
-expect_in("${timeline_summary}" "schema_minor = 2" "kind = 'timeline'" "role = 'timeline'"
+expect_in("${timeline_summary}" "schema_version = 2" "schema_minor = 0" "kind = 'timeline'" "role = 'timeline'"
           "linear_complete = true")
 #    A take and a timeline in one request: contiguous positions and a run id by kind.
 check(0 "${TEST_ROOT}/timeline-mixed" --rom "${ROM_FILE}" --core "${CORE_DLL}"

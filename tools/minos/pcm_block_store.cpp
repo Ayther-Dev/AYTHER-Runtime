@@ -25,7 +25,7 @@ namespace {
 constexpr std::array<std::byte, 8> block_magic{std::byte{'A'}, std::byte{'Y'}, std::byte{'T'},
                                                std::byte{'P'}, std::byte{'C'}, std::byte{'M'},
                                                std::byte{'0'}, std::byte{'1'}};
-constexpr std::uint16_t block_version_major = 1;
+constexpr std::uint16_t block_version_major = 2;
 constexpr std::uint16_t block_version_minor = 0;
 constexpr std::size_t sequence_offset = 16;
 constexpr std::size_t message_size_offset = 24;

@@ -15,9 +15,8 @@
 
 namespace ayther::minos {
 
-inline constexpr std::int64_t request_summary_schema_version = 1;
-// Minor 2 (spec 006): a take row may say `kind = 'timeline'`.
-inline constexpr std::int64_t request_summary_schema_minor = 2;
+inline constexpr std::int64_t request_summary_schema_version = 2;
+inline constexpr std::int64_t request_summary_schema_minor = 0;
 
 // Spec 002 (contracts.md C2, plan §4.6; RF-2.3, RF-2.4, RF-2.12, RNF-5): the confirmed
 // summary of a request: its selections with their origin and SHA-256, the identity of its

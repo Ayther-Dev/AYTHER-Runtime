@@ -255,7 +255,7 @@ CheckExecutionResult execute_check_replay(const EffectiveRequest &effective, con
             return CheckExecutionError::runtime_incompatible;
         // C1-2: a 1.1 request carries its language; the ledger keeps the 1.0 request.
         auto delivered_request = request;
-        if (*negotiated == runtime_protocol_v11)
+        if (*negotiated == runtime_protocol_v20 || *negotiated == runtime_protocol_v11)
             delivered_request.language = effective.language;
 
         auto control_created = create_inherited_control_channel();

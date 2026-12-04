@@ -9,7 +9,7 @@ struct ContractVersion {
     bool operator==(const ContractVersion &) const = default;
 };
 inline constexpr ContractVersion engine_contract_version{1, 0};
-inline constexpr ContractVersion runtime_protocol_version{1, 0};
-inline constexpr ContractVersion evidence_schema_version{1, 0};
+inline constexpr ContractVersion runtime_protocol_version{2, 0};
+inline constexpr ContractVersion evidence_schema_version{2, 0};
 inline constexpr ContractVersion hd_state_schema_version{1, 0};
 } // namespace ayther::minos

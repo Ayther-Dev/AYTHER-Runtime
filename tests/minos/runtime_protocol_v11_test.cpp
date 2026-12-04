@@ -123,10 +123,10 @@ void negotiation() {
         qa::negotiate_runtime_protocol(full, qa::ProtocolNeeds{"visible", false, false});
     expect(std::holds_alternative<qa::ContractVersion>(inspecting),
            "spec 006 RF-7.3: a request that keeps the inspection ignores the capability");
-    const auto legacy_none = qa::negotiate_runtime_protocol(offer({v10}, {}), "none");
-    expect(std::holds_alternative<qa::ContractVersion>(legacy_none) &&
-               std::get<qa::ContractVersion>(legacy_none) == v10,
-           "RNF-6: without presentation a 1.0 Runtime keeps working");
+    const auto v20_none = qa::negotiate_runtime_protocol(offer({{2, 0}}, {}), "none");
+    expect(std::holds_alternative<qa::ContractVersion>(v20_none) &&
+               std::get<qa::ContractVersion>(v20_none) == qa::ContractVersion{2, 0},
+           "RF-1.4: without presentation a 2.0 Runtime negotiates 2.0");
     const auto modern_none = qa::negotiate_runtime_protocol(full, "none");
     expect(std::holds_alternative<qa::ContractVersion>(modern_none) &&
                std::get<qa::ContractVersion>(modern_none) == v11,

@@ -94,16 +94,16 @@ int main() {
                     std::to_integer<unsigned char>((*bytes)[first_record + 1U]) == 'Q' &&
                     std::to_integer<unsigned char>((*bytes)[first_record + 2U]) == 'F' &&
                     std::to_integer<unsigned char>((*bytes)[first_record + 3U]) == '4' &&
-                    std::to_integer<unsigned char>((*bytes)[first_record + 4U]) == 1U &&
-                    std::to_integer<unsigned char>((*bytes)[first_record + 5U]) == 4U,
-                "detailed_fact_did_not_use_binary_schema_1_4");
+                    std::to_integer<unsigned char>((*bytes)[first_record + 4U]) == 2U &&
+                    std::to_integer<unsigned char>((*bytes)[first_record + 5U]) == 0U,
+                "detailed_fact_did_not_use_binary_schema_2_0");
         const auto decoded = qa::decode_fact_batch(*bytes, 31);
         require(std::holds_alternative<std::vector<qa::Fact>>(decoded) &&
                     std::get<std::vector<qa::Fact>>(decoded) == facts,
                 "fact_batch_round_trip_lost_relations");
 
         auto unknown_binary_minor = *bytes;
-        unknown_binary_minor[first_record + 5U] = static_cast<std::byte>(5U);
+        unknown_binary_minor[first_record + 5U] = static_cast<std::byte>(1U);
         const auto unknown_binary_result = qa::decode_fact_batch(unknown_binary_minor, 31);
         require(std::holds_alternative<qa::FactBatchError>(unknown_binary_result) &&
                     std::get<qa::FactBatchError>(unknown_binary_result) ==

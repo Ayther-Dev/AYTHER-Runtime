@@ -54,8 +54,8 @@ std::string qa_capabilities_report() {
     report.append(linked_engine_version());
     report.append(R"(","contracts":{"engine":)");
     append_version(report, ayther::minos::engine_contract_version);
-    // Spec 002 (contracts.md C1): protocol 1.0 and 1.1; the supervisor chooses.
-    report.append(R"(,"runtime":["1.0","1.1"])");
+    // Spec 012 (RF-1.4, RNF-4): Minos/Runtime protocol 2.0.
+    report.append(R"(,"runtime":["2.0"])");
     report.append(R"(,"evidence":)");
     append_version(report, ayther::minos::evidence_schema_version);
     report.append(R"(,"hd_state":)");

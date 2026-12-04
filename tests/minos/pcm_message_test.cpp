@@ -127,15 +127,17 @@ int main() {
         segmented.segment = 3U;
         const auto segmented_encoded = qa::encode_pcm_message(segmented, 50);
         const auto *segmented_bytes = std::get_if<std::vector<std::byte>>(&segmented_encoded);
-        require(segmented_bytes != nullptr && contains(*segmented_bytes, "schema_minor = 2") &&
+        require(segmented_bytes != nullptr && contains(*segmented_bytes, "schema_version = 2") &&
+                    contains(*segmented_bytes, "schema_minor = 0") &&
                     contains(*segmented_bytes, "segment = '3'"),
-                "DI-14: a chunk of a later segment is pcm metadata 1.2 with its segment");
+                "DI-14: a chunk of a later segment is pcm metadata 2.0 with its segment");
         const auto segmented_decoded = qa::decode_pcm_message(*segmented_bytes, 50);
         const auto *segmented_round_trip = std::get_if<qa::AudioChunk>(&segmented_decoded);
         require(segmented_round_trip != nullptr, "DI-14: a segmented chunk was not decoded");
         require_same(segmented, *segmented_round_trip);
-        require(contains(baseline, "schema_minor = 1") && !contains(baseline, "segment ="),
-                "DI-14: a chunk of segment 0 is written as before");
+        require(contains(baseline, "schema_version = 2") &&
+                    contains(baseline, "schema_minor = 0") && !contains(baseline, "segment ="),
+                "DI-14: a chunk of segment 0 is written as 2.0 without segment");
 
         auto inconsistent = baseline;
         const auto original_pcm_bytes = static_cast<std::uint32_t>(

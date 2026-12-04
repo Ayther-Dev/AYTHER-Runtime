@@ -18,6 +18,7 @@ namespace ayther::minos {
 
 // Spec 002 (contracts.md C1): the supervisor side of the Runtime QA protocol 1.1.
 inline constexpr ContractVersion runtime_protocol_v11{1, 1};
+inline constexpr ContractVersion runtime_protocol_v20{2, 0};
 
 // Visible replay needs 1.1 with `inspection_v1` and `visible_replay_v1`; the missing one
 // is named in the --runtime field. Without presentation 1.1 is chosen when offered and a

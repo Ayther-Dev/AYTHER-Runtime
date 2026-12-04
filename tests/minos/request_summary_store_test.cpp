@@ -98,8 +98,8 @@ int main() {
     expect(stored != nullptr && *stored == document(),
            "RF-2.3: the summary reads back exactly as confirmed");
     const auto text = read_text(path);
-    expect(text.find("schema_version = 1") != std::string::npos &&
-               text.find("schema_minor = 2") != std::string::npos &&
+    expect(text.find("schema_version = 2") != std::string::npos &&
+               text.find("schema_minor = 0") != std::string::npos &&
                text.find("pack = 'none'") != std::string::npos &&
                text.find("visual_evaluation = 'not_evaluated'") != std::string::npos,
            "RF-1.3, RF-2.7: «Sin pack» and the absent visual evaluation are stated");
@@ -111,7 +111,7 @@ int main() {
 
     // RNF-5: an unknown major is rejected and the file stays as it was.
     std::string future = text;
-    future.replace(future.find("schema_version = 1"), 18, "schema_version = 2");
+    future.replace(future.find("schema_version = 2"), 18, "schema_version = 3");
     {
         std::ofstream output{path, std::ios::binary | std::ios::trunc};
         output << future;

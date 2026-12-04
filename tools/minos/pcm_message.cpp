@@ -237,11 +237,10 @@ toml::table metadata(const AudioChunk &chunk) {
     if (chunk.checkpoint_id.value) {
         checkpoint.insert("value", *chunk.checkpoint_id.value);
     }
-    // Minor 1 adds the causes; minor 2 (spec 002, DI-14) adds the segment of the traversal.
-    // A chunk of segment 0 keeps the minor it had, so that a linear take reads as before.
-    const std::int64_t minor = chunk.segment != 0U ? 2 : (chunk.cause_ids.empty() ? 0 : 1);
+    // Spec 012 (RF-1.4): new PCM metadata uses schema 2.0.
+    const std::int64_t minor = 0;
     auto table = toml::table{
-        {"schema_version", 1},
+        {"schema_version", 2},
         {"schema_minor", minor},
         {"run_id", chunk.run_id},
         {"capture_point", chunk.capture_point},
@@ -265,9 +264,12 @@ toml::table metadata(const AudioChunk &chunk) {
 AudioChunk parse_metadata(const std::string_view text) {
     try {
         const auto table = toml::parse(text);
+        const auto schema_version = table["schema_version"].value<std::int64_t>();
         const auto schema_minor = table["schema_minor"].value<std::int64_t>();
-        if (table["schema_version"].value<std::int64_t>() != 1 || !schema_minor ||
-            *schema_minor < 0 || *schema_minor > 2) {
+        const bool is_v2 = schema_version == 2 && schema_minor && *schema_minor == 0;
+        const bool is_v1 =
+            schema_version == 1 && schema_minor && *schema_minor >= 0 && *schema_minor <= 2;
+        if (!is_v2 && !is_v1) {
             throw PcmMessageError::malformed_metadata;
         }
         AudioChunk chunk;
@@ -324,16 +326,18 @@ AudioChunk parse_metadata(const std::string_view text) {
         }
         chunk.discontinuities = parse_discontinuities(table["discontinuities"]);
         const auto *causes = table["causes"].as_array();
-        if (*schema_minor >= 1 && causes == nullptr)
+        const bool requires_causes = (schema_version == 2) || (*schema_minor >= 1);
+        if (requires_causes && causes == nullptr)
             throw PcmMessageError::malformed_metadata;
         if (causes != nullptr)
             chunk.cause_ids = parse_causes(table["causes"]);
-        // DI-14: only minor 2 names a segment, and never segment 0.
-        if (*schema_minor == 2) {
+        // DI-14: v1 minor 2 or v2 names a segment (never segment 0).
+        if ((schema_version == 2 && table.contains("segment")) ||
+            (schema_version == 1 && *schema_minor == 2)) {
             chunk.segment = decimal(table["segment"]);
             if (chunk.segment == 0U)
                 throw PcmMessageError::malformed_metadata;
-        } else if (table.contains("segment")) {
+        } else if (schema_version == 1 && table.contains("segment")) {
             throw PcmMessageError::malformed_metadata;
         }
         return chunk;

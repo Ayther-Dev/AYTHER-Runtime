@@ -24,8 +24,8 @@ constexpr std::array unit_names{"none",  "emulation_frame", "sample_frame",     
 constexpr std::string_view compact_default_reason{"compact_default"};
 constexpr std::array binary_fact_magic{std::byte{'A'}, std::byte{'Q'}, std::byte{'F'},
                                        std::byte{'4'}};
-constexpr std::uint8_t binary_fact_schema_major = 1U;
-constexpr std::uint8_t binary_fact_schema_minor = 4U;
+constexpr std::uint8_t binary_fact_schema_major = 2U;
+constexpr std::uint8_t binary_fact_schema_minor = 0U;
 
 template <typename UInt> void append_le(std::vector<std::byte> &bytes, const UInt value) {
     for (std::size_t index = 0; index < sizeof(UInt); ++index) {

@@ -49,18 +49,22 @@ if(NOT schema STREQUAL "1.0")
     message(FATAL_ERROR "unexpected capability schema: ${json}")
 endif()
 if(EXPECT_FULL)
-    foreach(contract IN ITEMS engine runtime evidence hd_state)
+    foreach(contract IN ITEMS engine hd_state)
         string(JSON contract_version GET "${json}" contracts ${contract} 0)
         if(NOT contract_version STREQUAL "1.0")
             message(FATAL_ERROR "unexpected ${contract} contract: ${json}")
         endif()
     endforeach()
-    # Spec 002, BR-135 (contracts.md C1): the Runtime offers protocol 1.0 and 1.1, and
-    # inspection_v1 next to visible_replay_v1.
+    foreach(contract IN ITEMS runtime evidence)
+        string(JSON contract_version GET "${json}" contracts ${contract} 0)
+        if(NOT contract_version STREQUAL "2.0")
+            message(FATAL_ERROR "unexpected ${contract} contract: ${json}")
+        endif()
+    endforeach()
+    # Spec 012 (RF-1.4, RNF-4): Runtime offers protocol 2.0 only.
     string(JSON runtime_count LENGTH "${json}" contracts runtime)
-    string(JSON runtime_v11 ERROR_VARIABLE runtime_error GET "${json}" contracts runtime 1)
-    if(NOT runtime_count EQUAL 2 OR NOT runtime_v11 STREQUAL "1.1")
-        message(FATAL_ERROR "Runtime does not offer protocol 1.1: ${json}")
+    if(NOT runtime_count EQUAL 1)
+        message(FATAL_ERROR "Runtime must offer only protocol 2.0: ${json}")
     endif()
     # Engine spec 007: `take_format_v10` is appended when the linked Engine loads takes
     # of format 10; a Runtime built with an older Engine offers the other 14.

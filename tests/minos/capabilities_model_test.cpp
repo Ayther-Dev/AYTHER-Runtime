@@ -40,7 +40,7 @@ int main() {
                     "required_capability_omission_accepted");
         }
         for (std::size_t i = 0; i < offer.contracts.size(); ++i) {
-            for (const qa::ContractVersion version : {qa::ContractVersion{2, 0}, {1, 1}}) {
+            for (const qa::ContractVersion version : {qa::ContractVersion{3, 0}, {2, 1}}) {
                 auto incompatible = offer;
                 incompatible.contracts[i] = {version};
                 const auto result = qa::validate_capabilities(incompatible);
@@ -49,7 +49,7 @@ int main() {
                         "incompatible_contract_accepted");
             }
         }
-        offer.contracts[0].push_back({2, 0});
+        offer.contracts[0].push_back({3, 0});
         require(qa::validate_capabilities(offer).negotiated_versions == qa::supported_versions,
                 "explicit_common_version_not_selected");
         offer = valid_offer();

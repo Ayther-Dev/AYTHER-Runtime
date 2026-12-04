@@ -49,7 +49,7 @@ int main() {
 
         auto incompatible_offer = valid_offer();
         incompatible_offer.contracts[static_cast<std::size_t>(qa::ContractKind::runtime)] = {
-            {2, 0}};
+            {3, 0}};
         qa::CapabilityGate incompatible_gate;
         require(!incompatible_gate.negotiate(incompatible_offer) &&
                     incompatible_gate.diagnostic_code() == "capability_version_incompatible" &&
