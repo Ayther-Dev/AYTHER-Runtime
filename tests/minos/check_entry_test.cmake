@@ -128,4 +128,28 @@ assert_invocation(3 "play_manifest_unavailable" check
 assert_localized_invocation(es "${TEST_ROOT}/es" request-es)
 assert_localized_invocation(en "${TEST_ROOT}/en" request-en)
 
+# T-REN-4 (MD-110, RF-1.5): old option/request-key names are rejected with the exact same
+# `unknown_option` diagnostic and exit code 3 as an invented option.
+function(assert_unknown_option flag)
+    execute_process(
+        COMMAND "${CHECK_EXE}" check "${flag}" value --language en
+        RESULT_VARIABLE code
+        OUTPUT_VARIABLE stdout_text
+        ERROR_VARIABLE stderr_text)
+    if(NOT code EQUAL 3)
+        message(FATAL_ERROR "T-REN-4: '${flag}' exited ${code}, expected 3")
+    endif()
+    set(combined "${stdout_text}${stderr_text}")
+    if(NOT combined MATCHES "minos_error: unknown_option: ${flag}")
+        message(FATAL_ERROR "T-REN-4: '${flag}' missing unknown_option:\n${combined}")
+    endif()
+    if(NOT combined MATCHES "minos_message\\[en\\]: ${flag}: The option does not exist\\.")
+        message(FATAL_ERROR "T-REN-4: '${flag}' missing localized unknown_option message:\n${combined}")
+    endif()
+endfunction()
+
+assert_unknown_option("--nonexistent-option")
+assert_unknown_option("--audio-qa-runtime")
+assert_unknown_option("--audio_qa_request_id")
+
 file(REMOVE_RECURSE "${TEST_ROOT}")
