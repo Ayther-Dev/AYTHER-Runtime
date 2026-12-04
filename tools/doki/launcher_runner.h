@@ -3,6 +3,7 @@
 #include "doki_types.h"
 
 #include <atomic>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -30,11 +31,19 @@ using RunnerEvent =
     std::variant<RequestPhase, ReplayStateView, TakeOutcome, RequestOutcome, std::string>;
 
 [[nodiscard]] RequestOutcome run_minos_check_process(const DokiRequest &request,
-                                                     CheckObserver &observer, CancelToken &cancel);
+                                                     CheckObserver &observer, CancelToken &cancel,
+                                                     const std::filesystem::path &minos_exe);
+[[nodiscard]] inline RequestOutcome
+run_minos_check_process(const DokiRequest &request, CheckObserver &observer, CancelToken &cancel) {
+    return run_minos_check_process(request, observer, cancel, {});
+}
 
 class LauncherRunner final {
   public:
-    explicit LauncherRunner(RunFunction run = &run_minos_check_process);
+    explicit LauncherRunner(RunFunction run = [](const DokiRequest &req, CheckObserver &obs,
+                                                 CancelToken &tok) {
+        return run_minos_check_process(req, obs, tok);
+    });
     ~LauncherRunner();
     LauncherRunner(const LauncherRunner &) = delete;
     LauncherRunner &operator=(const LauncherRunner &) = delete;

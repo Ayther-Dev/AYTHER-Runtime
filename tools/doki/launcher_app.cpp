@@ -234,6 +234,9 @@ class LauncherApp final {
                   }
               }
               return result;
+          }),
+          runner_([this](const la::DokiRequest &req, la::CheckObserver &obs, la::CancelToken &tok) {
+              return la::run_minos_check_process(req, obs, tok, serve_.minos_executable());
           }) {
         if (serve_.ensure_connected()) {
             if (const auto desc =

@@ -7,7 +7,8 @@
 namespace ayther::doki {
 
 RequestOutcome run_minos_check_process(const DokiRequest &request, CheckObserver &observer,
-                                       CancelToken &cancel) {
+                                       CancelToken &cancel,
+                                       const std::filesystem::path &minos_exe_override) {
     RequestOutcome outcome;
     observer.on_phase({RequestPhaseKind::validating, 0});
     if (cancel.is_cancelled()) {
@@ -15,7 +16,8 @@ RequestOutcome run_minos_check_process(const DokiRequest &request, CheckObserver
         observer.on_phase({RequestPhaseKind::closed, 0});
         return outcome;
     }
-    const auto minos_exe = discover_minos_executable();
+    const auto minos_exe =
+        minos_exe_override.empty() ? discover_minos_executable() : minos_exe_override;
     if (minos_exe.empty()) {
         outcome.issues.push_back({"", "minos_binary_missing", {}});
         observer.on_phase({RequestPhaseKind::closed, 0});
