@@ -25,6 +25,8 @@ enum class CheckOptionCategory {
 
 enum class CheckOptionKind { text, path, choice, unsigned_integer, key_value };
 
+enum class CheckOptionSide { shared, a, b };
+
 // How the option relates to the reference version (v0.1.0-beta.8). Anything other
 // than `same` must cite the requirements that justify the change (RF-1.8).
 enum class ReferenceCorrespondence { same, changed, added };
@@ -46,6 +48,12 @@ struct CheckOptionDescriptor {
     // Spec 006 (RF-1.1): options that share a group are required together: at least one
     // of them must be given. Empty for the options that stand alone.
     std::string_view required_group{};
+    // Spec 012 (RF-2.1, plan §2.10): machine-readable identity, side, dependencies, and
+    // fallback English description for Doki–Minos `describe`.
+    std::string_view id{};
+    CheckOptionSide side{CheckOptionSide::shared};
+    std::span<const std::string_view> depends_on{};
+    std::string_view description_en{};
 };
 
 // Options of the subcommands that spec 002 does not change. They only feed the
@@ -61,10 +69,13 @@ struct FixedOptionDescriptor {
 [[nodiscard]] std::span<const CheckOptionDescriptor> check_option_descriptors() noexcept;
 [[nodiscard]] std::span<const FixedOptionDescriptor> fixed_option_descriptors() noexcept;
 [[nodiscard]] const CheckOptionDescriptor *find_check_option(std::string_view flag) noexcept;
+[[nodiscard]] const CheckOptionDescriptor *find_check_option_by_id(std::string_view id) noexcept;
 // The options of `group`, in table order.
 [[nodiscard]] std::vector<const CheckOptionDescriptor *>
 check_option_group(std::string_view group) noexcept;
 [[nodiscard]] std::string_view check_option_category_code(CheckOptionCategory category) noexcept;
+[[nodiscard]] std::string_view check_option_kind_code(CheckOptionKind kind) noexcept;
+[[nodiscard]] std::string_view check_option_side_code(CheckOptionSide side) noexcept;
 [[nodiscard]] std::string_view
 reference_correspondence_code(ReferenceCorrespondence correspondence) noexcept;
 

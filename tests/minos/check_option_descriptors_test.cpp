@@ -241,6 +241,31 @@ void test_cli_inventory_matches_table(const std::string &cli, const std::string 
 
 } // namespace
 
+void test_describe_fields_md_201() {
+    const auto descriptors = qa::check_option_descriptors();
+    std::vector<std::string_view> ids;
+    for (const auto &d : descriptors) {
+        expect(!d.id.empty(), message({"MD-201: ", d.flag, " has non-empty id"}));
+        expect(d.id.find("--") == std::string_view::npos,
+               message({"MD-201: ", d.flag, " id has no '--' prefix"}));
+        expect(std::find(ids.begin(), ids.end(), d.id) == ids.end(),
+               message({"MD-201: ", d.id, " is unique"}));
+        ids.push_back(d.id);
+        expect(!d.description_en.empty(),
+               message({"MD-201: ", d.id, " has non-empty description_en"}));
+        expect(!qa::check_option_side_code(d.side).empty(),
+               message({"MD-201: ", d.id, " has valid side"}));
+        expect(qa::find_check_option_by_id(d.id) == &d,
+               message({"MD-201: find_check_option_by_id finds ", d.id}));
+    }
+    for (const auto &d : descriptors) {
+        for (const auto dep : d.depends_on) {
+            expect(std::find(ids.begin(), ids.end(), dep) != ids.end(),
+                   message({"MD-201: ", d.id, " dependency '", dep, "' exists"}));
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc < 2 || argc > 4) {
         std::cerr << "usage: check_option_descriptors_test <reference-inventory.toml> [cli "
@@ -254,6 +279,7 @@ int main(int argc, char **argv) {
         test_limits(inventory);
         test_defaults_match_model();
         test_published_inventory_matches_table();
+        test_describe_fields_md_201();
         if (argc >= 3)
             test_cli_inventory_matches_table(argv[2], argc == 4 ? argv[3] : std::string{});
     } catch (const toml::parse_error &error) {

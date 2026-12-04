@@ -16,9 +16,13 @@ constexpr std::array<std::string_view, 2> presentation_values{"none", "visible"}
 constexpr std::array<std::string_view, 2> at_end_values{"inspect", "close"};
 constexpr std::array<std::string_view, 2> pack_mode_values{"hd", "original"};
 constexpr std::array<std::string_view, 2> shaders_values{"on", "off"};
+constexpr std::array<std::string_view, 1> dep_presentation{"presentation"};
+constexpr std::array<std::string_view, 1> dep_pack{"pack"};
+constexpr std::array<std::string_view, 1> dep_core{"core"};
 
 using enum CheckOptionCategory;
 using enum CheckOptionKind;
+using enum CheckOptionSide;
 using enum ReferenceCorrespondence;
 constexpr auto no_error = CheckOptionErrorCode::unknown_option;
 
@@ -37,7 +41,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "runtime",
      same,
-     {}},
+     {},
+     {},
+     "runtime",
+     shared,
+     {},
+     "Path to the AYTHER Runtime executable."},
     {"--rom",
      rom,
      path,
@@ -50,7 +59,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "rom",
      added,
-     "RF-1.1"},
+     "RF-1.1",
+     {},
+     "rom",
+     shared,
+     {},
+     "Path to the ROM file to execute."},
     {"--core",
      environment,
      path,
@@ -63,7 +77,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "core",
      added,
-     "RF-1.6"},
+     "RF-1.6",
+     {},
+     "core",
+     shared,
+     {},
+     "Path to the Libretro core shared library."},
     {"--reference",
      auxiliary,
      path,
@@ -76,7 +95,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "reference",
      changed,
-     "RF-1.1"},
+     "RF-1.1",
+     {},
+     "reference",
+     shared,
+     {},
+     "Path to the reference TOML file for fallback options."},
     {"--play-manifest",
      auxiliary,
      path,
@@ -89,7 +113,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "play_manifest",
      changed,
-     "RF-1.1, RF-1.6"},
+     "RF-1.1, RF-1.6",
+     {},
+     "play_manifest",
+     shared,
+     {},
+     "Path to the Play session manifest TOML file."},
     {"--pack",
      pack,
      path,
@@ -102,7 +131,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "pack",
      changed,
-     "RF-1.3"},
+     "RF-1.3",
+     {},
+     "pack",
+     shared,
+     {},
+     "Path to the HD .ay pack file (or 'none')."},
     {"--output",
      destination,
      path,
@@ -115,7 +149,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "output",
      same,
-     {}},
+     {},
+     {},
+     "output",
+     shared,
+     {},
+     "Output directory for Minos evidence and reports."},
     {"--request-id",
      destination,
      text,
@@ -128,7 +167,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "request_id",
      same,
-     {}},
+     {},
+     {},
+     "request_id",
+     shared,
+     {},
+     "Unique identifier for the check request."},
     {"--language",
      language,
      choice,
@@ -141,7 +185,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "language",
      same,
-     {}},
+     {},
+     {},
+     "language",
+     shared,
+     {},
+     "Language for localized diagnostic messages (es or en)."},
     {"--trust-registry",
      auxiliary,
      path,
@@ -154,7 +203,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "trust_registry",
      same,
-     {}},
+     {},
+     {},
+     "trust_registry",
+     shared,
+     dep_pack,
+     "Path to the TOML trust registry for signed packs."},
     {"--presentation",
      presentation,
      choice,
@@ -167,7 +221,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "presentation",
      same,
-     {}},
+     {},
+     {},
+     "presentation",
+     shared,
+     {},
+     "Presentation mode during replay (none or visible)."},
     // Spec 006 (RF-7.3): after the natural end the window stays paused for the post-end
     // inspection (`inspect`) or closes itself once the result is sent (`close`).
     {"--at-end",
@@ -183,7 +242,11 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      "at_end",
      added,
      "spec 006 RF-7.3",
-     {}},
+     {},
+     "at_end",
+     shared,
+     dep_presentation,
+     "Window behavior after natural end in visible mode (inspect or close)."},
     {"--pack-mode",
      pack,
      choice,
@@ -196,7 +259,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "pack_mode",
      same,
-     {}},
+     {},
+     {},
+     "pack_mode",
+     shared,
+     dep_pack,
+     "Pack execution mode (hd or original)."},
     {"--take",
      take,
      path,
@@ -210,7 +278,11 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      "takes",
      changed,
      "RF-1.2, RF-1.4; spec 006 RF-1.1",
-     "material"},
+     "material",
+     "take",
+     shared,
+     {},
+     "Path to a recorded take (.ayr or .arp) to replay."},
     // Spec 006 (RF-1.1, RF-1.2): a pad timeline drives the game instead of a take; at
     // least one take or one timeline is required.
     {"--timeline",
@@ -226,7 +298,11 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      "timelines",
      added,
      "spec 006 RF-1.1, RF-1.2",
-     "material"},
+     "material",
+     "timeline",
+     shared,
+     {},
+     "Path to a pad timeline script (.timeline) to execute."},
     {"--profile",
      environment,
      text,
@@ -239,7 +315,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "profile",
      added,
-     "RF-1.5, RF-1.6"},
+     "RF-1.5, RF-1.6",
+     {},
+     "profile",
+     shared,
+     dep_pack,
+     "Pack profile name to activate."},
     {"--subsystems",
      environment,
      unsigned_integer,
@@ -252,7 +333,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "subsystems",
      added,
-     "RF-1.5, RF-1.6"},
+     "RF-1.5, RF-1.6",
+     {},
+     "subsystems",
+     shared,
+     {},
+     "Bitmask of enabled audio subsystems."},
     {"--mute-buses",
      environment,
      unsigned_integer,
@@ -265,7 +351,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "mute_buses",
      added,
-     "RF-1.5, RF-1.6"},
+     "RF-1.5, RF-1.6",
+     {},
+     "mute_buses",
+     shared,
+     {},
+     "Bitmask of muted audio buses."},
     {"--video-output",
      environment,
      text,
@@ -278,7 +369,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "video_output",
      added,
-     "RF-1.5, RF-1.6"},
+     "RF-1.5, RF-1.6",
+     {},
+     "video_output",
+     shared,
+     {},
+     "Video output profile identifier."},
     {"--patch",
      environment,
      path,
@@ -291,7 +387,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "patch",
      added,
-     "RF-1.5, RF-1.6"},
+     "RF-1.5, RF-1.6",
+     {},
+     "patch",
+     shared,
+     {},
+     "Path to a ROM patch file."},
     {"--shaders",
      environment,
      choice,
@@ -304,7 +405,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      nullptr,
      "shaders",
      added,
-     "RF-1.5, RF-1.6"},
+     "RF-1.5, RF-1.6",
+     {},
+     "shaders",
+     shared,
+     {},
+     "Enable or disable shaders (on or off)."},
     {"--core-option",
      environment,
      key_value,
@@ -317,7 +423,12 @@ const std::array<CheckOptionDescriptor, 22> descriptors{{
      &CheckOptions::core_options,
      "core_options",
      added,
-     "RF-1.5, RF-1.6"},
+     "RF-1.5, RF-1.6",
+     {},
+     "core_option",
+     shared,
+     dep_core,
+     "Core option override in KEY=VALUE form."},
 }};
 
 const std::array<FixedOptionDescriptor, 9> fixed_descriptors{{
@@ -385,6 +496,12 @@ const CheckOptionDescriptor *find_check_option(std::string_view flag) noexcept {
     return found == descriptors.end() ? nullptr : &*found;
 }
 
+const CheckOptionDescriptor *find_check_option_by_id(std::string_view id) noexcept {
+    const auto found = std::find_if(descriptors.begin(), descriptors.end(),
+                                    [id](const auto &item) { return item.id == id; });
+    return found == descriptors.end() ? nullptr : &*found;
+}
+
 std::vector<const CheckOptionDescriptor *> check_option_group(std::string_view group) noexcept {
     std::vector<const CheckOptionDescriptor *> members;
     if (group.empty())
@@ -413,6 +530,34 @@ std::string_view check_option_category_code(CheckOptionCategory category) noexce
         return "presentation";
     case CheckOptionCategory::language:
         return "language";
+    }
+    return "unknown";
+}
+
+std::string_view check_option_kind_code(CheckOptionKind kind) noexcept {
+    switch (kind) {
+    case CheckOptionKind::text:
+        return "text";
+    case CheckOptionKind::path:
+        return "path";
+    case CheckOptionKind::choice:
+        return "choice";
+    case CheckOptionKind::unsigned_integer:
+        return "unsigned_integer";
+    case CheckOptionKind::key_value:
+        return "key_value";
+    }
+    return "unknown";
+}
+
+std::string_view check_option_side_code(CheckOptionSide side) noexcept {
+    switch (side) {
+    case CheckOptionSide::shared:
+        return "shared";
+    case CheckOptionSide::a:
+        return "a";
+    case CheckOptionSide::b:
+        return "b";
     }
     return "unknown";
 }
