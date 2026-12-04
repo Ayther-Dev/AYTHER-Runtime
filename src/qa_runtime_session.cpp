@@ -1,4 +1,5 @@
 #include "qa_runtime_session.h"
+#include "native_session_config.h"
 #include "qa_inspection.h"
 #include "qa_presentation.h"
 #include "runtime_config.h"
@@ -897,8 +898,31 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
             return fail_session("input_script_invalid");
 
         AytherSession::Config config;
-        config.core_path = options.core_path;
-        config.rom_path = options.rom_path;
+        const bool tessera_provider = options.provider == "tessera";
+        if (tessera_provider) {
+            std::vector<std::uint8_t> rom_bytes;
+            {
+                std::ifstream rom_file(options.rom_path, std::ios::binary);
+                rom_bytes.assign(std::istreambuf_iterator<char>{rom_file},
+                                 std::istreambuf_iterator<char>{});
+                if (!rom_file.good() && !rom_file.eof())
+                    rom_bytes.clear();
+            }
+            auto prepared = megadrive_session_config(
+                std::move(rom_bytes), {}, infer_native_system_override(options.rom_path));
+            if (!prepared.ok) {
+                return fail_session(prepared.reason == "core.unsupported_system"
+                                        ? "provider_system_unsupported"
+                                        : "engine_session_create_failed");
+            }
+            config.provider = ayther::EmulationProvider::tessera_native;
+            config.native_config = std::move(prepared.config);
+        } else {
+            config.core_path = options.core_path;
+            config.rom_path = options.rom_path;
+            config.core_options = options.core_options;
+            config.patch_path = options.patch_path;
+        }
         config.pack_path = options.pack_path;
         config.trust_registry = options.trust_registry_path;
         config.enable_audio = true;
@@ -906,8 +930,6 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
         config.audio_observer = gate.observer();
         config.render_observer = &render_observation;
         config.audio_observer.on_pcm = nullptr;
-        config.core_options = options.core_options;
-        config.patch_path = options.patch_path;
         auto created = AytherSession::create(config);
         if (!created)
             return fail_session("engine_session_create_failed");

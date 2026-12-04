@@ -3243,6 +3243,13 @@ add_test(NAME minos_provider_options COMMAND minos_provider_options_test)
 set_tests_properties(minos_provider_options PROPERTIES
     LABELS "minos;cli;unit" TIMEOUT 15)
 
+add_executable(minos_tessera_qa_session_test tessera_qa_session_test.cpp)
+target_link_libraries(minos_tessera_qa_session_test PRIVATE minos_cli minos_materials)
+set_target_properties(minos_tessera_qa_session_test PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME minos_tessera_qa_session COMMAND minos_tessera_qa_session_test)
+set_tests_properties(minos_tessera_qa_session PROPERTIES
+    LABELS "minos;cli;unit" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)

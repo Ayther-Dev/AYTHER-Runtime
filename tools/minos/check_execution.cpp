@@ -161,10 +161,14 @@ runtime_replay_arguments(const EffectiveRequest &request, const std::string_view
                                         wide(std::string{data_token}),
                                         L"--qa-run-id",
                                         wide(std::string{run_id}),
-                                        L"--core",
-                                        wide(request.core),
+                                        L"--provider",
+                                        wide(request.provider),
                                         L"--rom",
                                         wide(request.rom)};
+    if (request.provider != "tessera" && !request.core.empty()) {
+        arguments.emplace_back(L"--core");
+        arguments.push_back(wide(request.core));
+    }
     if (request.pack && request.pack_mode == "hd") {
         arguments.emplace_back(L"--pack");
         arguments.push_back(wide(*request.pack));
