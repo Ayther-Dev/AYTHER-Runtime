@@ -240,7 +240,7 @@ std::vector<EventAudioRoute> query_evidence_index(const EvidenceQueryIndex &inde
 
 std::string format_evidence_query(const FactId &origin, std::span<const EventAudioRoute> routes) {
     std::ostringstream output;
-    output << "audio_qa_query: event=" << origin.run_id << '/' << origin.producer_id << '/'
+    output << "minos_query: event=" << origin.run_id << '/' << origin.producer_id << '/'
            << origin.producer_sequence << " status=" << (routes.empty() ? "not_found" : "found")
            << " route_count=" << routes.size();
     for (const auto &route : routes) {

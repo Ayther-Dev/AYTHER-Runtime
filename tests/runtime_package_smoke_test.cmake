@@ -123,9 +123,9 @@ execute_process(
     ERROR_VARIABLE checker_stderr
 )
 string(FIND "${checker_stderr}"
-    "audio_qa_error: invalid_invocation" checker_error_at)
+    "minos_error: invalid_invocation" checker_error_at)
 string(FIND "${checker_stderr}"
-    "audio_qa_message[es]" checker_message_at)
+    "minos_message[es]" checker_message_at)
 if(NOT checker_result EQUAL 3 OR
    checker_error_at EQUAL -1 OR checker_message_at EQUAL -1)
     message(FATAL_ERROR

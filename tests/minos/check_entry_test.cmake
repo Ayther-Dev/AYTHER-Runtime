@@ -55,7 +55,7 @@ function(assert_localized_invocation expected_language output_root request_id)
     string(CONCAT combined_output "${standard_output}" "${standard_error}")
     foreach(expected_pattern IN ITEMS
             "play_manifest_unavailable"
-            "audio_qa_message\\[${expected_language}\\]")
+            "minos_message\\[${expected_language}\\]")
         if(NOT combined_output MATCHES "${expected_pattern}")
             message(FATAL_ERROR
                 "Missing localized diagnostic '${expected_pattern}' in "
@@ -68,16 +68,16 @@ function(assert_localized_invocation expected_language output_root request_id)
 endfunction()
 
 assert_invocation(3 "invalid_invocation" )
-assert_invocation(3 "audio_qa_usage: ayther_audio_qa check" )
+assert_invocation(3 "minos_usage: minos check" )
 assert_invocation(3 "invalid_invocation" inspect)
 assert_invocation(3 "missing_required_option: --runtime" check)
 # RF-1.1: the ROM is an explicit selection.
 assert_invocation(3 "missing_required_option: --rom" check --runtime runtime.exe)
 # RF-1.2 and spec 006 (RF-1.1): no default take; a take or a pad timeline is required, and
 # the message follows --language (RNF-7).
-assert_invocation(3 "missing_required_material: --take.*audio_qa_message\\[es\\]" check
+assert_invocation(3 "missing_required_material: --take.*minos_message\\[es\\]" check
     --runtime runtime.exe --rom game.md --output "${TEST_ROOT}")
-assert_invocation(3 "missing_required_material: --take.*audio_qa_message\\[en\\]" check
+assert_invocation(3 "missing_required_material: --take.*minos_message\\[en\\]" check
     --runtime runtime.exe --rom game.md --output "${TEST_ROOT}" --language en)
 
 # Spec 002 (RF-1.2, RF-2.2, plan §5.2): every material is validated before admission.
@@ -87,7 +87,7 @@ file(WRITE "${TEST_ROOT}/existing/marker.txt" "untouched")
 file(GLOB_RECURSE tree_before LIST_DIRECTORIES true "${TEST_ROOT}/existing/*")
 foreach(destination IN ITEMS "${TEST_ROOT}/existing" "${TEST_ROOT}/never-created")
     foreach(expected IN ITEMS
-            "audio_qa_effective: pack=none source=explicit"
+            "minos_effective: pack=none source=explicit"
             "material_not_found: --runtime"
             "material_not_found: --rom"
             "material_not_found: --core"
@@ -108,13 +108,13 @@ if(EXISTS "${TEST_ROOT}/never-created" OR NOT marker STREQUAL "untouched")
     message(FATAL_ERROR "A rejected request wrote in its destination")
 endif()
 # RNF-7 (BR-071): each issue has its localized text, in the language of the request.
-assert_invocation(3 "audio_qa_message\\[en\\]: --rom: The file does not exist" check
+assert_invocation(3 "minos_message\\[en\\]: --rom: The file does not exist" check
     --runtime runtime.exe --rom game.md --core core.dll --take main.ayr
     --output "${TEST_ROOT}/never-created" --language en)
-assert_invocation(3 "audio_qa_message\\[es\\]: --rom: El archivo no existe" check
+assert_invocation(3 "minos_message\\[es\\]: --rom: El archivo no existe" check
     --runtime runtime.exe --rom game.md --core core.dll --take main.ayr
     --output "${TEST_ROOT}/never-created")
-assert_invocation(3 "audio_qa_message\\[en\\]: --take: Select at least one take or one pad timeline" check
+assert_invocation(3 "minos_message\\[en\\]: --take: Select at least one take or one pad timeline" check
     --runtime runtime.exe --rom game.md --output "${TEST_ROOT}/never-created" --language en)
 # A directory is not a material, in any field.
 assert_invocation(3 "material_is_directory: --rom" check

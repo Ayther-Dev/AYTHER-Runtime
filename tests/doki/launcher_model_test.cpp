@@ -328,7 +328,7 @@ void timelines() {
     model.revalidate([](const qa::ReplayRequest &) {
         qa::PreflightResult result;
         result.issues.push_back({"--timeline[1]", "timeline_syntax_invalid"});
-        result.diagnostics.push_back("audio_qa_diagnostic: timeline_syntax_invalid "
+        result.diagnostics.push_back("minos_diagnostic: timeline_syntax_invalid "
                                      "field=--timeline[1] line=3 reason=unknown_keyword");
         return result;
     });

@@ -12,6 +12,20 @@ enum class RenameEntryKind {
     fact_kind,
 };
 
+enum class LinePrefix {
+    audit = 0,
+    diagnostic = 1,
+    effective = 2,
+    error = 3,
+    message = 4,
+    query = 5,
+    replay = 6,
+    status = 7,
+    summary = 8,
+    usage = 9,
+    warning = 10,
+};
+
 struct CodeRenameEntry {
     std::string_view old_name;
     std::string_view new_name;
@@ -21,6 +35,8 @@ struct CodeRenameEntry {
 // Single source of truth for the v1 (audio_qa) -> v2 (minos) identifier mapping
 // frozen in MD-107 (spec 012, plan §2.9).
 [[nodiscard]] std::span<const CodeRenameEntry> code_rename_table() noexcept;
+
+[[nodiscard]] std::string_view line_prefix(LinePrefix prefix) noexcept;
 
 [[nodiscard]] std::string_view rename_line_prefix(std::string_view old_prefix) noexcept;
 

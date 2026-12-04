@@ -24,7 +24,7 @@ function(run_query expected_result expected_language expected_status sequence)
     string(CONCAT combined_output "${standard_output}" "${standard_error}")
     if(NOT actual_result EQUAL expected_result OR
        NOT combined_output MATCHES "status=${expected_status}" OR
-       NOT combined_output MATCHES "audio_qa_message\\[${expected_language}\\]")
+       NOT combined_output MATCHES "minos_message\\[${expected_language}\\]")
         message(FATAL_ERROR
             "Unexpected query result=${actual_result} output='${combined_output}'")
     endif()

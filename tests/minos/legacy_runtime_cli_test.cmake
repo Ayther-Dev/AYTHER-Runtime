@@ -50,11 +50,11 @@ if(NOT result EQUAL 3)
         "stdout:\n${output}\nstderr:\n${errors}")
 endif()
 set(report "${output}${errors}")
-if(NOT report MATCHES "audio_qa_error: (runtime_rom_probe_unsupported|runtime_probe_failed): --runtime")
+if(NOT report MATCHES "minos_error: (runtime_rom_probe_unsupported|runtime_probe_failed): --runtime")
     message(FATAL_ERROR "Legacy check omitted the Runtime probe rejection:\n${report}")
 endif()
 foreach(forbidden IN ITEMS
-        "audio_qa_replay:"
+        "minos_replay:"
         "status=replay_evidence_reopened"
         "diagnostic=replay_complete_evaluation_pending"
         "diagnostic=replay_evidence_complete")

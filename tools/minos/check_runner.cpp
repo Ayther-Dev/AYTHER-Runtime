@@ -170,7 +170,7 @@ class RequestRun final {
         const auto text = check_issue_message(language(), code);
         if (!text)
             return;
-        std::string line{"audio_qa_message["};
+        std::string line{"minos_message["};
         line += check_language_code(language());
         line += "]: ";
         if (!subject.empty()) {
@@ -181,7 +181,7 @@ class RequestRun final {
         report(line);
     }
     void error(std::string_view code, std::string_view detail = {}) {
-        std::string line{"audio_qa_error: "};
+        std::string line{"minos_error: "};
         line += code;
         if (!detail.empty()) {
             line += ": ";
@@ -242,7 +242,7 @@ void RequestRun::recover_open_runs(RequestLedger &ledger) {
             run.playback_result = PlaybackResult::error;
         run.cessation_confirmed = false;
         (void)ledger.update_run(run);
-        std::string line{"audio_qa_status: run_recovered: "};
+        std::string line{"minos_status: run_recovered: "};
         line += run.request_id;
         line += ' ';
         line += run.run_id;
@@ -253,7 +253,7 @@ void RequestRun::recover_open_runs(RequestLedger &ledger) {
 
 // RF-2.3: the same request returns its confirmed summary as it is, without running.
 RequestOutcome &RequestRun::known(const Run &run) {
-    std::string status{"audio_qa_status: request_known: "};
+    std::string status{"minos_status: request_known: "};
     status += outcome_.request_id;
     report(status);
     outcome_.known = true;
@@ -296,8 +296,8 @@ RequestOutcome &RequestRun::known(const Run &run) {
     }
     // Admitted but never confirmed. A closed run was recovered as incomplete and is not
     // relaunched (RNF-5); an open one belongs to the supervisor that holds the destination.
-    report(run.phase == Phase::closed ? "audio_qa_status: request_unconfirmed: evidence=incomplete"
-                                      : "audio_qa_status: request_in_progress: " + run.run_id);
+    report(run.phase == Phase::closed ? "minos_status: request_unconfirmed: evidence=incomplete"
+                                      : "minos_status: request_in_progress: " + run.run_id);
     return finish(incomplete_exit_code, CheckMessage::request_known);
 }
 
@@ -354,7 +354,7 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
             if (replay.inputs_consumed > 0U)
                 last_frame = replay.inputs_consumed - 1U;
             std::ostringstream line;
-            line << "audio_qa_replay: run_id=" << replay.run_id << " take=" << replay.take_id
+            line << "minos_replay: run_id=" << replay.run_id << " take=" << replay.take_id
                  << " material=" << material_kind_code(slot.kind) << " position=" << slot.position
                  << " recording_frames=" << replay.recording_frames
                  << " inputs_consumed=" << replay.inputs_consumed
@@ -403,7 +403,7 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
             // shadow ran with the known risk of a take that starts mid-music.
             if (evidence->timeline && evidence->timeline->start == "state" &&
                 !evidence->timeline->fm_seeded)
-                report("audio_qa_warning: timeline_fm_seed_absent position=" +
+                report("minos_warning: timeline_fm_seed_absent position=" +
                        std::to_string(slot.position) +
                        " fm_sidecar=" + evidence->timeline->fm_sidecar);
 
@@ -516,7 +516,7 @@ RequestOutcome RequestRun::run() {
         effective.values.push_back({"request_id", outcome_.request_id, ValueSource::generated});
     }
     for (const auto &value : effective.values) {
-        std::string line{"audio_qa_effective: "};
+        std::string line{"minos_effective: "};
         line += value.key;
         line += '=';
         line += value.value;
@@ -565,7 +565,7 @@ RequestOutcome RequestRun::run() {
     const auto &admitted = std::get<CheckAdmissionResult>(admission);
     switch (admitted.decision) {
     case CheckAdmissionDecision::accepted:
-        report("audio_qa_status: request_accepted: " + outcome_.request_id);
+        report("minos_status: request_accepted: " + outcome_.request_id);
         observer_.on_message(CheckMessage::request_accepted);
         break;
     case CheckAdmissionDecision::known:

@@ -504,7 +504,7 @@ CampaignAuditResult audit_campaign_evidence(const std::filesystem::path &run_dir
 
 std::string format_campaign_audit(const CampaignAuditSummary &summary) {
     std::ostringstream output;
-    output << "audio_qa_audit: run_id=" << summary.run_id
+    output << "minos_audit: run_id=" << summary.run_id
            << " complete=" << (summary.complete ? "true" : "false")
            << " fragments=" << summary.fact_fragments << " facts=" << summary.facts
            << " typed_fields=" << summary.typed_fields

@@ -83,7 +83,7 @@ std::string format_check_summary(const CheckTechnicalSummary &summary) {
         return value ? (*value ? "true" : "false") : "not_evaluated";
     };
     std::ostringstream output;
-    output << "audio_qa_summary: exit_code=" << summary.exit_code
+    output << "minos_summary: exit_code=" << summary.exit_code
            << " complete=" << summary.complete << " incomplete=" << summary.incomplete
            << " invalid=" << summary.invalid
            << " preservation_failure=" << summary.preservation_failure
@@ -101,7 +101,7 @@ std::string format_check_summary(const CheckTechnicalSummary &summary) {
                << " audible_restart_observed=" << observation(take.audible_restart_observed)
                << " audible_overlap_observed=" << observation(take.audible_overlap_observed);
     // RF-2.7: a technical natural end says nothing about the visual result.
-    output << "\naudio_qa_summary: note=technical_result_is_not_a_visual_evaluation";
+    output << "\nminos_summary: note=technical_result_is_not_a_visual_evaluation";
     return output.str();
 }
 

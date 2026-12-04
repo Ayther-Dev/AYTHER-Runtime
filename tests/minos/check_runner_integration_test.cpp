@@ -192,7 +192,7 @@ void long_destination_keeps_every_take(const Paths &paths) {
                second->playback.diagnostic == "game_state_restore_failed",
            "D-12, RF-2.5: the failed take keeps its own diagnostic");
     for (const auto &line : observer.lines) {
-        if (line.rfind("audio_qa_replay:", 0) != 0U)
+        if (line.rfind("minos_replay:", 0) != 0U)
             continue;
         std::string shown{"D-12 take"};
         for (const auto *key : {" position=", " durable_facts=", " evidence_error=", " status="}) {
@@ -261,6 +261,12 @@ void cancellation_reaches_the_runtime(const Paths &paths) {
     const auto run = ledger_run(paths.root / "cancel", "runner-cancel");
     expect(run && run->playback_result == qa::PlaybackResult::cancelled && run->cessation_confirmed,
            "RNF-5: the cancelled request ceased with confirmation");
+    for (const auto &line : observer.lines) {
+        if (line.find("audio_qa") != std::string::npos) {
+            std::cerr << "T-REN-3 offending line: " << line << '\n';
+            expect(false, "T-REN-3: cancelled run must not emit audio_qa prefix");
+        }
+    }
 }
 
 // BR-060, BR-072: a take changed after the validation is never handed to the Runtime.

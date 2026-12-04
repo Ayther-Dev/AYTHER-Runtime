@@ -59,11 +59,11 @@ set(MAIN "${TEST_ROOT}/main")
 check(0 "${MAIN}" --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}"
       --request-id preflight-main)
 expect_in("${last_report}"
-    "audio_qa_effective: pack=none source=explicit"
-    "audio_qa_effective: core=.* source=explicit"
-    "audio_qa_status: request_accepted: preflight-main"
+    "minos_effective: pack=none source=explicit"
+    "minos_effective: core=.* source=explicit"
+    "minos_status: request_accepted: preflight-main"
     "assignments=0"
-    "audio_qa_summary: exit_code=0")
+    "minos_summary: exit_code=0")
 
 # 2. RF-2.3, RNF-5 (BR-066): the confirmed summary is durable and the same request returns
 #    it as it is, with its exit code, without starting the Runtime again; another
@@ -80,9 +80,9 @@ expect_in("${summary_text}" "schema_version = 1" "schema_minor = 2" "confirmed =
 file(GLOB runs_before "${MAIN}/runs/*")
 check(0 "${MAIN}" --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}"
       --request-id preflight-main)
-expect_in("${last_report}" "request_known: preflight-main" "audio_qa_summary: exit_code=0"
+expect_in("${last_report}" "request_known: preflight-main" "minos_summary: exit_code=0"
           "playback=natural_end traversal=linear evidence=complete")
-if(last_report MATCHES "audio_qa_replay:")
+if(last_report MATCHES "minos_replay:")
     message(FATAL_ERROR "A known request started the Runtime again:\n${last_report}")
 endif()
 file(GLOB runs_after "${MAIN}/runs/*")
@@ -149,15 +149,15 @@ rejected("take-not-arp" "take_invalid_magic: --take\\[0\\]"
 check(0 "${TEST_ROOT}/original" --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}"
       --pack "${FIXTURES}/public-synthetic-corrupt-asset.ay" --pack-mode original
       --request-id preflight-original)
-expect_in("${last_report}" "audio_qa_effective: pack_mode=original source=explicit"
-          "audio_qa_summary: exit_code=0")
+expect_in("${last_report}" "minos_effective: pack_mode=original source=explicit"
+          "minos_summary: exit_code=0")
 
 # 5. RF-2.1, RF-2.2 (BR-061): a valid pack that only replaces graphics replays to the
 #    end and records zero audio assignments instead of failing.
 check(0 "${TEST_ROOT}/visual" --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}"
       --pack "${FIXTURES}/public-synthetic-visual.ay" --trust-registry "${REGISTRY}"
       --request-id preflight-visual)
-expect_in("${last_report}" "assignments=0" "outcome=complete" "audio_qa_summary: exit_code=0")
+expect_in("${last_report}" "assignments=0" "outcome=complete" "minos_summary: exit_code=0")
 if(last_report MATCHES "audio_assignment_catalog_empty")
     message(FATAL_ERROR "A visual-only pack was reported as an empty audio catalog")
 endif()
@@ -168,9 +168,9 @@ endif()
 check(0 "${TEST_ROOT}/profile-without-pack" --rom "${ROM_FILE}" --core "${CORE_DLL}"
       --take "${TAKE_FILE}" --profile full --request-id preflight-profile-without-pack)
 expect_in("${last_report}"
-    "audio_qa_effective: profile=full source=explicit"
-    "audio_qa_effective: profile_effective=none source=generated"
-    "playback=natural_end" "audio_qa_summary: exit_code=0")
+    "minos_effective: profile=full source=explicit"
+    "minos_effective: profile_effective=none source=generated"
+    "playback=natural_end" "minos_summary: exit_code=0")
 file(GLOB profile_summaries "${TEST_ROOT}/profile-without-pack/requests/*/request-summary.toml")
 file(READ "${profile_summaries}" profile_summary)
 expect_in("${profile_summary}" "key = 'profile'" "value = 'full'" "key = 'profile_effective'"
@@ -197,7 +197,7 @@ string(REPEAT "r" 256 ID_AT_LIMIT)
 string(REPEAT "r" 257 ID_BEYOND)
 check(0 "${TEST_ROOT}/request-id-256" --rom "${ROM_FILE}" --core "${CORE_DLL}"
       --take "${TAKE_FILE}" --request-id "${ID_AT_LIMIT}")
-expect_in("${last_report}" "audio_qa_status: request_accepted: ${ID_AT_LIMIT}")
+expect_in("${last_report}" "minos_status: request_accepted: ${ID_AT_LIMIT}")
 foreach(language IN ITEMS es en)
     set(destination "${TEST_ROOT}/rejected-request-id-257-${language}")
     execute_process(
@@ -216,8 +216,8 @@ foreach(language IN ITEMS es en)
     else()
         set(expected_text "--request-id: The request identifier exceeds 256 bytes.")
     endif()
-    expect_in("${output}${errors}" "audio_qa_error: request_id_too_long: --request-id"
-              "audio_qa_message\\[${language}\\]: ${expected_text}")
+    expect_in("${output}${errors}" "minos_error: request_id_too_long: --request-id"
+              "minos_message\\[${language}\\]: ${expected_text}")
     if(EXISTS "${destination}")
         message(FATAL_ERROR "[request-id-257] a rejected request created ${destination}")
     endif()
@@ -232,10 +232,10 @@ file(WRITE "${TEST_ROOT}/boot.timeline"
 check(0 "${TEST_ROOT}/timeline-main" --rom "${ROM_FILE}" --core "${CORE_DLL}"
       --timeline "${TEST_ROOT}/boot.timeline" --request-id preflight-timeline)
 expect_in("${last_report}"
-    "audio_qa_effective: timeline\\[0\\]=.* source=explicit"
-    "audio_qa_status: request_accepted: preflight-timeline"
+    "minos_effective: timeline\\[0\\]=.* source=explicit"
+    "minos_status: request_accepted: preflight-timeline"
     "material=timeline position=0 recording_frames=6 inputs_consumed=6"
-    "playback=natural_end" "audio_qa_summary: exit_code=0")
+    "playback=natural_end" "minos_summary: exit_code=0")
 file(GLOB timeline_summaries "${TEST_ROOT}/timeline-main/requests/*/request-summary.toml")
 file(READ "${timeline_summaries}" timeline_summary)
 expect_in("${timeline_summary}" "schema_minor = 2" "kind = 'timeline'" "role = 'timeline'"
@@ -244,7 +244,7 @@ expect_in("${timeline_summary}" "schema_minor = 2" "kind = 'timeline'" "role = '
 check(0 "${TEST_ROOT}/timeline-mixed" --rom "${ROM_FILE}" --core "${CORE_DLL}"
       --take "${TAKE_FILE}" --timeline "${TEST_ROOT}/boot.timeline")
 expect_in("${last_report}" "material=take position=0" "material=timeline position=1"
-          "run_id=run-[0-9a-f]+-timeline-2" "audio_qa_summary: exit_code=0")
+          "run_id=run-[0-9a-f]+-timeline-2" "minos_summary: exit_code=0")
 #    A timeline that starts from a bookmark state (the raw serialized state of the core).
 if(DEFINED TIMELINE_STATE_FILE AND EXISTS "${TIMELINE_STATE_FILE}")
     file(WRITE "${TEST_ROOT}/state.timeline"
@@ -252,8 +252,8 @@ if(DEFINED TIMELINE_STATE_FILE AND EXISTS "${TIMELINE_STATE_FILE}")
     check(0 "${TEST_ROOT}/timeline-state" --rom "${ROM_FILE}" --core "${CORE_DLL}"
           --timeline "${TEST_ROOT}/state.timeline")
     expect_in("${last_report}" "material=timeline position=0 recording_frames=4 inputs_consumed=4"
-              "audio_qa_warning: timeline_fm_seed_absent position=0 fm_sidecar=absent"
-              "audio_qa_summary: exit_code=0")
+              "minos_warning: timeline_fm_seed_absent position=0 fm_sidecar=absent"
+              "minos_summary: exit_code=0")
     file(GLOB state_summaries "${TEST_ROOT}/timeline-state/requests/*/request-summary.toml")
     file(READ "${state_summaries}" state_summary)
     expect_in("${state_summary}" "role = 'timeline_state'")
@@ -268,7 +268,7 @@ if(DEFINED TIMELINE_STATE_FILE AND EXISTS "${TIMELINE_STATE_FILE}")
     check(0 "${TEST_ROOT}/timeline-seeded" --rom "${ROM_FILE}" --core "${CORE_DLL}"
           --timeline "${TEST_ROOT}/seeded.timeline")
     expect_in("${last_report}" "material=timeline position=0 recording_frames=4 inputs_consumed=4"
-              "audio_qa_summary: exit_code=0")
+              "minos_summary: exit_code=0")
     if(last_report MATCHES "timeline_fm_seed_absent")
         message(FATAL_ERROR "[timeline-seeded] a seeded sidecar still warns:\n${last_report}")
     endif()
@@ -283,7 +283,7 @@ set(destination "${TEST_ROOT}/rejected-timeline-syntax")
 check(3 "${destination}" --rom "${ROM_FILE}" --core "${CORE_DLL}"
       --timeline "${TEST_ROOT}/bad.timeline")
 expect_in("${last_report}" "timeline_syntax_invalid: --timeline\\[0\\]"
-    "audio_qa_diagnostic: timeline_syntax_invalid field=--timeline\\[0\\] line=2 reason=unknown_keyword")
+    "minos_diagnostic: timeline_syntax_invalid field=--timeline\\[0\\] line=2 reason=unknown_keyword")
 if(EXISTS "${destination}")
     message(FATAL_ERROR "[timeline-syntax] a rejected request created ${destination}")
 endif()

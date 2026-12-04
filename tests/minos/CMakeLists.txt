@@ -1058,6 +1058,21 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
         TIMEOUT 180 FIXTURES_REQUIRED minos_public_recording
         ENVIRONMENT
             "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
+    add_test(NAME minos_prefix_migration_t_ren_3
+        COMMAND ${CMAKE_COMMAND}
+            "-DCHECK_EXE=$<TARGET_FILE:minos>"
+            "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+            "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
+            "-DNON_CORE_DLL=$<TARGET_FILE:non_libretro_library>"
+            "-DROM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/public-synthetic.aytest"
+            "-DTAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/public-synthetic.arp"
+            "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/t-ren-3/$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/t_ren_3_prefix_test.cmake")
+    set_tests_properties(minos_prefix_migration_t_ren_3 PROPERTIES
+        LABELS "minos;cli;runtime;integration;contract"
+        TIMEOUT 180 FIXTURES_REQUIRED minos_public_recording
+        ENVIRONMENT
+            "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
     # Spec 002 (BR-056): the pack probe with a valid, an unverified and a corrupt pack.
     add_test(NAME minos_runtime_pack_probe
         COMMAND ${CMAKE_COMMAND}

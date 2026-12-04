@@ -431,7 +431,7 @@ std::string_view reference_correspondence_code(ReferenceCorrespondence correspon
 
 std::string format_check_option_inventory(std::string_view ref, std::string_view commit) {
     std::ostringstream output;
-    output << "# Inventario de opciones de ayther_audio_qa publicado por `options --format toml`\n";
+    output << "# Inventario de opciones de minos publicado por `options --format toml`\n";
     output << "schema = 1\nsource = \"Ayther-Dev/AYTHER-Runtime\"\nref = ";
     write_quoted(output, ref);
     output << "\ncommit = ";
@@ -451,7 +451,7 @@ std::string format_check_option_inventory(std::string_view ref, std::string_view
 
 std::string format_check_usage() {
     std::ostringstream output;
-    output << "audio_qa_usage: ayther_audio_qa check";
+    output << "minos_usage: minos check";
     for (const auto &item : descriptors) {
         output << ' ' << (item.required ? "" : "[") << item.flag << " <";
         if (item.kind == CheckOptionKind::choice) {
@@ -465,7 +465,7 @@ std::string format_check_usage() {
         }
         output << '>' << (item.repeatable ? "..." : "") << (item.required ? "" : "]");
     }
-    output << "\naudio_qa_usage: at least one of the material options is required: ";
+    output << "\nminos_usage: at least one of the material options is required: ";
     bool first = true;
     for (const auto &item : descriptors) {
         if (item.required_group != "material")
@@ -473,8 +473,8 @@ std::string format_check_usage() {
         output << (first ? "" : ", ") << item.flag;
         first = false;
     }
-    output << "\naudio_qa_usage: ayther_audio_qa options --format toml";
-    output << "\naudio_qa_usage: ayther_audio_qa query|audit <options>";
+    output << "\nminos_usage: minos options --format toml";
+    output << "\nminos_usage: minos query|audit <options>";
     return output.str();
 }
 

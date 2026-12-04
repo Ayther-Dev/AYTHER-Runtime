@@ -69,7 +69,7 @@ void general_messages() {
     }
 }
 
-// Every code the CLI and run_check write in `audio_qa_error` or as a take diagnostic.
+// Every code the CLI and run_check write in `minos_error` or as a take diagnostic.
 constexpr std::array codes{
     // Parser.
     "unknown_option", "missing_option_value", "empty_option_value", "option_value_too_long",

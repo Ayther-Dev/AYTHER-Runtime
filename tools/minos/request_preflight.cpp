@@ -225,7 +225,7 @@ RequestPreflight preflight_request(const EffectiveRequest &request) {
                                            std::filesystem::path{request.timelines[index]});
         if (const auto *rejected = std::get_if<TimelineInspectionIssue>(&inspection)) {
             add_issue(issues, {field, rejected->code});
-            std::string diagnostic{"audio_qa_diagnostic: "};
+            std::string diagnostic{"minos_diagnostic: "};
             diagnostic += rejected->code;
             diagnostic += " field=";
             diagnostic += field;

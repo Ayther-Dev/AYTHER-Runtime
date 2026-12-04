@@ -357,14 +357,14 @@ spec002_inspection_complete("${TEST_ROOT}/spec002-inspection-pack" "with pack")
 # RF-2.3: the same request returns its confirmed summary without starting the Runtime.
 spec002_check(0 "${TEST_ROOT}/spec002" --take "${TAKE_FILE}" --request-id spec002-nopack)
 if(NOT spec002_report MATCHES "request_known: spec002-nopack" OR
-   spec002_report MATCHES "audio_qa_replay:")
+   spec002_report MATCHES "minos_replay:")
     message(FATAL_ERROR "A known request was not answered from its summary:\n${spec002_report}")
 endif()
 
 # RF-1.4: an explicit repetition runs twice, one run per position.
 spec002_check(0 "${TEST_ROOT}/spec002-repeat" --take "${TAKE_FILE}" --take "${TAKE_FILE}"
               --request-id spec002-repeat)
-string(REGEX MATCHALL "audio_qa_replay: run_id=[^ ]+ take=[^ ]+ material=take position=[01]" replays
+string(REGEX MATCHALL "minos_replay: run_id=[^ ]+ take=[^ ]+ material=take position=[01]" replays
        "${spec002_report}")
 list(LENGTH replays replay_count)
 file(GLOB repeated_runs "${TEST_ROOT}/spec002-repeat/runs/*")

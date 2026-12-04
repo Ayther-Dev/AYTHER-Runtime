@@ -11,7 +11,7 @@ namespace qa = ayther::minos;
 
 int main(const int argc, char *argv[]) {
     if (argc != 3) {
-        std::fprintf(stderr, "usage: ayther_audio_qa_wav_export PCM_DIRECTORY OUTPUT_DIRECTORY\n");
+        std::fprintf(stderr, "usage: minos_wav_export PCM_DIRECTORY OUTPUT_DIRECTORY\n");
         return 2;
     }
     const std::filesystem::path source{argv[1]};

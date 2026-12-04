@@ -1145,7 +1145,7 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
                         record.fm_sidecar);
             if (record.fm_sidecar != "not_applicable" && !record.fm_seeded)
                 std::fprintf(stderr,
-                             "audio_qa_warning: timeline_fm_seed_absent start=state "
+                             "minos_warning: timeline_fm_seed_absent start=state "
                              "fm_sidecar=%s\n",
                              record.fm_sidecar.c_str());
         }

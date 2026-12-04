@@ -24,6 +24,14 @@ constexpr std::array<CodeRenameEntry, 11> kCodeRenameEntries{{
 
 std::span<const CodeRenameEntry> code_rename_table() noexcept { return kCodeRenameEntries; }
 
+std::string_view line_prefix(LinePrefix prefix) noexcept {
+    const auto index = static_cast<std::size_t>(prefix);
+    if (index < kCodeRenameEntries.size()) {
+        return kCodeRenameEntries[index].new_name;
+    }
+    return kCodeRenameEntries[3].new_name;
+}
+
 std::string_view rename_line_prefix(std::string_view old_prefix) noexcept {
     for (const auto &entry : kCodeRenameEntries) {
         if (entry.kind == RenameEntryKind::line_prefix && entry.old_name == old_prefix) {
