@@ -78,6 +78,8 @@ FactFragmentStoreError map_batch_error(const FactBatchError error) noexcept {
         return FactFragmentStoreError::count_mismatch;
     case FactBatchError::batch_too_large:
         return FactFragmentStoreError::document_too_large;
+    case FactBatchError::unsupported_version:
+        return FactFragmentStoreError::incompatible_version;
     case FactBatchError::invalid_fact:
     case FactBatchError::fact_too_large:
     case FactBatchError::header_rejected:

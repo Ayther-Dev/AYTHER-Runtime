@@ -33,8 +33,7 @@ constexpr int incomplete_exit_code = 2;
 constexpr int invalid_invocation_exit_code = 3;
 constexpr int evidence_failure_exit_code = 4;
 
-void emit_user_message(ayther::minos::CheckLanguage language,
-                       ayther::minos::CheckMessage message) {
+void emit_user_message(ayther::minos::CheckLanguage language, ayther::minos::CheckMessage message) {
     std::cerr << "minos_message[" << ayther::minos::check_language_code(language)
               << "]: " << ayther::minos::check_message(language, message) << '\n';
 }
@@ -125,10 +124,12 @@ int run_audit(const std::span<const std::string_view> arguments) {
         std::filesystem::path{run_directory}, run_id, expected);
     const auto *summary = std::get_if<ayther::minos::CampaignAuditSummary>(&audited);
     if (summary == nullptr) {
-        std::cerr << "minos_error: campaign_audit_"
-                  << ayther::minos::campaign_audit_error_code(
-                         std::get<ayther::minos::CampaignAuditError>(audited))
-                  << '\n';
+        const auto err = std::get<ayther::minos::CampaignAuditError>(audited);
+        const bool direct_evidence_error =
+            err == ayther::minos::CampaignAuditError::evidence_version_unsupported ||
+            err == ayther::minos::CampaignAuditError::evidence_corrupt;
+        std::cerr << "minos_error: " << (direct_evidence_error ? "" : "campaign_audit_")
+                  << ayther::minos::campaign_audit_error_code(err) << '\n';
         std::cerr << "minos_message[" << language << "]: "
                   << (language == "es" ? "No se pudo reabrir y auditar la evidencia."
                                        : "The evidence could not be reopened and audited.")

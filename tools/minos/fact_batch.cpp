@@ -310,8 +310,9 @@ Fact decode_binary_fact(const std::span<const std::byte> bytes) {
     const auto major = reader.byte();
     const auto minor = reader.byte();
     const auto version_kind = legacy::classify_aqf4_version(major, minor);
-    if (version_kind == legacy::EvidenceFormatVersion::unsupported ||
-        reader.integer<std::uint16_t>() != 0U)
+    if (version_kind == legacy::EvidenceFormatVersion::unsupported)
+        throw FactBatchError::unsupported_version;
+    if (reader.integer<std::uint16_t>() != 0U)
         throw FactBatchError::malformed_fact;
     Fact fact;
     fact.id = read_fact_id(reader);

@@ -24,6 +24,7 @@ enum class FactBatchError {
     truncated,
     length_mismatch,
     malformed_fact,
+    unsupported_version,
 };
 
 using EncodedFactBatch = std::variant<std::vector<std::byte>, FactBatchError>;

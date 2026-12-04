@@ -107,7 +107,7 @@ int main() {
         const auto unknown_binary_result = qa::decode_fact_batch(unknown_binary_minor, 31);
         require(std::holds_alternative<qa::FactBatchError>(unknown_binary_result) &&
                     std::get<qa::FactBatchError>(unknown_binary_result) ==
-                        qa::FactBatchError::malformed_fact,
+                        qa::FactBatchError::unsupported_version,
                 "unknown_binary_fact_schema_minor_accepted");
 
         const std::vector compact_facts{compact_fact()};

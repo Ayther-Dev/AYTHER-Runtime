@@ -125,7 +125,62 @@ int main(int argc, char **argv) {
     expect(std::holds_alternative<qa::RequestSummaryReadError>(v0_rejected) &&
                std::get<qa::RequestSummaryReadError>(v0_rejected) ==
                    qa::RequestSummaryReadError::unsupported_version,
-           "summary 0.x rejected as unsupported_version");
+           "T-LEG-3: summary 0.x rejected as unsupported_version");
+
+    // T-LEG-3: 0.x PCM block in temporary copy -> evidence_version_unsupported + diagnostic.
+    const fs::path scratch_root = fs::temp_directory_path() / "minos_legacy_v1_reader_test_scratch";
+    std::error_code ec;
+    fs::remove_all(scratch_root, ec);
+    const fs::path v0_run = scratch_root / "v0_run";
+    fs::create_directories(v0_run / "fragments", ec);
+    fs::create_directories(v0_run / "audio", ec);
+    fs::copy_file(facts_path, v0_run / "fragments" / facts_path.filename(), ec);
+    {
+        std::ifstream in{pcm_path, std::ios::binary};
+        std::vector<char> buf{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
+        if (buf.size() >= 12U) {
+            buf[8] = 0; // major = 0
+            buf[9] = 0;
+            buf[10] = 9; // minor = 9
+            buf[11] = 0;
+        }
+        std::ofstream out{v0_run / "audio" / pcm_path.filename(), std::ios::binary};
+        out.write(buf.data(), static_cast<std::streamsize>(buf.size()));
+    }
+    const auto v0_audit =
+        qa::audit_campaign_evidence(v0_run, "run-74f561fe78c479d77d060d2374747e64", 1U);
+    expect(std::holds_alternative<qa::CampaignAuditError>(v0_audit) &&
+               std::get<qa::CampaignAuditError>(v0_audit) ==
+                   qa::CampaignAuditError::evidence_version_unsupported,
+           "T-LEG-3: 0.9 PCM block yields evidence_version_unsupported");
+    const auto diag =
+        qa::legacy::format_unsupported_version_diagnostic("pcm_block", "0.9", "1.0,2.0");
+    expect(diag.find("evidence_version_unsupported") != std::string::npos &&
+               diag.find("found=0.9") != std::string::npos &&
+               diag.find("supported=1.0,2.0") != std::string::npos,
+           "T-LEG-3: diagnostic names found and supported versions");
+
+    // T-LEG-4: truncated v1 fragment -> evidence_corrupt, no partial summary.
+    const fs::path trunc_run = scratch_root / "trunc_run";
+    fs::create_directories(trunc_run / "fragments", ec);
+    fs::create_directories(trunc_run / "audio", ec);
+    fs::copy_file(pcm_path, trunc_run / "audio" / pcm_path.filename(), ec);
+    {
+        std::ifstream in{facts_path, std::ios::binary};
+        std::vector<char> buf{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
+        if (buf.size() > 100U) {
+            buf.resize(buf.size() - 20U);
+        }
+        std::ofstream out{trunc_run / "fragments" / facts_path.filename(), std::ios::binary};
+        out.write(buf.data(), static_cast<std::streamsize>(buf.size()));
+    }
+    const auto trunc_audit =
+        qa::audit_campaign_evidence(trunc_run, "run-74f561fe78c479d77d060d2374747e64", 1U);
+    expect(std::holds_alternative<qa::CampaignAuditError>(trunc_audit) &&
+               std::get<qa::CampaignAuditError>(trunc_audit) ==
+                   qa::CampaignAuditError::evidence_corrupt,
+           "T-LEG-4: truncated v1 fragment yields evidence_corrupt with no partial summary");
+    fs::remove_all(scratch_root, ec);
 
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";

@@ -201,7 +201,15 @@ CampaignAuditResult audit_campaign_evidence(const std::filesystem::path &run_dir
         for (const auto &path : fragments) {
             const auto reopened = read_fact_fragment(path);
             const auto *fragment = std::get_if<StoredFactFragment>(&reopened);
-            if (fragment == nullptr || fragment->sequence != expected_fragment_sequence)
+            if (fragment == nullptr) {
+                const auto err = std::get<FactFragmentStoreError>(reopened);
+                if (err == FactFragmentStoreError::incompatible_version)
+                    return CampaignAuditError::evidence_version_unsupported;
+                if (err != FactFragmentStoreError::io_error)
+                    return CampaignAuditError::evidence_corrupt;
+                return CampaignAuditError::fact_integrity_failed;
+            }
+            if (fragment->sequence != expected_fragment_sequence)
                 return CampaignAuditError::fact_integrity_failed;
             ++expected_fragment_sequence;
             ++summary.fact_fragments;
@@ -391,17 +399,21 @@ CampaignAuditResult audit_campaign_evidence(const std::filesystem::path &run_dir
             contains_all(mix_occurrences, request_occurrences) &&
             contains_all(loaded_signatures, selected_signatures);
 
-        const auto audio_audit = audit_audio_integrity(audio);
-        if (audio_audit.evidence_result != EvidenceResult::complete ||
-            !audio_audit.last_verified_sample)
-            return CampaignAuditError::audio_integrity_failed;
         std::vector<SampleFrameRange> audio_ranges;
         std::vector<std::pair<std::uint64_t, SampleFrameRange>> pcm_identity_ranges;
         audio_ranges.reserve(audio.size());
         for (const auto &path : audio) {
             const auto reopened = read_pcm_block(path);
             const auto *block = std::get_if<StoredPcmBlock>(&reopened);
-            if (block == nullptr || block->chunk.run_id != run_id ||
+            if (block == nullptr) {
+                const auto err = std::get<PcmBlockStoreError>(reopened);
+                if (err == PcmBlockStoreError::incompatible_version)
+                    return CampaignAuditError::evidence_version_unsupported;
+                if (err != PcmBlockStoreError::io_error)
+                    return CampaignAuditError::evidence_corrupt;
+                return CampaignAuditError::audio_integrity_failed;
+            }
+            if (block->chunk.run_id != run_id ||
                 !add_checked(summary.pcm_bytes, block->chunk.bytes.size()))
                 return CampaignAuditError::audio_integrity_failed;
             audio_ranges.push_back(block->chunk.range);
@@ -410,6 +422,10 @@ CampaignAuditResult audit_campaign_evidence(const std::filesystem::path &run_dir
                 summary.first_pcm_identity = block->chunk.producer_sequence;
             summary.last_pcm_identity = block->chunk.producer_sequence;
         }
+        const auto audio_audit = audit_audio_integrity(audio);
+        if (audio_audit.evidence_result != EvidenceResult::complete ||
+            !audio_audit.last_verified_sample)
+            return CampaignAuditError::audio_integrity_failed;
         summary.pcm_blocks = audio.size();
         summary.audio_begin = audio_ranges.front().begin;
         summary.audio_end = audio_ranges.back().end;
@@ -596,6 +612,10 @@ std::string_view campaign_audit_error_code(const CampaignAuditError error) noexc
         return "fact_integrity_failed";
     case CampaignAuditError::audio_integrity_failed:
         return "audio_integrity_failed";
+    case CampaignAuditError::evidence_version_unsupported:
+        return "evidence_version_unsupported";
+    case CampaignAuditError::evidence_corrupt:
+        return "evidence_corrupt";
     }
     return "unknown";
 }

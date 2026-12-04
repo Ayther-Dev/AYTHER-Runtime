@@ -16,6 +16,8 @@ enum class CampaignAuditError {
     evidence_unavailable,
     fact_integrity_failed,
     audio_integrity_failed,
+    evidence_version_unsupported,
+    evidence_corrupt,
 };
 
 struct RestartCandidate {
