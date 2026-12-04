@@ -1391,6 +1391,19 @@ add_test(NAME minos_serve_contract
 set_tests_properties(minos_serve_contract PROPERTIES
     LABELS "minos;cli;contract" TIMEOUT 30)
 
+add_executable(minos_serve_session_test serve_session_test.cpp)
+target_link_libraries(minos_serve_session_test PRIVATE minos_cli minos_materials minos_domain)
+target_compile_features(minos_serve_session_test PRIVATE cxx_std_20)
+set_target_properties(minos_serve_session_test PROPERTIES CXX_EXTENSIONS OFF)
+if(MSVC)
+    target_compile_options(minos_serve_session_test PRIVATE /W4 /WX /permissive- /EHsc)
+else()
+    target_compile_options(minos_serve_session_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME minos_serve_session COMMAND minos_serve_session_test)
+set_tests_properties(minos_serve_session PROPERTIES
+    LABELS "minos;unit;contract" TIMEOUT 15)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE

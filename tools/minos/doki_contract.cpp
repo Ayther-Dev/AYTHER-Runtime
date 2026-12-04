@@ -5,13 +5,16 @@
 #include "content_hash.h"
 #include "effective_values.h"
 #include "request_preflight.h"
+#include "runtime_process.h"
 
 #include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <sstream>
+#include <thread>
 #include <utility>
 #include <variant>
 
@@ -349,6 +352,203 @@ std::string process_serve_line(const std::string_view line, const std::string_vi
         return format_serve_validation_result_json(result);
     }
     return "{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"unknown_operation\"}\n";
+}
+
+ServeSession::ServeSession(std::string minos_version, std::filesystem::path minos_executable,
+                           MaterialValidator custom_validator, CheckLauncher custom_launcher)
+    : minos_version_(std::move(minos_version)), minos_executable_(std::move(minos_executable)),
+      validator_(std::move(custom_validator)), launcher_(std::move(custom_launcher)) {
+    if (!validator_) {
+        validator_ = [](const ValidationLevel level, const std::uint64_t token,
+                        const JsonFields &fields, const std::string_view prefix,
+                        const std::atomic<bool> &) {
+            return run_validation(level, token, fields, prefix);
+        };
+    }
+    if (!launcher_) {
+        launcher_ = [exe = minos_executable_](const std::vector<std::string> &args) -> int {
+            if (exe.empty()) {
+                return 3;
+            }
+            const auto id_res = identify_runtime_binary(exe);
+            const auto *identity = std::get_if<RuntimeBinaryIdentity>(&id_res);
+            if (identity == nullptr) {
+                return 3;
+            }
+            std::vector<std::wstring> wide_args;
+            wide_args.reserve(args.size() + 1U);
+            wide_args.emplace_back(L"check");
+            for (const auto &a : args) {
+                wide_args.push_back(std::filesystem::path{a}.wstring());
+            }
+            auto launched = launch_runtime_process(*identity, wide_args, {});
+            auto *proc = std::get_if<OwnedRuntimeProcess>(&launched);
+            if (proc == nullptr) {
+                return 3;
+            }
+            std::int32_t exit_code = 3;
+            (void)proc->wait(300000U, exit_code);
+            return static_cast<int>(exit_code);
+        };
+    }
+}
+
+std::size_t ServeSession::material_read_count() const noexcept { return material_reads_.load(); }
+
+void ServeSession::run(std::istream &input, std::ostream &output) {
+    std::mutex output_mutex;
+    auto emit = [&output, &output_mutex](const std::string &msg) {
+        std::lock_guard<std::mutex> lock(output_mutex);
+        output << msg << std::flush;
+    };
+
+    std::thread worker;
+    std::shared_ptr<std::atomic<bool>> active_cancel;
+    std::uint64_t active_token{0};
+
+    auto join_worker = [&]() {
+        if (active_cancel) {
+            active_cancel->store(true);
+        }
+        if (worker.joinable()) {
+            worker.join();
+        }
+        active_cancel.reset();
+    };
+
+    std::string line;
+    while (std::getline(input, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (line.empty()) {
+            continue;
+        }
+        const auto parsed = parse_json_fields(line);
+        if (!parsed) {
+            emit("{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n");
+            continue;
+        }
+        const auto contract = parsed->string("contract");
+        const auto op = parsed->string("op");
+        if (!contract || !op) {
+            emit("{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n");
+            continue;
+        }
+        if (*contract != "1.0") {
+            emit("{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"contract_version_unsupported\","
+                 "\"expected\":[\"1.0\",\"1.0\"],\"found\":\"" +
+                 json_escape(*contract) + "\"}\n");
+            continue;
+        }
+        if (*op == "hello" || *op == "describe") {
+            emit(process_serve_line(line, minos_version_));
+            continue;
+        }
+        if (*op == "cancel") {
+            const auto token = parsed->unsigned_number("token");
+            if (!token) {
+                emit("{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n");
+                continue;
+            }
+            bool did_cancel = false;
+            if (active_cancel && active_token == *token) {
+                active_cancel->store(true);
+                did_cancel = true;
+            }
+            if (did_cancel && worker.joinable()) {
+                worker.join();
+                active_cancel.reset();
+            }
+            emit("{\"contract\":\"1.0\",\"op\":\"cancel\",\"token\":" + std::to_string(*token) +
+                 ",\"cancelled\":" + (did_cancel ? "true" : "false") + "}\n");
+            continue;
+        }
+        if (*op == "launch") {
+            if (parsed->find("request") == nullptr) {
+                emit("{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n");
+                continue;
+            }
+            const auto args = request_map_to_cli_args(*parsed, "request.");
+            const int exit_code = launcher_(args);
+            emit("{\"contract\":\"1.0\",\"op\":\"launch\",\"started\":true,\"exit_code\":" +
+                 std::to_string(exit_code) + "}\n");
+            continue;
+        }
+        if (*op == "validate") {
+            const auto level_str = parsed->string("level");
+            const auto token = parsed->unsigned_number("token");
+            if (!level_str || !token || (*level_str != "form" && *level_str != "materials") ||
+                parsed->find("request") == nullptr) {
+                emit("{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n");
+                continue;
+            }
+            if (*level_str == "form") {
+                const auto res = run_validation(ValidationLevel::form, *token, *parsed, "request.");
+                emit(format_serve_validation_result_json(res));
+                continue;
+            }
+
+            const auto canonical_args = request_map_to_cli_args(*parsed, "request.");
+            {
+                std::lock_guard<std::mutex> lock(cache_mutex_);
+                for (const auto &entry : cache_) {
+                    if (entry.canonical_args != canonical_args || entry.materials.empty()) {
+                        continue;
+                    }
+                    bool all_unchanged = true;
+                    for (const auto &mat : entry.materials) {
+                        std::error_code ec;
+                        const auto sz = std::filesystem::file_size(mat.path, ec);
+                        const auto mt = file_mtime_seconds(mat.path);
+                        if (ec || sz != mat.size || mt != mat.mtime) {
+                            all_unchanged = false;
+                            break;
+                        }
+                    }
+                    if (all_unchanged) {
+                        auto hit = entry.result;
+                        hit.token = *token;
+                        emit(format_serve_validation_result_json(hit));
+                        goto next_line;
+                    }
+                }
+            }
+
+            join_worker();
+            active_cancel = std::make_shared<std::atomic<bool>>(false);
+            active_token = *token;
+            auto cancel_token = active_cancel;
+            auto fields_copy = *parsed;
+            const auto tok = *token;
+            worker =
+                std::thread([this, tok, fields_copy = std::move(fields_copy),
+                             canonical_args = std::move(canonical_args), cancel_token, &emit]() {
+                    material_reads_.fetch_add(1U);
+                    auto res = validator_(ValidationLevel::materials, tok, fields_copy, "request.",
+                                          *cancel_token);
+                    if (cancel_token->load()) {
+                        emit("{\"contract\":\"1.0\",\"op\":\"validate\",\"token\":" +
+                             std::to_string(tok) +
+                             ",\"fields\":[],\"ok\":false,\"cancelled\":true,"
+                             "\"cacheable_materials\":[]}\n");
+                        return;
+                    }
+                    if (!res.cacheable_materials.empty()) {
+                        std::lock_guard<std::mutex> lock(cache_mutex_);
+                        cache_.push_back({canonical_args, res.cacheable_materials, res});
+                    }
+                    emit(format_serve_validation_result_json(res));
+                });
+            continue;
+        }
+        emit("{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"unknown_operation\"}\n");
+    next_line:;
+    }
+
+    if (worker.joinable()) {
+        worker.join();
+    }
 }
 
 } // namespace ayther::minos

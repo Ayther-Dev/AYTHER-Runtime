@@ -231,22 +231,14 @@ int run_validate(const std::span<const std::string_view> arguments) {
     return 0;
 }
 
-int run_serve() {
+int run_serve(const std::filesystem::path &self_exe) {
 #if defined(AYTHER_AUDIO_QA_HAS_RUNTIME_VERSION)
     constexpr std::string_view minos_version = ayther::runtime::runtime_version;
 #else
     constexpr std::string_view minos_version = "0.1.0";
 #endif
-    std::string line;
-    while (std::getline(std::cin, line)) {
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
-        if (line.empty()) {
-            continue;
-        }
-        std::cout << ayther::minos::process_serve_line(line, minos_version) << std::flush;
-    }
+    ayther::minos::ServeSession session{std::string{minos_version}, self_exe};
+    session.run(std::cin, std::cout);
     return 0;
 }
 
@@ -307,7 +299,10 @@ int main(int argc, char **argv) {
         return run_validate(validate_arguments);
     }
     if (argc == 2 && std::string_view{argv[1]} == "serve") {
-        return run_serve();
+        const std::filesystem::path self_exe = argc >= 1 && argv[0] != nullptr
+                                                   ? std::filesystem::path{argv[0]}
+                                                   : std::filesystem::path{};
+        return run_serve(self_exe);
     }
     if (argc < 2 || std::string_view{argv[1]} != "check") {
         std::cerr << "minos_error: invalid_invocation: expected command 'check'\n";

@@ -2,9 +2,15 @@
 
 #include "json_fields.h"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <istream>
+#include <mutex>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,5 +54,37 @@ struct ValidationResult {
 [[nodiscard]] std::string format_serve_validation_result_json(const ValidationResult &result);
 [[nodiscard]] std::string process_serve_line(std::string_view line, std::string_view minos_version);
 [[nodiscard]] std::string json_escape(std::string_view value);
+
+// Spec 012 (MD-206, RF-2.3, RF-2.4): stateful `minos serve` session supporting
+// material caching by (path, size, mtime), cooperative cancellation (<= 100 ms),
+// and `launch` (invoking `minos check` with the exact same CLI arguments).
+class ServeSession final {
+  public:
+    using MaterialValidator =
+        std::function<ValidationResult(ValidationLevel, std::uint64_t, const JsonFields &,
+                                       std::string_view, const std::atomic<bool> &)>;
+    using CheckLauncher = std::function<int(const std::vector<std::string> &)>;
+
+    ServeSession(std::string minos_version, std::filesystem::path minos_executable = {},
+                 MaterialValidator custom_validator = {}, CheckLauncher custom_launcher = {});
+
+    void run(std::istream &input, std::ostream &output);
+    [[nodiscard]] std::size_t material_read_count() const noexcept;
+
+  private:
+    struct CachedValidation {
+        std::vector<std::string> canonical_args;
+        std::vector<CacheableMaterial> materials;
+        ValidationResult result;
+    };
+
+    std::string minos_version_;
+    std::filesystem::path minos_executable_;
+    MaterialValidator validator_;
+    CheckLauncher launcher_;
+    mutable std::mutex cache_mutex_;
+    std::vector<CachedValidation> cache_;
+    std::atomic<std::size_t> material_reads_{0};
+};
 
 } // namespace ayther::minos
