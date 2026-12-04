@@ -1337,6 +1337,17 @@ add_test(NAME minos_legacy_v1_reader
 set_tests_properties(minos_legacy_v1_reader PROPERTIES
     LABELS "minos;evidence;unit;contract" TIMEOUT 15)
 
+add_test(NAME minos_legacy_v1_cli
+    COMMAND ${CMAKE_COMMAND}
+        "-DCHECK_EXE=$<TARGET_FILE:minos>"
+        "-DWAV_EXPORT_EXE=$<TARGET_FILE:minos_wav_export>"
+        "-DEVIDENCE_V1_ROOT=${PROJECT_SOURCE_DIR}/tests/fixtures/evidence-v1"
+        "-DQUERY_INDEX=${CMAKE_CURRENT_SOURCE_DIR}/event_audio_query_index.toml"
+        "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/t-leg-cli/$<CONFIG>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/t_leg_cli_test.cmake")
+set_tests_properties(minos_legacy_v1_cli PROPERTIES
+    LABELS "minos;evidence;cli;integration;contract" TIMEOUT 30)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE
