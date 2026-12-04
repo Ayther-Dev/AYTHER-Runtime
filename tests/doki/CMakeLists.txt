@@ -19,6 +19,7 @@ doki_test(describe_dynamic)
 doki_test(validation_cycle)
 doki_test(launch_prefill "$<TARGET_FILE:minos>")
 doki_test(serve_error "$<TARGET_FILE:minos>")
+doki_test(validation_parity "$<TARGET_FILE:minos>" "${CMAKE_SOURCE_DIR}/tests/minos/fixtures")
 # BR-171: regenerates the correspondence with the beta.8 inventory in the build tree.
 add_executable(doki_option_coverage_tests
     option_coverage_test.cpp
