@@ -2,6 +2,7 @@
 
 #include "content_hash.h"
 #include "exclusive_file.h"
+#include "legacy/v1_reader.h"
 #include "long_path.h"
 #include "pcm_message.h"
 #include "protocol_header.h"
@@ -177,8 +178,10 @@ PcmBlockStoreResult read_pcm_block(const std::filesystem::path &path) noexcept {
         if (!std::equal(block_magic.begin(), block_magic.end(), bytes.begin())) {
             return PcmBlockStoreError::malformed_header;
         }
-        if (read_le<std::uint16_t>(bytes, 8) != block_version_major ||
-            read_le<std::uint16_t>(bytes, 10) != block_version_minor) {
+        const auto block_major = read_le<std::uint16_t>(bytes, 8);
+        const auto block_minor = read_le<std::uint16_t>(bytes, 10);
+        if (legacy::classify_pcm_block_version(block_major, block_minor) ==
+            legacy::EvidenceFormatVersion::unsupported) {
             return PcmBlockStoreError::incompatible_version;
         }
         if (read_le<std::uint32_t>(bytes, 12) != pcm_block_header_bytes) {

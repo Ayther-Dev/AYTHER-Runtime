@@ -1,5 +1,6 @@
 #include "fact_batch.h"
 
+#include "legacy/v1_reader.h"
 #include "protocol_header.h"
 
 #include <toml++/toml.hpp>
@@ -306,7 +307,10 @@ Fact decode_binary_fact(const std::span<const std::byte> bytes) {
     for (const auto expected : binary_fact_magic)
         if (reader.byte() != std::to_integer<std::uint8_t>(expected))
             throw FactBatchError::malformed_fact;
-    if (reader.byte() != binary_fact_schema_major || reader.byte() != binary_fact_schema_minor ||
+    const auto major = reader.byte();
+    const auto minor = reader.byte();
+    const auto version_kind = legacy::classify_aqf4_version(major, minor);
+    if (version_kind == legacy::EvidenceFormatVersion::unsupported ||
         reader.integer<std::uint16_t>() != 0U)
         throw FactBatchError::malformed_fact;
     Fact fact;
@@ -314,6 +318,10 @@ Fact decode_binary_fact(const std::span<const std::byte> bytes) {
     fact.kind = reader.text();
     fact.frame_index.availability = read_availability(reader);
     fact.frame_index.reason_code = reader.text();
+    if (version_kind == legacy::EvidenceFormatVersion::v1) {
+        fact.kind = legacy::translate_identifier(fact.kind);
+        fact.frame_index.reason_code = legacy::translate_identifier(fact.frame_index.reason_code);
+    }
     if (fact.frame_index.availability == Availability::known)
         fact.frame_index.value = reader.integer<std::uint64_t>();
     const auto cause_count = reader.integer<std::uint32_t>();

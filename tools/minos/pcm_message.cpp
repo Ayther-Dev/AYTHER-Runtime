@@ -1,6 +1,7 @@
 #include "pcm_message.h"
 
 #include "content_hash.h"
+#include "legacy/v1_reader.h"
 #include "protocol_header.h"
 
 #include <toml++/toml.hpp>
@@ -266,10 +267,9 @@ AudioChunk parse_metadata(const std::string_view text) {
         const auto table = toml::parse(text);
         const auto schema_version = table["schema_version"].value<std::int64_t>();
         const auto schema_minor = table["schema_minor"].value<std::int64_t>();
-        const bool is_v2 = schema_version == 2 && schema_minor && *schema_minor == 0;
-        const bool is_v1 =
-            schema_version == 1 && schema_minor && *schema_minor >= 0 && *schema_minor <= 2;
-        if (!is_v2 && !is_v1) {
+        if (!schema_version ||
+            legacy::classify_pcm_metadata_version(*schema_version, schema_minor) ==
+                legacy::EvidenceFormatVersion::unsupported) {
             throw PcmMessageError::malformed_metadata;
         }
         AudioChunk chunk;
