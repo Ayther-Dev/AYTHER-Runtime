@@ -3264,6 +3264,13 @@ add_test(NAME minos_family_list COMMAND minos_family_list_test)
 set_tests_properties(minos_family_list PROPERTIES
     LABELS "minos;unit" TIMEOUT 15)
 
+add_executable(minos_execution_identity_test execution_identity_test.cpp)
+target_link_libraries(minos_execution_identity_test PRIVATE minos_cli minos_materials)
+set_target_properties(minos_execution_identity_test PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME minos_execution_identity COMMAND minos_execution_identity_test)
+set_tests_properties(minos_execution_identity PROPERTIES
+    LABELS "minos;cli;unit" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)

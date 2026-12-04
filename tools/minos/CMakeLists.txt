@@ -19,7 +19,7 @@ add_library(minos_domain STATIC reference_model.cpp runtime_reference_comparison
     replay_cancellation.cpp
     replay_terminal_arbiter.cpp evidence_close.cpp process_cessation.cpp
     evidence_quota.cpp
-    capability_gate.cpp capability_report.cpp family_list.cpp progress_watchdog.cpp
+    capability_gate.cpp capability_report.cpp execution_identity.cpp family_list.cpp progress_watchdog.cpp
     cancellation_window.cpp)
 target_include_directories(minos_domain PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(minos_domain PUBLIC cxx_std_20)

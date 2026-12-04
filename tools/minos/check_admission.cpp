@@ -38,11 +38,23 @@ CheckAdmissionResult result(CheckAdmissionDecision decision, Run run = {}) {
 } // namespace
 
 std::string check_conditions_id(const EffectiveRequest &effective,
-                                std::span<const MaterialPin> pins) {
+                                std::span<const MaterialPin> pins,
+                                const std::optional<ExecutionIdentity> &execution_identity) {
     ContentHasher hasher;
     hash_text(hasher, effective.runtime);
+    hash_text(hasher, effective.provider);
     hash_text(hasher, effective.rom);
     hash_text(hasher, effective.core);
+    if (execution_identity) {
+        hash_text(hasher, execution_identity->core.provider);
+        hash_text(hasher, execution_identity->core.family);
+        hash_text(hasher, execution_identity->core.declared_version);
+        hash_text(hasher, execution_identity->core.binary_digest);
+        hash_text(hasher, execution_identity->core.config_digest);
+        hash_text(hasher, execution_identity->core.backend_id.value_or(std::string{}));
+        hash_text(hasher, execution_identity->runtime_digest);
+        hash_text(hasher, execution_identity->runtime_version);
+    }
     hash_text(hasher, effective.pack.value_or(std::string{}));
     hash_text(hasher, effective.pack ? "pack" : "no-pack");
     hash_text(hasher, effective.pack_mode);

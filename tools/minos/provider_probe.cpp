@@ -187,4 +187,21 @@ std::vector<FieldIssue> validate_provider_probe(const ProviderProbe &probe, cons
     return issues;
 }
 
+ExecutionIdentity build_execution_identity(const ProviderProbe &probe,
+                                           const std::string_view runtime_digest,
+                                           const std::string_view runtime_version) {
+    ExecutionIdentity id;
+    id.core.provider = probe.provider.empty() ? "libretro" : probe.provider;
+    id.core.family = probe.family;
+    id.core.declared_version = probe.declared_version;
+    id.core.binary_digest = probe.binary_digest;
+    id.core.config_digest = probe.config_digest;
+    if (id.core.provider == "tessera") {
+        id.core.backend_id = probe.backend_id;
+    }
+    id.runtime_digest = std::string(runtime_digest);
+    id.runtime_version = std::string(runtime_version);
+    return id;
+}
+
 } // namespace ayther::minos

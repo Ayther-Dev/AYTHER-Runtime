@@ -1,6 +1,7 @@
 #pragma once
 
 #include "effective_values.h"
+#include "execution_identity.h"
 #include "material_preflight.h"
 #include "request_ledger.h"
 #include "session_occupancy.h"
@@ -40,8 +41,9 @@ using CheckAdmissionOutcome = std::variant<CheckAdmissionResult, RequestLedgerEr
 [[nodiscard]] CheckRequestDraft make_check_request(const EffectiveRequest &effective,
                                                    std::span<const MaterialPin> pins,
                                                    std::string request_id, std::string run_id);
-[[nodiscard]] std::string check_conditions_id(const EffectiveRequest &effective,
-                                              std::span<const MaterialPin> pins);
+[[nodiscard]] std::string
+check_conditions_id(const EffectiveRequest &effective, std::span<const MaterialPin> pins,
+                    const std::optional<ExecutionIdentity> &execution_identity = std::nullopt);
 [[nodiscard]] bool restore_check_occupancy(const RequestLedger &ledger,
                                            SessionOccupancy &occupancy);
 [[nodiscard]] CheckAdmissionOutcome admit_check_request(RequestLedger &ledger,

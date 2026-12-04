@@ -1,5 +1,6 @@
 #pragma once
 
+#include "execution_identity.h"
 #include "field_issue.h"
 
 #include <filesystem>
@@ -43,5 +44,10 @@ run_provider_probe_subprocess(const std::filesystem::path &runtime_exe, std::str
 // requirements before creating the output directory.
 [[nodiscard]] std::vector<FieldIssue> validate_provider_probe(const ProviderProbe &probe,
                                                               bool has_pack);
+
+// Spec 012 (A-1): derives ExecutionIdentity from a ProviderProbe and Runtime identity.
+[[nodiscard]] ExecutionIdentity build_execution_identity(const ProviderProbe &probe,
+                                                         std::string_view runtime_digest,
+                                                         std::string_view runtime_version);
 
 } // namespace ayther::minos
