@@ -3,6 +3,7 @@
 #include "capability_gate.h"
 #include "capability_report.h"
 #include "check_option_descriptors.h"
+#include "family_list.h"
 #include "model_limits.h"
 #include "pad_timeline.h"
 #include "provider_probe.h"
@@ -86,6 +87,17 @@ class ProbeDataRoot final {
   private:
     std::filesystem::path path_;
 };
+
+std::string sha256_hex(std::span<const std::uint8_t> bytes) {
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string out;
+    out.reserve(bytes.size() * 2U);
+    for (const std::uint8_t b : bytes) {
+        out.push_back(digits[b >> 4U]);
+        out.push_back(digits[b & 0x0fU]);
+    }
+    return out;
+}
 
 void add_issue(std::vector<FieldIssue> &issues, FieldIssue issue) {
     if (std::find(issues.begin(), issues.end(), issue) == issues.end())
@@ -331,6 +343,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     const ProbeDataRoot data_root;
     // C1: the Runtime offers the capabilities and protocol the presentation needs.
     std::optional<ContractVersion> protocol;
+    std::string runtime_version;
     if (identity) {
         const auto queried = query_runtime_process(*identity, {L"--qa-capabilities"},
                                                    data_root.environment(), 64U * 1024U, 15'000U);
@@ -373,6 +386,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
         }
     }
     std::optional<CoreProbe> core_probe;
+    std::optional<ExecutionIdentity> pins_execution_identity;
     if (identity && request.provider == "tessera" && rom && issues.empty()) {
         const auto probed = run_provider_probe_subprocess(request.runtime, "tessera", request.rom,
                                                           {}, pack_used ? *request.pack : "");
@@ -384,6 +398,9 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                 CoreProbe synthesized;
                 synthesized.timing_fps = probed->timing_fps;
                 core_probe = std::move(synthesized);
+                pins_execution_identity = build_execution_identity(
+                    *probed, runtime ? sha256_hex(runtime->content.sha256) : std::string{},
+                    runtime_version);
             }
         }
     }
@@ -395,8 +412,21 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
             add_issue(issues, std::move(*issue));
         } else {
             core_probe = std::get<CoreProbe>(std::move(probed));
-            if (auto code = core_issue(*core_probe, request.rom))
+            if (auto code = core_issue(*core_probe, request.rom)) {
                 add_issue(issues, {"--core", std::move(*code)});
+            } else {
+                ExecutionIdentity eid;
+                eid.core.provider = "libretro";
+                eid.core.family =
+                    std::string(resolve_core_family("libretro", core_probe->library_name));
+                eid.core.declared_version = core_probe->library_version;
+                eid.core.binary_digest = sha256_hex(core->content.sha256);
+                if (runtime) {
+                    eid.runtime_digest = sha256_hex(runtime->content.sha256);
+                }
+                eid.runtime_version = runtime_version;
+                pins_execution_identity = std::move(eid);
+            }
         }
     }
     std::optional<PackProbe> pack_probe;
@@ -468,6 +498,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     pins.timeline_facts = std::move(timeline_facts);
     pins.timeline_states = std::move(timeline_states);
     pins.timeline_fm_sidecars = std::move(timeline_fm_sidecars);
+    pins.execution_identity = std::move(pins_execution_identity);
     result.pins = std::move(pins);
     return result;
 }

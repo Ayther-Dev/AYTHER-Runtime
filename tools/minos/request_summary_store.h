@@ -3,6 +3,7 @@
 #include "check_summary.h"
 #include "durable_file.h"
 #include "effective_values.h"
+#include "execution_identity.h"
 #include "material_preflight.h"
 
 #include <cstdint>
@@ -59,6 +60,7 @@ struct RequestSummaryDocument {
     std::vector<EffectiveValue> values;
     std::vector<StoredMaterial> materials;
     std::vector<StoredTakeSummary> takes;
+    std::optional<ExecutionIdentity> execution_identity;
     bool operator==(const RequestSummaryDocument &) const = default;
 };
 

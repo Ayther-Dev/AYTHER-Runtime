@@ -1,5 +1,7 @@
 #include "check_runner.h"
 
+#include "family_list.h"
+
 #include "check_admission.h"
 #include "check_execution.h"
 #include "check_summary.h"
@@ -355,7 +357,11 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
             if (replay.inputs_consumed > 0U)
                 last_frame = replay.inputs_consumed - 1U;
             std::ostringstream line;
+            const std::string_view replay_family =
+                pins.execution_identity ? std::string_view{pins.execution_identity->core.family}
+                                        : resolve_core_family(effective.provider, "");
             line << "minos_replay: run_id=" << replay.run_id << " take=" << replay.take_id
+                 << " provider=" << effective.provider << " family=" << replay_family
                  << " material=" << material_kind_code(slot.kind) << " position=" << slot.position
                  << " recording_frames=" << replay.recording_frames
                  << " inputs_consumed=" << replay.inputs_consumed
@@ -675,6 +681,7 @@ RequestOutcome RequestRun::run() {
     for (const auto &pin : materials)
         document.materials.push_back(stored_material(pin));
     document.takes = std::move(stored);
+    document.execution_identity = pins.execution_identity;
     if (!std::holds_alternative<DurablePublishedFile>(
             write_request_summary(request_summary_path(output_, admitted.run.run_id), document))) {
         error("request_summary_publish_failed");

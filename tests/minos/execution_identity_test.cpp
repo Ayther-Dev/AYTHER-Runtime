@@ -1,6 +1,7 @@
 #include "check_admission.h"
 #include "execution_identity.h"
 #include "provider_probe.h"
+#include "request_summary_store.h"
 
 #include <iostream>
 #include <string>
@@ -100,6 +101,33 @@ int main() {
         if (id1 == id2 ||
             qa::check_conditions_id(req, {}, id1) == qa::check_conditions_id(req, {}, id2)) {
             return fail("T-ID-2: changing Tessera backend_id must change ExecutionIdentity");
+        }
+    }
+
+    // 6. T-ID-3 (MD-309, RF-3.9): 2.0 summary round-trips execution_identity.
+    {
+        qa::RequestSummaryDocument doc;
+        doc.request_id = "req-id-3";
+        doc.conditions_id = base_cond;
+        doc.run_id = "run-id-3";
+        doc.confirmed = true;
+        doc.exit_code = 0;
+        doc.linear_complete = true;
+        doc.execution_identity = base_id;
+
+        const std::string toml_text = qa::format_request_summary(doc);
+        if (toml_text.find("[execution_identity]") == std::string::npos ||
+            (toml_text.find("provider = 'libretro'") == std::string::npos &&
+             toml_text.find("provider = \"libretro\"") == std::string::npos) ||
+            (toml_text.find("family = 'gpgx'") == std::string::npos &&
+             toml_text.find("family = \"gpgx\"") == std::string::npos)) {
+            return fail("T-ID-3: formatted 2.0 summary missing execution_identity fields");
+        }
+        const auto parsed = qa::parse_request_summary(toml_text);
+        const auto *roundtrip = std::get_if<qa::RequestSummaryDocument>(&parsed);
+        if (roundtrip == nullptr || !roundtrip->execution_identity ||
+            *roundtrip->execution_identity != base_id) {
+            return fail("T-ID-3: parsed 2.0 summary did not preserve execution_identity");
         }
     }
 

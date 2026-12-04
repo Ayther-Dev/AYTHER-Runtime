@@ -1,6 +1,7 @@
 #pragma once
 
 #include "effective_values.h"
+#include "execution_identity.h"
 #include "field_issue.h"
 #include "material_preflight.h"
 #include "runtime_probe.h"
@@ -40,6 +41,7 @@ struct PreflightPins {
     std::vector<TimelineFacts> timeline_facts{};
     std::vector<MaterialPin> timeline_states{};
     std::vector<MaterialPin> timeline_fm_sidecars{};
+    std::optional<ExecutionIdentity> execution_identity{};
 };
 
 struct RequestPreflight {

@@ -131,6 +131,21 @@ std::string format_request_summary(const RequestSummaryDocument &summary) {
         takes.push_back(std::move(row));
     }
     document.insert("take", std::move(takes));
+    if (summary.execution_identity) {
+        toml::table exec{
+            {"provider", summary.execution_identity->core.provider},
+            {"family", summary.execution_identity->core.family},
+            {"declared_version", summary.execution_identity->core.declared_version},
+            {"binary_digest", summary.execution_identity->core.binary_digest},
+            {"config_digest", summary.execution_identity->core.config_digest},
+            {"runtime_digest", summary.execution_identity->runtime_digest},
+            {"runtime_version", summary.execution_identity->runtime_version},
+        };
+        if (summary.execution_identity->core.backend_id) {
+            exec.insert("backend_id", *summary.execution_identity->core.backend_id);
+        }
+        document.insert("execution_identity", std::move(exec));
+    }
     std::ostringstream output;
     output << document << '\n';
     return output.str();
@@ -164,6 +179,22 @@ RequestSummaryReadResult parse_request_summary(std::string_view text) {
         summary.confirmed = *confirmed;
         summary.exit_code = static_cast<int>(*exit_code);
         summary.linear_complete = *linear;
+        if (!is_v1) {
+            if (const auto *exec = document["execution_identity"].as_table()) {
+                ExecutionIdentity eid;
+                eid.core.provider = (*exec)["provider"].value_or(std::string{"libretro"});
+                eid.core.family = (*exec)["family"].value_or(std::string{});
+                eid.core.declared_version = (*exec)["declared_version"].value_or(std::string{});
+                eid.core.binary_digest = (*exec)["binary_digest"].value_or(std::string{});
+                eid.core.config_digest = (*exec)["config_digest"].value_or(std::string{});
+                if (const auto bid = (*exec)["backend_id"].value<std::string>()) {
+                    eid.core.backend_id = *bid;
+                }
+                eid.runtime_digest = (*exec)["runtime_digest"].value_or(std::string{});
+                eid.runtime_version = (*exec)["runtime_version"].value_or(std::string{});
+                summary.execution_identity = std::move(eid);
+            }
+        }
         if (const auto *materials = document["material"].as_array()) {
             for (const auto &node : *materials) {
                 const auto *table = node.as_table();
