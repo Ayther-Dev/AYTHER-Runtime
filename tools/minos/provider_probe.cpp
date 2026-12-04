@@ -158,6 +158,10 @@ std::vector<FieldIssue> validate_provider_probe(const ProviderProbe &probe, cons
         issues.push_back({"--runtime", "provider_timing_unavailable"});
         return issues;
     }
+    if (probe.timing_fps <= 0.0) {
+        issues.push_back({"--runtime", "provider_timing_unavailable"});
+        return issues;
+    }
     if (!probe.rom_system.empty() && probe.rom_system != "unknown" &&
         !probe.systems_supported.empty()) {
         const auto matches = [&probe](std::string_view sys) {

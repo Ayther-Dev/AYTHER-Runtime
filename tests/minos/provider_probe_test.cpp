@@ -89,6 +89,7 @@ int main(int argc, char **argv) {
         missing_sg.provider = "tessera";
         missing_sg.systems_supported = {"megadrive"};
         missing_sg.rom_system = "sg1000";
+        missing_sg.timing_fps = 60.0;
         const auto issues = qa::validate_provider_probe(missing_sg, false);
         if (issues.size() != 1U || issues[0].field != "--rom" ||
             issues[0].code != "provider_system_unsupported") {
@@ -103,6 +104,7 @@ int main(int argc, char **argv) {
         no_pack.provider = "tessera";
         no_pack.systems_supported = {"megadrive"};
         no_pack.rom_system = "megadrive";
+        no_pack.timing_fps = 60.0;
         no_pack.pack_supported = false;
         no_pack.pack_reason = "pack_unsupported_for_provider";
         const auto issues = qa::validate_provider_probe(no_pack, true);

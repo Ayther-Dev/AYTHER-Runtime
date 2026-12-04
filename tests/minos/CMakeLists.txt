@@ -3271,6 +3271,13 @@ add_test(NAME minos_execution_identity COMMAND minos_execution_identity_test)
 set_tests_properties(minos_execution_identity PROPERTIES
     LABELS "minos;cli;unit" TIMEOUT 15)
 
+add_executable(minos_provider_timing_test provider_timing_test.cpp)
+target_link_libraries(minos_provider_timing_test PRIVATE minos_cli minos_materials)
+set_target_properties(minos_provider_timing_test PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME minos_provider_timing COMMAND minos_provider_timing_test)
+set_tests_properties(minos_provider_timing PROPERTIES
+    LABELS "minos;cli;unit" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)
