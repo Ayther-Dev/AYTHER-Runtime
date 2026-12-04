@@ -45,6 +45,8 @@ struct ValidationResult {
                                               const JsonFields &fields, std::string_view prefix);
 
 [[nodiscard]] std::string format_validation_result_json(const ValidationResult &result);
+[[nodiscard]] std::string format_serve_validation_result_json(const ValidationResult &result);
+[[nodiscard]] std::string process_serve_line(std::string_view line, std::string_view minos_version);
 [[nodiscard]] std::string json_escape(std::string_view value);
 
 } // namespace ayther::minos

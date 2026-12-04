@@ -1383,6 +1383,14 @@ add_test(NAME minos_validate_cli
 set_tests_properties(minos_validate_cli PROPERTIES
     LABELS "minos;cli;contract" TIMEOUT 30)
 
+add_test(NAME minos_serve_contract
+    COMMAND ${CMAKE_COMMAND}
+        "-DCHECK_EXE=$<TARGET_FILE:minos>"
+        "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/serve-contract/$<CONFIG>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/serve_contract_test.cmake")
+set_tests_properties(minos_serve_contract PROPERTIES
+    LABELS "minos;cli;contract" TIMEOUT 30)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE

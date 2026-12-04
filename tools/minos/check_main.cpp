@@ -231,6 +231,25 @@ int run_validate(const std::span<const std::string_view> arguments) {
     return 0;
 }
 
+int run_serve() {
+#if defined(AYTHER_AUDIO_QA_HAS_RUNTIME_VERSION)
+    constexpr std::string_view minos_version = ayther::runtime::runtime_version;
+#else
+    constexpr std::string_view minos_version = "0.1.0";
+#endif
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (line.empty()) {
+            continue;
+        }
+        std::cout << ayther::minos::process_serve_line(line, minos_version) << std::flush;
+    }
+    return 0;
+}
+
 // The console client of run_check: every report line goes to stderr, as before, and the
 // messages follow --language (RNF-7).
 class ConsoleObserver final : public ayther::minos::CheckObserver {
@@ -286,6 +305,9 @@ int main(int argc, char **argv) {
         for (int index = 2; index < argc; ++index)
             validate_arguments.emplace_back(argv[index] != nullptr ? argv[index] : "");
         return run_validate(validate_arguments);
+    }
+    if (argc == 2 && std::string_view{argv[1]} == "serve") {
+        return run_serve();
     }
     if (argc < 2 || std::string_view{argv[1]} != "check") {
         std::cerr << "minos_error: invalid_invocation: expected command 'check'\n";

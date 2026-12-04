@@ -274,4 +274,81 @@ std::string format_validation_result_json(const ValidationResult &result) {
     return out.str();
 }
 
+std::string format_serve_validation_result_json(const ValidationResult &result) {
+    std::ostringstream out;
+    out << "{\"contract\":\"" << json_escape(result.contract)
+        << "\",\"op\":\"validate\",\"token\":" << result.token << ",\"fields\":[";
+    for (std::size_t i = 0; i < result.fields.size(); ++i) {
+        if (i != 0U)
+            out << ',';
+        const auto &f = result.fields[i];
+        out << "{\"id\":\"" << json_escape(f.id) << '"';
+        if (f.index) {
+            out << ",\"index\":" << *f.index;
+        }
+        out << ",\"codes\":[";
+        for (std::size_t c = 0; c < f.codes.size(); ++c) {
+            if (c != 0U)
+                out << ',';
+            out << '"' << json_escape(f.codes[c]) << '"';
+        }
+        out << "],\"diagnostics\":[";
+        for (std::size_t d = 0; d < f.diagnostics.size(); ++d) {
+            if (d != 0U)
+                out << ',';
+            out << '"' << json_escape(f.diagnostics[d]) << '"';
+        }
+        out << "]}";
+    }
+    out << "],\"ok\":" << (result.ok ? "true" : "false") << ",\"cacheable_materials\":[";
+    for (std::size_t m = 0; m < result.cacheable_materials.size(); ++m) {
+        if (m != 0U)
+            out << ',';
+        const auto &mat = result.cacheable_materials[m];
+        out << "{\"path\":\"" << json_escape(mat.path) << "\",\"size\":" << mat.size
+            << ",\"mtime\":" << mat.mtime << ",\"digest\":\"" << json_escape(mat.digest) << "\"}";
+    }
+    out << "]}\n";
+    return out.str();
+}
+
+std::string process_serve_line(const std::string_view line, const std::string_view minos_version) {
+    const auto parsed = parse_json_fields(line);
+    if (!parsed) {
+        return "{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n";
+    }
+    const auto contract = parsed->string("contract");
+    const auto op = parsed->string("op");
+    if (!contract || !op) {
+        return "{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n";
+    }
+    if (*contract != "1.0") {
+        return "{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"contract_version_unsupported\","
+               "\"expected\":[\"1.0\",\"1.0\"],\"found\":\"" +
+               json_escape(*contract) + "\"}\n";
+    }
+    if (*op == "hello") {
+        return "{\"contract\":\"1.0\",\"op\":\"hello\",\"minos_version\":\"" +
+               json_escape(minos_version) +
+               "\",\"contract_range\":[\"1.0\",\"1.0\"],\"families\":\"1.0\"}\n";
+    }
+    if (*op == "describe") {
+        return "{\"contract\":\"1.0\",\"op\":\"describe\",\"options\":" +
+               format_check_option_descriptions_json() + "}\n";
+    }
+    if (*op == "validate") {
+        const auto level_str = parsed->string("level");
+        const auto token = parsed->unsigned_number("token");
+        if (!level_str || !token || (*level_str != "form" && *level_str != "materials") ||
+            parsed->find("request") == nullptr) {
+            return "{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"invalid_message\"}\n";
+        }
+        const auto level =
+            *level_str == "form" ? ValidationLevel::form : ValidationLevel::materials;
+        const auto result = run_validation(level, *token, *parsed, "request.");
+        return format_serve_validation_result_json(result);
+    }
+    return "{\"contract\":\"1.0\",\"op\":\"error\",\"code\":\"unknown_operation\"}\n";
+}
+
 } // namespace ayther::minos
