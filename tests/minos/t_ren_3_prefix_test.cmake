@@ -44,8 +44,8 @@ if(NOT last_stderr MATCHES "minos_summary: exit_code=0")
     message(FATAL_ERROR "t-ren-3-success missing minos_summary:\n${last_stderr}")
 endif()
 
-# 2. Rejection case (non-core DLL)
-run_and_check(3 "t-ren-3-reject"
+# 2. Rejection case (non-core DLL, preflight rejection exits with 5)
+run_and_check(5 "t-ren-3-reject"
     check --runtime "${RUNTIME_EXE}" --core "${NON_CORE_DLL}" --rom "${ROM_FILE}"
     --take "${TAKE_FILE}" --output "${TEST_ROOT}/reject" --language en)
 if(NOT last_stderr MATCHES "minos_error:")

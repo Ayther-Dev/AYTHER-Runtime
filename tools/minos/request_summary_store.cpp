@@ -40,7 +40,8 @@ toml::array string_array(const std::vector<std::string> &values) {
 std::optional<CheckTechnicalOutcome> parse_outcome(std::string_view code) noexcept {
     for (const auto outcome :
          {CheckTechnicalOutcome::complete, CheckTechnicalOutcome::incomplete,
-          CheckTechnicalOutcome::invalid_request, CheckTechnicalOutcome::preservation_failure})
+          CheckTechnicalOutcome::invalid_request, CheckTechnicalOutcome::preservation_failure,
+          CheckTechnicalOutcome::divergent})
         if (check_technical_outcome_code(outcome) == code)
             return outcome;
     return std::nullopt;

@@ -220,7 +220,7 @@ void damaged_state_is_rejected_before_admission(const Paths &paths) {
     const auto outcome = qa::run_check(
         request(paths, "damaged", {paths.take.string(), broken.string()}, "runner-damaged"),
         observer, cancel);
-    expect(outcome.exit_code == 3 &&
+    expect(outcome.exit_code == 5 &&
                std::find(outcome.issues.begin(), outcome.issues.end(),
                          qa::FieldIssue{"--take[1]", "take_initial_state_invalid"}) !=
                    outcome.issues.end() &&

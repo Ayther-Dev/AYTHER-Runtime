@@ -19,6 +19,8 @@ int exit_code(CheckTechnicalOutcome outcome) noexcept {
         return 3;
     case CheckTechnicalOutcome::preservation_failure:
         return 4;
+    case CheckTechnicalOutcome::divergent:
+        return 6;
     }
     return 3;
 }
@@ -44,7 +46,7 @@ summarize_check_results(std::span<const TakeTechnicalResult> results) {
         // Results arrive in request order: position N is the N-th result (RF-1.4).
         if (!valid(results[index]) || results[index].position != index)
             return std::nullopt;
-        summary.exit_code = (std::max)(summary.exit_code, exit_code(results[index].outcome));
+        summary.exit_code = merge_exit_code(summary.exit_code, exit_code(results[index].outcome));
         const auto &take = results[index];
         if (take.traversal == "inspection" || take.traversal == "post_end_inspection")
             ++summary.inspected;
@@ -67,6 +69,8 @@ summarize_check_results(std::span<const TakeTechnicalResult> results) {
         case CheckTechnicalOutcome::preservation_failure:
             ++summary.preservation_failure;
             break;
+        case CheckTechnicalOutcome::divergent:
+            break;
         }
     }
     summary.linear_complete =
@@ -83,9 +87,8 @@ std::string format_check_summary(const CheckTechnicalSummary &summary) {
         return value ? (*value ? "true" : "false") : "not_evaluated";
     };
     std::ostringstream output;
-    output << "minos_summary: exit_code=" << summary.exit_code
-           << " complete=" << summary.complete << " incomplete=" << summary.incomplete
-           << " invalid=" << summary.invalid
+    output << "minos_summary: exit_code=" << summary.exit_code << " complete=" << summary.complete
+           << " incomplete=" << summary.incomplete << " invalid=" << summary.invalid
            << " preservation_failure=" << summary.preservation_failure
            << " inspected=" << summary.inspected << " cancelled=" << summary.cancelled
            << " failed=" << summary.failed << " not_started=" << summary.not_started
@@ -115,8 +118,33 @@ std::string_view check_technical_outcome_code(CheckTechnicalOutcome outcome) noe
         return "invalid_request";
     case CheckTechnicalOutcome::preservation_failure:
         return "preservation_failure";
+    case CheckTechnicalOutcome::divergent:
+        return "divergent";
     }
     return "invalid_request";
+}
+
+int exit_code_priority(int code) noexcept {
+    switch (code) {
+    case 4:
+        return 5;
+    case 3:
+        return 4;
+    case 5:
+        return 3;
+    case 2:
+        return 2;
+    case 6:
+        return 1;
+    case 0:
+        return 0;
+    default:
+        return 4;
+    }
+}
+
+int merge_exit_code(int current, int candidate) noexcept {
+    return exit_code_priority(candidate) > exit_code_priority(current) ? candidate : current;
 }
 
 } // namespace ayther::minos

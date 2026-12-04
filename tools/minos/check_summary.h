@@ -14,7 +14,12 @@ enum class CheckTechnicalOutcome {
     incomplete,
     invalid_request,
     preservation_failure,
+    divergent,
 };
+
+// Spec 012 (RF-5.9): aggregation priority 4 > 3 > 5 > 2 > 6 > 0.
+[[nodiscard]] int exit_code_priority(int code) noexcept;
+[[nodiscard]] int merge_exit_code(int current, int candidate) noexcept;
 
 // Spec 002 (RF-1.4): a take result is identified by its position in the request;
 // the same take path may legitimately appear at several positions.

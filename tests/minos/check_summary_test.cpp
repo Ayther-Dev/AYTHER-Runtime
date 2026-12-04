@@ -160,6 +160,24 @@ bool validation_and_formatting() {
            text.find("audible_restart_observed=true") != std::string::npos;
 }
 
+bool exit_code_priority_t_exit_1() {
+    // T-EXIT-1 (MD-111, RF-5.9): 4 > 3 > 5 > 2 > 6 > 0.
+    if (qa::merge_exit_code(0, 6) != 6 || qa::merge_exit_code(6, 0) != 6)
+        return false;
+    if (qa::merge_exit_code(6, 2) != 2 || qa::merge_exit_code(2, 6) != 2)
+        return false;
+    if (qa::merge_exit_code(2, 5) != 5 || qa::merge_exit_code(5, 2) != 5)
+        return false;
+    if (qa::merge_exit_code(5, 3) != 3 || qa::merge_exit_code(3, 5) != 3)
+        return false;
+    if (qa::merge_exit_code(3, 4) != 4 || qa::merge_exit_code(4, 3) != 4)
+        return false;
+    const auto divergent_only =
+        ordered(std::array{result("a", qa::CheckTechnicalOutcome::divergent)});
+    const auto summary = qa::summarize_check_results(divergent_only);
+    return summary && summary->exit_code == 6;
+}
+
 } // namespace
 
 int main() {
@@ -178,7 +196,7 @@ int main() {
         return 1;
     return priority_is_4320() && audible_observations_are_neutral() &&
                    repeated_takes_are_positions() && validation_and_formatting() &&
-                   results_are_separate() && joint_result()
+                   results_are_separate() && joint_result() && exit_code_priority_t_exit_1()
                ? 0
                : 1;
 }

@@ -45,6 +45,7 @@ namespace {
 constexpr int incomplete_exit_code = 2;
 constexpr int invalid_exit_code = 3;
 constexpr int evidence_failure_exit_code = 4;
+constexpr int preflight_rejected_exit_code = 5;
 
 std::string digest(const ContentIdentity &identity) {
     std::ostringstream output;
@@ -205,7 +206,7 @@ class RequestRun final {
         for (const auto &diagnostic : diagnostics)
             report(diagnostic);
         outcome_.issues = std::move(issues);
-        return finish(invalid_exit_code, CheckMessage::invalid_request);
+        return finish(preflight_rejected_exit_code, CheckMessage::invalid_request);
     }
 
     void recover_open_runs(RequestLedger &ledger);
@@ -572,16 +573,16 @@ RequestOutcome RequestRun::run() {
         return known(admitted.run);
     case CheckAdmissionDecision::identity_conflict:
         error("request_identity_conflict", outcome_.request_id);
-        return finish(invalid_exit_code, CheckMessage::request_identity_conflict);
+        return finish(preflight_rejected_exit_code, CheckMessage::request_identity_conflict);
     case CheckAdmissionDecision::busy:
         error("session_busy", admitted.active_request_id + ':' + admitted.active_run_id);
-        return finish(invalid_exit_code, CheckMessage::session_busy);
+        return finish(preflight_rejected_exit_code, CheckMessage::session_busy);
     case CheckAdmissionDecision::invalid:
         error("invalid_request");
-        return finish(invalid_exit_code, CheckMessage::invalid_request);
+        return finish(preflight_rejected_exit_code, CheckMessage::invalid_request);
     case CheckAdmissionDecision::capacity_exceeded:
         error("request_capacity_exceeded");
-        return finish(invalid_exit_code, CheckMessage::request_capacity_exceeded);
+        return finish(preflight_rejected_exit_code, CheckMessage::request_capacity_exceeded);
     }
     observer_.on_phase({RequestPhaseKind::admitted, 0});
 

@@ -46,7 +46,7 @@ endfunction()
 # A rejected request: exit 3, its issue in its field, and no destination.
 function(rejected label expected_issue)
     set(destination "${TEST_ROOT}/rejected-${label}")
-    check(3 "${destination}" ${ARGN})
+    check(5 "${destination}" ${ARGN})
     expect_in("${last_report}" "${expected_issue}")
     if(EXISTS "${destination}")
         message(FATAL_ERROR "[${label}] a rejected request created ${destination}")
@@ -89,7 +89,7 @@ file(GLOB runs_after "${MAIN}/runs/*")
 if(NOT runs_before STREQUAL runs_after)
     message(FATAL_ERROR "A known request created runs: ${runs_after}")
 endif()
-check(3 "${MAIN}" --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}"
+check(5 "${MAIN}" --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}"
       --pack "${FIXTURES}/public-synthetic.ay" --trust-registry "${REGISTRY}"
       --request-id preflight-main)
 expect_in("${last_report}" "request_identity_conflict: preflight-main")
@@ -100,7 +100,7 @@ file(COPY_FILE "${ROM_FILE}" "${TEST_ROOT}/same-path.aytest")
 check(0 "${TEST_ROOT}/same-path" --rom "${TEST_ROOT}/same-path.aytest" --core "${CORE_DLL}"
       --take "${TAKE_FILE}" --request-id preflight-same-path)
 file(WRITE "${TEST_ROOT}/same-path.aytest" "AYTHER-PUBLIC-QB")
-check(3 "${TEST_ROOT}/same-path" --rom "${TEST_ROOT}/same-path.aytest" --core "${CORE_DLL}"
+check(5 "${TEST_ROOT}/same-path" --rom "${TEST_ROOT}/same-path.aytest" --core "${CORE_DLL}"
       --take "${TAKE_FILE}" --request-id preflight-same-path)
 expect_in("${last_report}" "request_identity_conflict: preflight-same-path")
 file(GLOB same_path_runs "${TEST_ROOT}/same-path/runs/*")
@@ -208,8 +208,8 @@ foreach(language IN ITEMS es en)
         OUTPUT_VARIABLE output
         ERROR_VARIABLE errors
         TIMEOUT 60)
-    if(NOT code EQUAL 3)
-        message(FATAL_ERROR "[request-id-257] check returned ${code}, expected 3:\n${output}${errors}")
+    if(NOT code EQUAL 5)
+        message(FATAL_ERROR "[request-id-257] check returned ${code}, expected 5:\n${output}${errors}")
     endif()
     if(language STREQUAL "es")
         set(expected_text "--request-id: El identificador de la solicitud supera 256 bytes.")
@@ -276,11 +276,15 @@ if(DEFINED TIMELINE_STATE_FILE AND EXISTS "${TIMELINE_STATE_FILE}")
     file(READ "${seeded_summaries}" seeded_summary)
     expect_in("${seeded_summary}" "role = 'timeline_fm_sidecar'")
 endif()
-#    Rejections before admission, each in its field.
-rejected("no-material" "missing_required_material: --take" --rom "${ROM_FILE}" --core "${CORE_DLL}")
+#    Usage error (3) vs rejections before admission (5), each in its field.
+check(3 "${TEST_ROOT}/rejected-no-material" --rom "${ROM_FILE}" --core "${CORE_DLL}")
+expect_in("${last_report}" "missing_required_material: --take")
+if(EXISTS "${TEST_ROOT}/rejected-no-material")
+    message(FATAL_ERROR "[no-material] a rejected request created ${TEST_ROOT}/rejected-no-material")
+endif()
 file(WRITE "${TEST_ROOT}/bad.timeline" "wait 1f\njump 2f\n")
 set(destination "${TEST_ROOT}/rejected-timeline-syntax")
-check(3 "${destination}" --rom "${ROM_FILE}" --core "${CORE_DLL}"
+check(5 "${destination}" --rom "${ROM_FILE}" --core "${CORE_DLL}"
       --timeline "${TEST_ROOT}/bad.timeline")
 expect_in("${last_report}" "timeline_syntax_invalid: --timeline\\[0\\]"
     "minos_diagnostic: timeline_syntax_invalid field=--timeline\\[0\\] line=2 reason=unknown_keyword")

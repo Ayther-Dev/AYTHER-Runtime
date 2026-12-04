@@ -47,9 +47,9 @@ function(assert_localized_invocation expected_language output_root request_id)
         OUTPUT_VARIABLE standard_output
         ERROR_VARIABLE standard_error
     )
-    if(NOT actual_result EQUAL 3)
+    if(NOT actual_result EQUAL 5)
         message(FATAL_ERROR
-            "Unexpected localized result ${actual_result}; expected 3. "
+            "Unexpected localized result ${actual_result}; expected 5. "
             "stdout='${standard_output}' stderr='${standard_error}'")
     endif()
     string(CONCAT combined_output "${standard_output}" "${standard_error}")
@@ -93,7 +93,7 @@ foreach(destination IN ITEMS "${TEST_ROOT}/existing" "${TEST_ROOT}/never-created
             "material_not_found: --core"
             "material_not_found: --take\\[0\\]"
             "material_not_found: --take\\[1\\]")
-        assert_invocation(3 "${expected}" check
+        assert_invocation(5 "${expected}" check
             --runtime runtime.exe --rom game.md --core core.dll --take main.ayr
             --take main.ayr --output "${destination}" --request-id request-entry)
     endforeach()
@@ -108,20 +108,20 @@ if(EXISTS "${TEST_ROOT}/never-created" OR NOT marker STREQUAL "untouched")
     message(FATAL_ERROR "A rejected request wrote in its destination")
 endif()
 # RNF-7 (BR-071): each issue has its localized text, in the language of the request.
-assert_invocation(3 "minos_message\\[en\\]: --rom: The file does not exist" check
+assert_invocation(5 "minos_message\\[en\\]: --rom: The file does not exist" check
     --runtime runtime.exe --rom game.md --core core.dll --take main.ayr
     --output "${TEST_ROOT}/never-created" --language en)
-assert_invocation(3 "minos_message\\[es\\]: --rom: El archivo no existe" check
+assert_invocation(5 "minos_message\\[es\\]: --rom: El archivo no existe" check
     --runtime runtime.exe --rom game.md --core core.dll --take main.ayr
     --output "${TEST_ROOT}/never-created")
 assert_invocation(3 "minos_message\\[en\\]: --take: Select at least one take or one pad timeline" check
     --runtime runtime.exe --rom game.md --output "${TEST_ROOT}/never-created" --language en)
 # A directory is not a material, in any field.
-assert_invocation(3 "material_is_directory: --rom" check
+assert_invocation(5 "material_is_directory: --rom" check
     --runtime runtime.exe --rom "${TEST_ROOT}/existing" --core core.dll --take main.ayr
     --output "${TEST_ROOT}/never-created")
 # An unreadable auxiliary source is rejected before admission.
-assert_invocation(3 "play_manifest_unavailable" check
+assert_invocation(5 "play_manifest_unavailable" check
     --runtime runtime.exe --rom game.md --take main.ayr --play-manifest play.toml
     --output "${TEST_ROOT}/never-created" --request-id request-other)
 
