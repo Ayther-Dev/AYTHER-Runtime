@@ -1,0 +1,40 @@
+#pragma once
+
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace ayther::minos {
+
+struct ProviderProbe {
+    bool ok{};
+    std::string error_code;
+    std::string provider;
+    std::string family;
+    std::string declared_version;
+    std::string binary_digest;
+    std::string config_digest;
+    std::optional<std::string> backend_id;
+    std::optional<std::string> tessera_content_digest;
+    std::vector<std::string> systems_supported;
+    std::string rom_system;
+    std::string video_region{"unknown"};
+    double timing_fps{};
+    bool pack_supported{true};
+    std::optional<std::string> pack_reason;
+    std::vector<std::string> deterministic_axes;
+    std::vector<std::string> available_axes;
+};
+
+[[nodiscard]] std::optional<ProviderProbe>
+parse_provider_probe_output(std::string_view stdout_text);
+
+[[nodiscard]] std::optional<ProviderProbe>
+run_provider_probe_subprocess(const std::filesystem::path &runtime_exe, std::string_view provider,
+                              const std::filesystem::path &rom_path,
+                              const std::filesystem::path &core_path = {},
+                              const std::filesystem::path &pack_path = {});
+
+} // namespace ayther::minos

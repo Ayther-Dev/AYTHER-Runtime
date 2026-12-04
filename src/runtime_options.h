@@ -87,6 +87,7 @@ struct RuntimeOptions {
     bool hd_compose{};
     std::optional<std::uint32_t> play_protocol_version;
     bool qa_capabilities{};
+    bool qa_probe_provider{};
     bool qa_session{};
     std::string qa_control_channel;
     std::string qa_data_channel;

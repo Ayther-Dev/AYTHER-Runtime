@@ -3250,6 +3250,13 @@ add_test(NAME minos_tessera_qa_session COMMAND minos_tessera_qa_session_test)
 set_tests_properties(minos_tessera_qa_session PROPERTIES
     LABELS "minos;cli;unit" TIMEOUT 15)
 
+add_executable(minos_provider_probe_test provider_probe_test.cpp)
+target_link_libraries(minos_provider_probe_test PRIVATE minos_cli minos_materials)
+set_target_properties(minos_provider_probe_test PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME minos_provider_probe COMMAND minos_provider_probe_test "$<TARGET_FILE:ayther_runtime>")
+set_tests_properties(minos_provider_probe PROPERTIES
+    LABELS "minos;cli;contract" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)

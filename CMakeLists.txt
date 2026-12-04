@@ -224,6 +224,7 @@ add_executable(ayther_runtime
     src/main.cpp
     src/runtime_application.cpp # MAD-039: process composition and orchestration
     src/qa_capabilities.cpp
+    src/qa_provider_probe.cpp
     src/audio_diagnostic.cpp # RF-17.10: typed, rate-limited audio diagnostics
     src/status_emitter.cpp     # MAD-007: typed line-delimited JSON events
     src/runtime_options.cpp     # MAD-006: typed, strict command-line parsing

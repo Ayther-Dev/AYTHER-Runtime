@@ -440,6 +440,8 @@ RuntimeOptionsParseResult RuntimeOptions::parse(const int argc, char *const argv
             options.hd_compose = true;
         } else if (argument == "--qa-capabilities") {
             options.qa_capabilities = true;
+        } else if (argument == "--qa-probe-provider") {
+            options.qa_probe_provider = true;
         } else if (argument == "--qa-session") {
             options.qa_session = true;
         } else if (argument.starts_with("--")) {

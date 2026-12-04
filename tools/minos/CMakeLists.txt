@@ -189,7 +189,7 @@ add_library(minos_cli STATIC check_options.cpp check_option_descriptors.cpp
     request_preflight.cpp request_summary_store.cpp request_terminal_arbiter.cpp
     runtime_protocol_v11.cpp inspection_evidence.cpp inspection_facts.cpp
     evidence_completeness.cpp
-    runtime_probe.cpp take_plan.cpp check_runner.cpp
+    runtime_probe.cpp provider_probe.cpp take_plan.cpp check_runner.cpp
     check_admission.cpp check_cancellation.cpp check_execution.cpp
     check_messages.cpp check_summary.cpp integrated_evidence.cpp incremental_evidence.cpp
     campaign_audit.cpp console_interrupt.cpp doki_contract.cpp evidence_query_index.cpp

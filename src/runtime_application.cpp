@@ -41,6 +41,7 @@
 #include "player_overlay.h" // in-game pause menu + HD↔Original toggle (M4)
 #include "presentation_controller.h"
 #include "qa_capabilities.h"
+#include "qa_provider_probe.h"
 #include "runtime_options.h"
 #ifdef AYTHER_ENABLE_TESSERA_NATIVE
 #include "native_runtime.h"
@@ -178,6 +179,9 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
         const std::string report = ayther::runtime::qa_capabilities_report();
         std::fprintf(stdout, "%s%s\n", ayther::runtime::qa_capabilities_marker, report.c_str());
         return 0;
+    }
+    if (options.qa_probe_provider) {
+        return ayther::runtime::run_qa_provider_probe(options);
     }
 
     // #627 — el cronometro del arranque. Entre apretar «Jugar» y ver el juego
@@ -924,8 +928,7 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
                 stderr, "[script] guion inválido (%s, línea %zu)\n",
                 parsed.error == ayther::minos::TimelineParseError::none
                     ? "start_state_unsupported"
-                    : std::string(ayther::minos::timeline_parse_error_code(parsed.error))
-                          .c_str(),
+                    : std::string(ayther::minos::timeline_parse_error_code(parsed.error)).c_str(),
                 parsed.line);
             return 64;
         }

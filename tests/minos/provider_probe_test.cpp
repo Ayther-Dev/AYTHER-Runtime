@@ -1,0 +1,80 @@
+#include "provider_probe.h"
+
+#include <iostream>
+#include <string>
+
+namespace qa = ayther::minos;
+
+namespace {
+
+int fail(const std::string &msg) {
+    std::cerr << "FAIL: " << msg << "\n";
+    return 1;
+}
+
+} // namespace
+
+// MD-304: contract test validating `ProviderProbe` (§2.3) JSON parsing for libretro and
+// tessera schemas, plus subprocess `--qa-probe-provider` invocation.
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        return fail("usage: minos_provider_probe_test <ayther_runtime-exe>");
+    }
+
+    // 1. Validate §2.3 schema parsing for libretro
+    {
+        const std::string sample_lr =
+            "AYTHER_QA_PROVIDER_PROBE "
+            "{\"ok\":true,\"provider\":\"libretro\",\"family\":\"synthetic\","
+            "\"declared_version\":\"1.0.0\",\"binary_digest\":\"aaaa\","
+            "\"config_digest\":\"bbbb\",\"systems_supported\":[\"synthetic\"],"
+            "\"rom_system\":\"synthetic\",\"video_region\":\"ntsc\","
+            "\"timing_fps\":60.000000,\"pack_supported\":true,"
+            "\"deterministic_axes\":[\"inputs\",\"hd\",\"audio\"],"
+            "\"available_axes\":[\"inputs\",\"hd\",\"audio\",\"video\",\"game_state\"]}\n";
+        const auto parsed = qa::parse_provider_probe_output(sample_lr);
+        if (!parsed || !parsed->ok || parsed->provider != "libretro" ||
+            parsed->family != "synthetic" || parsed->declared_version != "1.0.0" ||
+            parsed->binary_digest != "aaaa" || parsed->config_digest != "bbbb" ||
+            parsed->systems_supported != std::vector<std::string>{"synthetic"} ||
+            parsed->rom_system != "synthetic" || parsed->video_region != "ntsc" ||
+            parsed->timing_fps < 59.0 || !parsed->pack_supported) {
+            return fail("libretro ProviderProbe §2.3 schema parse mismatch");
+        }
+    }
+
+    // 2. Validate §2.3 schema parsing for tessera (includes backend_id & tessera_content_digest)
+    {
+        const std::string sample_ts =
+            "AYTHER_QA_PROVIDER_PROBE "
+            "{\"ok\":true,\"provider\":\"tessera\",\"family\":\"tessera\","
+            "\"declared_version\":\"0.2.0\",\"binary_digest\":\"build123\","
+            "\"config_digest\":\"cfg456\",\"backend_id\":\"megadrive\","
+            "\"tessera_content_digest\":\"rom789\",\"systems_supported\":[\"megadrive\",\"sg1000\"]"
+            ","
+            "\"rom_system\":\"megadrive\",\"video_region\":\"ntsc\","
+            "\"timing_fps\":59.922743,\"pack_supported\":true,"
+            "\"deterministic_axes\":[\"inputs\",\"hd\",\"audio\",\"video\",\"game_state\"],"
+            "\"available_axes\":[\"inputs\",\"hd\",\"audio\",\"video\",\"game_state\"]}\n";
+        const auto parsed = qa::parse_provider_probe_output(sample_ts);
+        if (!parsed || !parsed->ok || parsed->provider != "tessera" ||
+            parsed->family != "tessera" || parsed->backend_id != "megadrive" ||
+            parsed->tessera_content_digest != "rom789" || parsed->systems_supported.size() != 2U ||
+            parsed->rom_system != "megadrive" || parsed->video_region != "ntsc" ||
+            parsed->timing_fps < 59.0) {
+            return fail("tessera ProviderProbe §2.3 schema parse mismatch");
+        }
+    }
+
+    // 3. Invoke `ayther_runtime --qa-probe-provider` subprocess (returns structured JSON even on
+    // missing ROM/core)
+    {
+        const auto sub = qa::run_provider_probe_subprocess(argv[1], "libretro", "nonexistent.md",
+                                                           "nonexistent.dll");
+        if (!sub || sub->ok || sub->provider != "libretro" || sub->error_code.empty()) {
+            return fail("subprocess --qa-probe-provider did not emit valid structured JSON");
+        }
+    }
+
+    return 0;
+}
