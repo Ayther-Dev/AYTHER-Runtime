@@ -4,7 +4,9 @@
 #include "check_options.h"
 #include "check_runner.h"
 #include "console_interrupt.h"
+#include "doki_contract.h"
 #include "evidence_query_index.h"
+#include "json_fields.h"
 #include "query_options.h"
 
 #if defined(AYTHER_AUDIO_QA_HAS_RUNTIME_VERSION)
@@ -16,8 +18,10 @@
 
 #include <charconv>
 #include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -180,6 +184,53 @@ int run_describe(const std::span<const std::string_view> arguments) {
     return 0;
 }
 
+int run_validate(const std::span<const std::string_view> arguments) {
+    std::optional<ayther::minos::ValidationLevel> level;
+    std::filesystem::path request_path;
+    std::string_view format;
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+        const auto arg = arguments[i];
+        if (arg == "--level" && i + 1 < arguments.size()) {
+            const auto val = arguments[++i];
+            if (val == "form")
+                level = ayther::minos::ValidationLevel::form;
+            else if (val == "materials")
+                level = ayther::minos::ValidationLevel::materials;
+            else {
+                std::cerr << "minos_error: invalid_validate_invocation\n";
+                return invalid_invocation_exit_code;
+            }
+        } else if (arg == "--request" && i + 1 < arguments.size()) {
+            request_path = std::filesystem::path{arguments[++i]};
+        } else if (arg == "--format" && i + 1 < arguments.size()) {
+            format = arguments[++i];
+        } else {
+            std::cerr << "minos_error: invalid_validate_invocation\n";
+            return invalid_invocation_exit_code;
+        }
+    }
+    if (!level || request_path.empty() || format != "json") {
+        std::cerr << "minos_error: invalid_validate_invocation\n";
+        return invalid_invocation_exit_code;
+    }
+    std::ifstream input{request_path, std::ios::binary};
+    if (!input) {
+        std::cerr << "minos_error: validate_request_unreadable\n";
+        return invalid_invocation_exit_code;
+    }
+    const std::string text{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
+    const auto parsed_json = ayther::minos::parse_json_fields(text);
+    if (!parsed_json) {
+        std::cerr << "minos_error: validate_request_invalid_json\n";
+        return invalid_invocation_exit_code;
+    }
+    const auto token = parsed_json->unsigned_number("token").value_or(0ULL);
+    const std::string_view prefix = parsed_json->find("request") != nullptr ? "request." : "";
+    const auto result = ayther::minos::run_validation(*level, token, *parsed_json, prefix);
+    std::cout << ayther::minos::format_validation_result_json(result);
+    return 0;
+}
+
 // The console client of run_check: every report line goes to stderr, as before, and the
 // messages follow --language (RNF-7).
 class ConsoleObserver final : public ayther::minos::CheckObserver {
@@ -228,6 +279,13 @@ int main(int argc, char **argv) {
         for (int index = 2; index < argc; ++index)
             describe_arguments.emplace_back(argv[index] != nullptr ? argv[index] : "");
         return run_describe(describe_arguments);
+    }
+    if (argc >= 2 && std::string_view{argv[1]} == "validate") {
+        std::vector<std::string_view> validate_arguments;
+        validate_arguments.reserve(static_cast<std::size_t>(argc - 2));
+        for (int index = 2; index < argc; ++index)
+            validate_arguments.emplace_back(argv[index] != nullptr ? argv[index] : "");
+        return run_validate(validate_arguments);
     }
     if (argc < 2 || std::string_view{argv[1]} != "check") {
         std::cerr << "minos_error: invalid_invocation: expected command 'check'\n";

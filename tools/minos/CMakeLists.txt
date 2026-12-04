@@ -192,7 +192,8 @@ add_library(minos_cli STATIC check_options.cpp check_option_descriptors.cpp
     runtime_probe.cpp take_plan.cpp check_runner.cpp
     check_admission.cpp check_cancellation.cpp check_execution.cpp
     check_messages.cpp check_summary.cpp integrated_evidence.cpp incremental_evidence.cpp
-    campaign_audit.cpp console_interrupt.cpp evidence_query_index.cpp query_options.cpp)
+    campaign_audit.cpp console_interrupt.cpp doki_contract.cpp evidence_query_index.cpp
+    query_options.cpp)
 target_include_directories(minos_cli PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(minos_cli PUBLIC cxx_std_20)
