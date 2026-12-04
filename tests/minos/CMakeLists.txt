@@ -1255,6 +1255,22 @@ foreach(model IN ITEMS reference fact mix audio initial_state coverage capabilit
     set_tests_properties(minos_${model}_model PROPERTIES LABELS "minos;contract" TIMEOUT 10)
 endforeach()
 
+add_executable(minos_code_rename_table_test code_rename_table_test.cpp)
+target_link_libraries(minos_code_rename_table_test PRIVATE minos_domain)
+target_compile_features(minos_code_rename_table_test PRIVATE cxx_std_20)
+set_target_properties(minos_code_rename_table_test PROPERTIES CXX_EXTENSIONS OFF)
+if(AYTHER_CLANG_TIDY_COMMAND)
+    set_target_properties(minos_code_rename_table_test PROPERTIES
+        CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
+endif()
+if(MSVC)
+    target_compile_options(minos_code_rename_table_test PRIVATE /W4 /WX /permissive- /EHsc)
+else()
+    target_compile_options(minos_code_rename_table_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME minos_code_rename_table COMMAND minos_code_rename_table_test)
+set_tests_properties(minos_code_rename_table PROPERTIES LABELS "minos;unit;contract" TIMEOUT 10)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE

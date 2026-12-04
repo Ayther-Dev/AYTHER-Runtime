@@ -2,6 +2,7 @@ find_package(tomlplusplus 3.4.0 EXACT CONFIG REQUIRED)
 find_package(zstd CONFIG REQUIRED)
 
 add_library(minos_domain STATIC reference_model.cpp runtime_reference_comparison.cpp
+    code_rename_table.cpp
     content_hash.cpp fact_model.cpp fact_trace_summary.cpp mix_model.cpp audio_chunk.cpp
     inspection_fact_builder.cpp
     material_consumption_guard.cpp
