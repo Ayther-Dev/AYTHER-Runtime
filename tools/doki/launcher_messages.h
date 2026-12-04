@@ -1,8 +1,11 @@
 #pragma once
 
 #include "doki_types.h"
+#include "serve_client.h"
 
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace ayther::doki {
@@ -72,5 +75,7 @@ enum class LauncherText {
                                              OptionCategory category) noexcept;
 [[nodiscard]] std::string_view source_text(LauncherLanguage language, ValueSource source) noexcept;
 [[nodiscard]] LauncherLanguage parse_launcher_language(std::string_view code) noexcept;
+[[nodiscard]] std::optional<std::string> format_serve_error(LauncherLanguage language,
+                                                            const ServeHandshakeState &state);
 
 } // namespace ayther::doki

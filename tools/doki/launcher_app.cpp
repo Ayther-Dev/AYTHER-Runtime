@@ -244,6 +244,7 @@ class LauncherApp final {
                 model_.set_descriptors(la::parse_describe_options(*desc));
             }
         }
+        model_.set_serve_launch_allowed(serve_.state().launch_allowed);
         resolve_environment();
     }
 
@@ -251,6 +252,7 @@ class LauncherApp final {
         apply_dialogs();
         drain_runner();
         validation_.poll(model_);
+        model_.set_serve_launch_allowed(serve_.state().launch_allowed);
         if (model_.needs_validation() && !model_.active() && !ImGui::IsAnyItemActive()) {
             validation_.begin_validation(model_.request());
         }
@@ -504,6 +506,9 @@ class LauncherApp final {
         auto issues = model_.missing_required();
         issues.insert(issues.end(), model_.issues().begin(), model_.issues().end());
         issues.insert(issues.end(), model_.run_issues().begin(), model_.run_issues().end());
+        if (const auto serve_err = la::format_serve_error(language_, serve_.state())) {
+            ImGui::TextColored(error_colour, "%s", serve_err->c_str());
+        }
         if (model_.validation_unavailable()) {
             ImGui::TextColored(error_colour, "%s",
                                std::string{text(la::LauncherText::validation_unavailable)}.c_str());

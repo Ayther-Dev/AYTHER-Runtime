@@ -278,6 +278,10 @@ void LauncherModel::set_validation_unavailable(bool unavailable) noexcept {
     validation_unavailable_ = unavailable;
 }
 
+void LauncherModel::set_serve_launch_allowed(bool allowed) noexcept {
+    serve_launch_allowed_ = allowed;
+}
+
 std::optional<std::string> LauncherModel::issue_of(std::string_view flag) const {
     for (const auto &issue : issues_)
         if (issue_in_field(issue, flag))
@@ -328,8 +332,8 @@ std::optional<ValueSource> LauncherModel::source_of(std::string_view key) const 
 }
 
 bool LauncherModel::can_start() const {
-    return !active_ && !dirty_ && !validation_unavailable_ && missing_required().empty() &&
-           issues_.empty();
+    return !active_ && !dirty_ && !validation_unavailable_ && serve_launch_allowed_ &&
+           missing_required().empty() && issues_.empty();
 }
 
 void LauncherModel::on_started() {

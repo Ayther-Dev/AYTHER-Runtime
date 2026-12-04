@@ -100,6 +100,8 @@ class LauncherModel final {
                                  PreflightResult result);
     void set_validation_unavailable(bool unavailable) noexcept;
     [[nodiscard]] bool validation_unavailable() const noexcept { return validation_unavailable_; }
+    void set_serve_launch_allowed(bool allowed) noexcept;
+    [[nodiscard]] bool serve_launch_allowed() const noexcept { return serve_launch_allowed_; }
     [[nodiscard]] bool needs_validation() const noexcept { return dirty_; }
     [[nodiscard]] const std::vector<FieldIssue> &issues() const noexcept { return issues_; }
     [[nodiscard]] std::optional<std::string> issue_of(std::string_view flag) const;
@@ -143,6 +145,7 @@ class LauncherModel final {
     std::vector<std::string> diagnostics_;
     bool dirty_{true};
     bool validation_unavailable_{};
+    bool serve_launch_allowed_{true};
     bool active_{};
     RequestPhase phase_{};
     std::optional<std::size_t> current_take_;

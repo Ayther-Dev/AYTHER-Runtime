@@ -183,4 +183,34 @@ LauncherLanguage parse_launcher_language(std::string_view code) noexcept {
     return code == "en" ? LauncherLanguage::english : LauncherLanguage::spanish;
 }
 
+std::optional<std::string> format_serve_error(LauncherLanguage language,
+                                              const ServeHandshakeState &state) {
+    if (state.launch_allowed && state.connected) {
+        return std::nullopt;
+    }
+    const bool english = language == LauncherLanguage::english;
+    if (state.error_code == "minos_binary_missing") {
+        return english ? std::string{"Minos binary (minos) was not found."}
+                       : std::string{"No se encontró el binario de Minos (minos)."};
+    }
+    if (state.error_code == "contract_version_unsupported") {
+        const std::string found = state.found_version.empty() ? "?" : state.found_version;
+        const std::string expected =
+            state.expected_range.first.empty()
+                ? "?"
+                : (state.expected_range.first + ".." + state.expected_range.second);
+        if (english) {
+            return "Incompatible Minos contract: Doki uses " + found + ", Minos expects " +
+                   expected + ".";
+        }
+        return "Contrato incompatible con Minos: Doki usa " + found + ", Minos espera " + expected +
+               ".";
+    }
+    if (!state.error_code.empty()) {
+        return english ? ("Could not connect to minos serve (" + state.error_code + ").")
+                       : ("No se pudo conectar con minos serve (" + state.error_code + ").");
+    }
+    return std::nullopt;
+}
+
 } // namespace ayther::doki
