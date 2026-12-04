@@ -3257,6 +3257,13 @@ add_test(NAME minos_provider_probe COMMAND minos_provider_probe_test "$<TARGET_F
 set_tests_properties(minos_provider_probe PROPERTIES
     LABELS "minos;cli;contract" TIMEOUT 15)
 
+add_executable(minos_family_list_test family_list_test.cpp)
+target_link_libraries(minos_family_list_test PRIVATE minos_domain)
+set_target_properties(minos_family_list_test PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME minos_family_list COMMAND minos_family_list_test)
+set_tests_properties(minos_family_list PROPERTIES
+    LABELS "minos;unit" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)
