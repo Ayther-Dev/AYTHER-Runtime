@@ -111,7 +111,8 @@ endif()
 add_library(minos_model_toml STATIC model_toml.cpp control_message.cpp
     replay_execution_result.cpp
     fact_batch.cpp pcm_message.cpp cancellation_message.cpp
-    play_launch_manifest.cpp session_status_message.cpp)
+    play_launch_manifest.cpp session_status_message.cpp
+    legacy/v1_reader.cpp)
 target_link_libraries(minos_model_toml PUBLIC minos_domain
     PRIVATE tomlplusplus::tomlplusplus)
 target_link_libraries(minos_evidence PRIVATE

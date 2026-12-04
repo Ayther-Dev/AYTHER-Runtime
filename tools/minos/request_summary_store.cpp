@@ -1,5 +1,6 @@
 #include "request_summary_store.h"
 
+#include "legacy/v1_reader.h"
 #include "long_path.h"
 
 #include <toml++/toml.hpp>
@@ -141,8 +142,11 @@ RequestSummaryReadResult parse_request_summary(std::string_view text) {
         const auto version = document["schema_version"].value<std::int64_t>();
         if (!version)
             return RequestSummaryReadError::invalid;
-        if (*version != request_summary_schema_version)
+        const auto minor = document["schema_minor"].value<std::int64_t>();
+        const auto dispatch = legacy::classify_summary_version(*version, minor);
+        if (dispatch == legacy::EvidenceFormatVersion::unsupported)
             return RequestSummaryReadError::unsupported_version;
+        const bool is_v1 = dispatch == legacy::EvidenceFormatVersion::v1;
         RequestSummaryDocument summary;
         const auto kind = document["kind"].value<std::string>();
         const auto request_id = document["request_id"].value<std::string>();
@@ -223,11 +227,16 @@ RequestSummaryReadResult parse_request_summary(std::string_view text) {
             take.take = *path;
             take.sha256 = *sha256;
             take.run_id = *take_run;
-            take.outcome = *outcome;
-            take.diagnostic = *diagnostic;
-            take.playback = *playback;
-            take.traversal = *traversal;
-            take.evidence = *evidence;
+            take.outcome = is_v1 ? legacy::translate_identifier(*outcome) : *outcome;
+            take.diagnostic = is_v1 ? legacy::translate_identifier(*diagnostic) : *diagnostic;
+            take.playback = is_v1 ? legacy::translate_identifier(*playback) : *playback;
+            take.traversal = is_v1 ? legacy::translate_identifier(*traversal) : *traversal;
+            take.evidence = is_v1 ? legacy::translate_identifier(*evidence) : *evidence;
+            if (is_v1) {
+                for (auto &reason : take.evidence_reasons) {
+                    reason = legacy::translate_identifier(reason);
+                }
+            }
             if (const auto row_kind = (*table)["kind"].value<std::string>()) {
                 if (*row_kind != "take" && *row_kind != "timeline")
                     return RequestSummaryReadError::invalid;

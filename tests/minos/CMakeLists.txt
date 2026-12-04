@@ -1323,6 +1323,20 @@ add_test(NAME minos_protocol_v1_rejected_t_proto_1
 set_tests_properties(minos_protocol_v1_rejected_t_proto_1 PROPERTIES
     LABELS "minos;cli;protocol;contract" TIMEOUT 30)
 
+add_executable(minos_legacy_v1_reader_test legacy_v1_reader_test.cpp)
+target_link_libraries(minos_legacy_v1_reader_test PRIVATE minos_cli minos_evidence minos_model_toml minos_domain)
+target_compile_features(minos_legacy_v1_reader_test PRIVATE cxx_std_20)
+set_target_properties(minos_legacy_v1_reader_test PROPERTIES CXX_EXTENSIONS OFF)
+if(MSVC)
+    target_compile_options(minos_legacy_v1_reader_test PRIVATE /W4 /WX /permissive- /EHsc)
+else()
+    target_compile_options(minos_legacy_v1_reader_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME minos_legacy_v1_reader
+    COMMAND minos_legacy_v1_reader_test "${PROJECT_SOURCE_DIR}/tests/fixtures/evidence-v1")
+set_tests_properties(minos_legacy_v1_reader PROPERTIES
+    LABELS "minos;evidence;unit;contract" TIMEOUT 15)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE
