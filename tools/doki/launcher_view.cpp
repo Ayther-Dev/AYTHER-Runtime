@@ -95,9 +95,9 @@ std::vector<LauncherSection> launcher_sections(const std::vector<OptionDescripto
         LauncherSection section{category, {}};
         for (const auto &option : descriptors)
             if (option.category == category)
-                section.fields.push_back({option.flag, option.launcher_field,
-                                          input_for(option.kind), option.required,
-                                          option.repeatable, option.values});
+                section.fields.push_back({option.id, option.flag, option.launcher_field,
+                                          option.description_en, input_for(option.kind),
+                                          option.required, option.repeatable, option.values});
         sections.push_back(std::move(section));
     }
     return sections;

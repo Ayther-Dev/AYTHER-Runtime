@@ -88,7 +88,9 @@ constexpr std::array field_texts{
     FieldText{"presentation", "Presentación", "Presentation"},
     FieldText{"at_end", "Al terminar", "At the end"},
     FieldText{"pack_mode", "Modo del pack", "Pack mode"},
+    FieldText{"take", "Tomas", "Takes"},
     FieldText{"takes", "Tomas", "Takes"},
+    FieldText{"timeline", "Guiones de mando", "Pad timelines"},
     FieldText{"timelines", "Guiones de mando", "Pad timelines"},
     FieldText{"profile", "Perfil", "Profile"},
     FieldText{"profile_effective", "Perfil efectivo", "Effective profile"},
@@ -97,6 +99,7 @@ constexpr std::array field_texts{
     FieldText{"video_output", "Salida de vídeo", "Video output"},
     FieldText{"patch", "Parche", "Patch"},
     FieldText{"shaders", "Shaders de presentación", "Presentation shaders"},
+    FieldText{"core_option", "Opciones del core", "Core options"},
     FieldText{"core_options", "Opciones del core", "Core options"},
 };
 
@@ -118,11 +121,18 @@ std::string_view launcher_text(LauncherLanguage language, LauncherText text) noe
     return {};
 }
 
-std::string_view field_label(LauncherLanguage language, std::string_view launcher_field) noexcept {
+std::string_view field_label(LauncherLanguage language, std::string_view id_or_field) noexcept {
     for (const auto &entry : field_texts)
-        if (entry.field == launcher_field)
+        if (entry.field == id_or_field)
             return language == LauncherLanguage::english ? entry.english : entry.spanish;
     return {};
+}
+
+std::string_view field_label(LauncherLanguage language, std::string_view id_or_field,
+                             std::string_view fallback_description_en) noexcept {
+    if (const auto found = field_label(language, id_or_field); !found.empty())
+        return found;
+    return fallback_description_en.empty() ? id_or_field : fallback_description_en;
 }
 
 std::string_view section_title(LauncherLanguage language, OptionCategory category) noexcept {

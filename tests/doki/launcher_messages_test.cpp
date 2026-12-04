@@ -44,14 +44,20 @@ int main(int argc, char **argv) {
                "RNF-7: every launcher text exists in both languages");
     }
     for (const auto &descriptor : descriptors) {
-        const auto spanish =
-            la::field_label(la::LauncherLanguage::spanish, descriptor.launcher_field);
-        const auto english =
-            la::field_label(la::LauncherLanguage::english, descriptor.launcher_field);
+        const auto spanish = la::field_label(la::LauncherLanguage::spanish, descriptor.id,
+                                             descriptor.description_en);
+        const auto english = la::field_label(la::LauncherLanguage::english, descriptor.id,
+                                             descriptor.description_en);
         expect(!spanish.empty() && !english.empty() && spanish != english,
-               std::string{"RNF-7: the option "} + descriptor.flag +
+               std::string{"T-L10N-1: the option "} + descriptor.id +
                    " has a label in both languages");
     }
+    // T-DOKI-2: an unknown id falls back to Minos `description_en`.
+    expect(la::field_label(la::LauncherLanguage::spanish, "unknown_future_id",
+                           "Future Minos option") == "Future Minos option" &&
+               la::field_label(la::LauncherLanguage::english, "unknown_future_id",
+                               "Future Minos option") == "Future Minos option",
+           "T-DOKI-2: unknown id falls back to Minos description_en");
     for (const auto category : {la::OptionCategory::rom, la::OptionCategory::take,
                                 la::OptionCategory::pack, la::OptionCategory::environment,
                                 la::OptionCategory::auxiliary, la::OptionCategory::destination,

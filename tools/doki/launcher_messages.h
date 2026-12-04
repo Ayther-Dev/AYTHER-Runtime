@@ -61,9 +61,12 @@ enum class LauncherText {
 
 [[nodiscard]] std::span<const LauncherText> all_launcher_texts() noexcept;
 [[nodiscard]] std::string_view launcher_text(LauncherLanguage language, LauncherText text) noexcept;
-// The label of the field of an option, by its `launcher_field`.
+// The label of the field of an option, by its `id` or `launcher_field`, with optional fallback
+// to `description_en` from `minos describe` (RF-2.2).
 [[nodiscard]] std::string_view field_label(LauncherLanguage language,
-                                           std::string_view launcher_field) noexcept;
+                                           std::string_view id_or_field) noexcept;
+[[nodiscard]] std::string_view field_label(LauncherLanguage language, std::string_view id_or_field,
+                                           std::string_view fallback_description_en) noexcept;
 [[nodiscard]] std::string_view section_title(LauncherLanguage language,
                                              OptionCategory category) noexcept;
 [[nodiscard]] std::string_view source_text(LauncherLanguage language, ValueSource source) noexcept;

@@ -43,8 +43,10 @@ enum class FieldInput { text, path, choice, number, key_value };
 [[nodiscard]] FieldInput input_for(OptionKind kind) noexcept;
 
 struct LauncherSectionField {
+    std::string id;
     std::string flag;
     std::string launcher_field;
+    std::string description_en;
     FieldInput input{FieldInput::text};
     bool required{};
     bool repeatable{};

@@ -356,7 +356,7 @@ class LauncherApp final {
     }
 
     void draw_field(const la::LauncherSectionField &field) {
-        std::string label{la::field_label(language_, field.launcher_field)};
+        std::string label{la::field_label(language_, field.id, field.description_en)};
         if (field.required)
             label += " *";
         ImGui::TextUnformatted(label.c_str());
