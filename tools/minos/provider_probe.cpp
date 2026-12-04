@@ -148,4 +148,43 @@ std::optional<ProviderProbe> run_provider_probe_subprocess(const std::filesystem
 #endif
 }
 
+std::vector<FieldIssue> validate_provider_probe(const ProviderProbe &probe, const bool has_pack) {
+    std::vector<FieldIssue> issues;
+    if (!probe.ok && probe.error_code == "provider_system_unsupported") {
+        issues.push_back({"--rom", "provider_system_unsupported"});
+        return issues;
+    }
+    if (!probe.ok && probe.error_code == "provider_timing_unavailable") {
+        issues.push_back({"--runtime", "provider_timing_unavailable"});
+        return issues;
+    }
+    if (!probe.rom_system.empty() && probe.rom_system != "unknown" &&
+        !probe.systems_supported.empty()) {
+        const auto matches = [&probe](std::string_view sys) {
+            if (sys == probe.rom_system) {
+                return true;
+            }
+            if ((sys == "sms" && probe.rom_system == "mastersystem") ||
+                (sys == "mastersystem" && probe.rom_system == "sms")) {
+                return true;
+            }
+            return false;
+        };
+        bool supported = false;
+        for (const auto &s : probe.systems_supported) {
+            if (matches(s)) {
+                supported = true;
+                break;
+            }
+        }
+        if (!supported) {
+            issues.push_back({"--rom", "provider_system_unsupported"});
+        }
+    }
+    if (has_pack && !probe.pack_supported) {
+        issues.push_back({"--pack", "pack_unsupported_for_provider"});
+    }
+    return issues;
+}
+
 } // namespace ayther::minos

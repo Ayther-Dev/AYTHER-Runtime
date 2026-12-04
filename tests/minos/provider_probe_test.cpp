@@ -82,5 +82,35 @@ int main(int argc, char **argv) {
         }
     }
 
+    // 4. T-PROTO-5: missing backend (including .SG) produces provider_system_unsupported: --rom
+    {
+        qa::ProviderProbe missing_sg;
+        missing_sg.ok = true;
+        missing_sg.provider = "tessera";
+        missing_sg.systems_supported = {"megadrive"};
+        missing_sg.rom_system = "sg1000";
+        const auto issues = qa::validate_provider_probe(missing_sg, false);
+        if (issues.size() != 1U || issues[0].field != "--rom" ||
+            issues[0].code != "provider_system_unsupported") {
+            return fail("T-PROTO-5: expected provider_system_unsupported on --rom for .SG");
+        }
+    }
+
+    // 5. T-PROTO-6: pack_supported=false produces pack_unsupported_for_provider: --pack
+    {
+        qa::ProviderProbe no_pack;
+        no_pack.ok = true;
+        no_pack.provider = "tessera";
+        no_pack.systems_supported = {"megadrive"};
+        no_pack.rom_system = "megadrive";
+        no_pack.pack_supported = false;
+        no_pack.pack_reason = "pack_unsupported_for_provider";
+        const auto issues = qa::validate_provider_probe(no_pack, true);
+        if (issues.size() != 1U || issues[0].field != "--pack" ||
+            issues[0].code != "pack_unsupported_for_provider") {
+            return fail("T-PROTO-6: expected pack_unsupported_for_provider on --pack");
+        }
+    }
+
     return 0;
 }

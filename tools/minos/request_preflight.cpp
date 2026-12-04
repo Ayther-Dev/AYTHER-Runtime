@@ -5,6 +5,7 @@
 #include "check_option_descriptors.h"
 #include "model_limits.h"
 #include "pad_timeline.h"
+#include "provider_probe.h"
 #include "recording_header.h"
 
 #include <algorithm>
@@ -372,6 +373,20 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
         }
     }
     std::optional<CoreProbe> core_probe;
+    if (identity && request.provider == "tessera" && rom && issues.empty()) {
+        const auto probed = run_provider_probe_subprocess(request.runtime, "tessera", request.rom,
+                                                          {}, pack_used ? *request.pack : "");
+        if (probed) {
+            for (auto &issue : validate_provider_probe(*probed, pack_used)) {
+                add_issue(issues, std::move(issue));
+            }
+            if (probed->ok && probed->timing_fps > 0.0) {
+                CoreProbe synthesized;
+                synthesized.timing_fps = probed->timing_fps;
+                core_probe = std::move(synthesized);
+            }
+        }
+    }
     if (identity && core && rom) {
         const CoreProbeLaunch launch{request.rom, request.conditions.core_options,
                                      request.conditions.patch};

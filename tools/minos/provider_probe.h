@@ -1,5 +1,7 @@
 #pragma once
 
+#include "field_issue.h"
+
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -36,5 +38,10 @@ run_provider_probe_subprocess(const std::filesystem::path &runtime_exe, std::str
                               const std::filesystem::path &rom_path,
                               const std::filesystem::path &core_path = {},
                               const std::filesystem::path &pack_path = {});
+
+// Spec 012 (T-PROTO-5, T-PROTO-6, T-PROTO-7): validates a ProviderProbe against request
+// requirements before creating the output directory.
+[[nodiscard]] std::vector<FieldIssue> validate_provider_probe(const ProviderProbe &probe,
+                                                              bool has_pack);
 
 } // namespace ayther::minos
