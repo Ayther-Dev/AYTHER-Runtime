@@ -1348,6 +1348,13 @@ add_test(NAME minos_legacy_v1_cli
 set_tests_properties(minos_legacy_v1_cli PROPERTIES
     LABELS "minos;evidence;cli;integration;contract" TIMEOUT 30)
 
+add_test(NAME minos_residual_names_t_ren_1
+    COMMAND ${CMAKE_COMMAND}
+        "-DRUNTIME_SOURCE_DIR=${PROJECT_SOURCE_DIR}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/t_ren_1_residual_names_test.cmake")
+set_tests_properties(minos_residual_names_t_ren_1 PROPERTIES
+    LABELS "minos;contract" TIMEOUT 15)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE
