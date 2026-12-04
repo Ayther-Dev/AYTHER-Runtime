@@ -21,6 +21,7 @@ doki_test(launcher_model)
 doki_test(environment_resolver)
 doki_test(launcher_runner)
 doki_test(launcher_view)
+doki_test(serve_client "$<TARGET_FILE:minos>")
 # BR-171: regenerates the correspondence with the beta.8 inventory in the build tree.
 doki_test(option_coverage
     "${CMAKE_CURRENT_LIST_DIR}/../minos/fixtures/rf1-option-inventory-beta8.toml"
