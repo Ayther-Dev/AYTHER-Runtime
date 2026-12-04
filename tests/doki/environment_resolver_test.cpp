@@ -3,6 +3,7 @@
 // are missing the field is flagged. Synthetic installations only.
 #include "environment_resolver.h"
 #include "launcher_model.h"
+#include "serve_client.h"
 
 #include <filesystem>
 #include <fstream>
@@ -11,7 +12,6 @@
 #include <system_error>
 
 namespace la = ayther::doki;
-namespace qa = ayther::minos;
 
 namespace {
 
@@ -26,7 +26,18 @@ void expect(bool condition, std::string_view what) {
 
 } // namespace
 
-int main() {
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        std::cerr << "usage: doki_environment_resolver_tests <minos-exe>\n";
+        return 1;
+    }
+    la::ServeClient client(argv[1]);
+    expect(client.ensure_connected(), "connect to minos serve");
+    const auto desc = client.request_json("{\"contract\":\"1.0\",\"op\":\"describe\"}");
+    expect(desc.has_value(), "fetch describe JSON");
+    const auto descriptors =
+        desc ? la::parse_describe_options(*desc) : std::vector<la::OptionDescriptor>{};
+    expect(!descriptors.empty(), "non-empty describe descriptors");
     const auto root = std::filesystem::temp_directory_path() / "ayther-qa-launcher-environment";
     std::error_code ignored;
     std::filesystem::remove_all(root, ignored);
@@ -49,21 +60,21 @@ int main() {
                "C:/cores/default.dll",
            "RF-1.6: another platform falls back to default_core");
 
-    la::LauncherModel model;
+    la::LauncherModel model(descriptors);
     model.set("--rom", "C:/roms/game.md");
     model.set("--output", "C:/evidence");
     model.add_take("C:/takes/a.ayr");
     model.set_environment(found);
-    expect(model.request().runtime == *found.runtime &&
-               model.request().core == "C:/cores/gpgx.dll" &&
-               model.source_of("runtime") == qa::ValueSource::environment &&
-               model.source_of("core") == qa::ValueSource::environment &&
+    expect(model.request().value("--runtime") == *found.runtime &&
+               model.request().value("--core") == "C:/cores/gpgx.dll" &&
+               model.source_of("runtime") == la::ValueSource::environment &&
+               model.source_of("core") == la::ValueSource::environment &&
                model.missing_required().empty(),
            "RF-1.6: environment values fill the fields with origin environment");
 
     const auto empty =
         la::resolve_environment(root / "nowhere", root / "missing.toml", "C:/roms/game.md");
-    la::LauncherModel lacking;
+    la::LauncherModel lacking(descriptors);
     lacking.set("--rom", "C:/roms/game.md");
     lacking.set("--output", "C:/evidence");
     lacking.add_take("C:/takes/a.ayr");

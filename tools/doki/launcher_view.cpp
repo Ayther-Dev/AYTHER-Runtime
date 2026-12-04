@@ -11,19 +11,16 @@ namespace {
 
 constexpr DialogFilter any_file{"*", "*"};
 
-constexpr std::array<minos::CheckOptionCategory, 8> section_order{
-    minos::CheckOptionCategory::rom,          minos::CheckOptionCategory::take,
-    minos::CheckOptionCategory::pack,         minos::CheckOptionCategory::environment,
-    minos::CheckOptionCategory::auxiliary,    minos::CheckOptionCategory::destination,
-    minos::CheckOptionCategory::presentation, minos::CheckOptionCategory::language,
+constexpr std::array<OptionCategory, 8> section_order{
+    OptionCategory::rom,          OptionCategory::take,      OptionCategory::pack,
+    OptionCategory::environment,  OptionCategory::auxiliary, OptionCategory::destination,
+    OptionCategory::presentation, OptionCategory::language,
 };
 
-std::string invalid_code(const minos::CheckOptionDescriptor &option) {
-    return std::string{minos::check_option_error_code(option.invalid_value_error)};
-}
+std::string invalid_code(const OptionDescriptor &option) { return option.invalid_value_error; }
 
-std::string phase_text(LauncherLanguage language, minos::RequestPhaseKind kind) {
-    using enum minos::RequestPhaseKind;
+std::string phase_text(LauncherLanguage language, RequestPhaseKind kind) {
+    using enum RequestPhaseKind;
     switch (kind) {
     case validating:
         return std::string{launcher_text(language, LauncherText::phase_validating)};
@@ -62,33 +59,41 @@ DialogSpec dialog_for(std::string_view flag) {
         return {FileDialog::open_file, {{"DLL", "dll"}, any_file}};
     if (flag == "--output")
         return {FileDialog::open_folder, {}};
-    const auto *option = minos::find_check_option(flag);
-    if (option != nullptr && option->kind == minos::CheckOptionKind::path)
-        return {FileDialog::open_file, {any_file}};
     return {};
 }
 
-FieldInput input_for(minos::CheckOptionKind kind) noexcept {
+DialogSpec dialog_for(const LauncherModel &model, std::string_view flag) {
+    if (auto spec = dialog_for(flag); spec.kind != FileDialog::none)
+        return spec;
+    for (const auto &field : model.fields()) {
+        if (field.descriptor.flag == flag && field.descriptor.kind == OptionKind::path) {
+            return {FileDialog::open_file, {any_file}};
+        }
+    }
+    return {};
+}
+
+FieldInput input_for(OptionKind kind) noexcept {
     switch (kind) {
-    case minos::CheckOptionKind::text:
+    case OptionKind::text:
         return FieldInput::text;
-    case minos::CheckOptionKind::path:
+    case OptionKind::path:
         return FieldInput::path;
-    case minos::CheckOptionKind::choice:
+    case OptionKind::choice:
         return FieldInput::choice;
-    case minos::CheckOptionKind::unsigned_integer:
+    case OptionKind::unsigned_integer:
         return FieldInput::number;
-    case minos::CheckOptionKind::key_value:
+    case OptionKind::key_value:
         return FieldInput::key_value;
     }
     return FieldInput::text;
 }
 
-std::vector<LauncherSection> launcher_sections() {
+std::vector<LauncherSection> launcher_sections(const std::vector<OptionDescriptor> &descriptors) {
     std::vector<LauncherSection> sections;
     for (const auto category : section_order) {
         LauncherSection section{category, {}};
-        for (const auto &option : minos::check_option_descriptors())
+        for (const auto &option : descriptors)
             if (option.category == category)
                 section.fields.push_back({option.flag, option.launcher_field,
                                           input_for(option.kind), option.required,
@@ -98,16 +103,15 @@ std::vector<LauncherSection> launcher_sections() {
     return sections;
 }
 
-std::optional<std::string> local_issue(const minos::CheckOptionDescriptor &option,
-                                       std::string_view value) {
+std::optional<std::string> local_issue(const OptionDescriptor &option, std::string_view value) {
     if (value.empty())
         return std::nullopt;
     switch (option.kind) {
-    case minos::CheckOptionKind::choice:
+    case OptionKind::choice:
         if (std::find(option.values.begin(), option.values.end(), value) == option.values.end())
             return invalid_code(option);
         break;
-    case minos::CheckOptionKind::unsigned_integer: {
+    case OptionKind::unsigned_integer: {
         std::uint32_t number{};
         const auto *end = value.data() + value.size();
         const auto [last, error] = std::from_chars(value.data(), end, number);
@@ -115,14 +119,14 @@ std::optional<std::string> local_issue(const minos::CheckOptionDescriptor &optio
             return invalid_code(option);
         break;
     }
-    case minos::CheckOptionKind::key_value: {
+    case OptionKind::key_value: {
         const auto equals = value.find('=');
         if (equals == std::string_view::npos || equals == 0U)
             return invalid_code(option);
         break;
     }
-    case minos::CheckOptionKind::text:
-    case minos::CheckOptionKind::path:
+    case OptionKind::text:
+    case OptionKind::path:
         break;
     }
     return std::nullopt;
@@ -132,10 +136,10 @@ std::optional<std::string> field_error(const LauncherModel &model, LauncherLangu
                                        std::string_view flag) {
     const auto found =
         std::find_if(model.fields().begin(), model.fields().end(),
-                     [flag](const ModelField &field) { return field.descriptor->flag == flag; });
+                     [flag](const ModelField &field) { return field.descriptor.flag == flag; });
     if (found == model.fields().end())
         return std::nullopt;
-    const auto &option = *found->descriptor;
+    const auto &option = found->descriptor;
     if (option.repeatable) {
         for (const auto &value : found->values)
             if (auto issue = local_issue(option, value))
@@ -146,7 +150,7 @@ std::optional<std::string> field_error(const LauncherModel &model, LauncherLangu
     const auto missing = model.missing_required();
     const auto flagged =
         std::find_if(missing.begin(), missing.end(),
-                     [flag](const minos::FieldIssue &issue) { return issue.field == flag; });
+                     [flag](const FieldIssue &issue) { return issue.field == flag; });
     if (flagged != missing.end())
         return std::string{launcher_text(language, flagged->code == "missing_required_material"
                                                        ? LauncherText::required_material_missing
@@ -176,7 +180,7 @@ ResultsView results_view(const LauncherModel &model, LauncherLanguage language) 
     for (const auto &row : model.results()) {
         // Spec 006 (RF-5): a pad timeline row says so before its path.
         ResultRowView item{std::to_string(row.position + 1U),
-                           row.kind == minos::MaterialKind::timeline
+                           row.kind == MaterialKind::timeline
                                ? std::string{field_label(language, "timelines")} + ": " + row.take
                                : row.take,
                            std::string{launcher_text(language, row.playback)},

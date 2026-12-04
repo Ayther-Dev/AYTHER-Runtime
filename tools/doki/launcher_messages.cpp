@@ -125,44 +125,43 @@ std::string_view field_label(LauncherLanguage language, std::string_view launche
     return {};
 }
 
-std::string_view section_title(LauncherLanguage language,
-                               minos::CheckOptionCategory category) noexcept {
+std::string_view section_title(LauncherLanguage language, OptionCategory category) noexcept {
     const bool english = language == LauncherLanguage::english;
     switch (category) {
-    case minos::CheckOptionCategory::rom:
+    case OptionCategory::rom:
         return english ? "Game" : "Juego";
-    case minos::CheckOptionCategory::take:
+    case OptionCategory::take:
         return english ? "Takes" : "Tomas";
-    case minos::CheckOptionCategory::pack:
+    case OptionCategory::pack:
         return english ? "HD pack" : "Pack";
-    case minos::CheckOptionCategory::environment:
+    case OptionCategory::environment:
         return english ? "Environment and conditions" : "Entorno y condiciones";
-    case minos::CheckOptionCategory::auxiliary:
+    case OptionCategory::auxiliary:
         return english ? "Auxiliary information" : "Información auxiliar";
-    case minos::CheckOptionCategory::destination:
+    case OptionCategory::destination:
         return english ? "Destination and identity" : "Destino e identidad";
-    case minos::CheckOptionCategory::presentation:
+    case OptionCategory::presentation:
         return english ? "Presentation" : "Presentación";
-    case minos::CheckOptionCategory::language:
+    case OptionCategory::language:
         return english ? "Language" : "Idioma";
     }
     return {};
 }
 
-std::string_view source_text(LauncherLanguage language, minos::ValueSource source) noexcept {
+std::string_view source_text(LauncherLanguage language, ValueSource source) noexcept {
     const bool english = language == LauncherLanguage::english;
     switch (source) {
-    case minos::ValueSource::explicit_option:
+    case ValueSource::explicit_option:
         return english ? "selected" : "seleccionado";
-    case minos::ValueSource::play_manifest:
+    case ValueSource::play_manifest:
         return english ? "Play manifest" : "manifiesto de Play";
-    case minos::ValueSource::reference:
+    case ValueSource::reference:
         return english ? "reference" : "referencia";
-    case minos::ValueSource::environment:
+    case ValueSource::environment:
         return english ? "environment" : "entorno";
-    case minos::ValueSource::default_value:
+    case ValueSource::default_value:
         return english ? "default" : "por defecto";
-    case minos::ValueSource::generated:
+    case ValueSource::generated:
         return english ? "generated" : "generado";
     }
     return {};

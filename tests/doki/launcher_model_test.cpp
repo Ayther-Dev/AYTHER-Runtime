@@ -7,8 +7,8 @@
 //          incompatibility and blocks Start without changing another selection.
 //   BR-163 (RF-2.3, RF-2.5) phases and buttons while a request is active.
 //   BR-164 (RF-2.4, RF-2.12) results per take, apart, and the joint result.
-#include "check_option_descriptors.h"
 #include "launcher_model.h"
+#include "serve_client.h"
 
 #include <algorithm>
 #include <iostream>
@@ -17,11 +17,12 @@
 #include <vector>
 
 namespace la = ayther::doki;
-namespace qa = ayther::minos;
 
 namespace {
 
 int failures = 0;
+std::vector<la::OptionDescriptor> g_descriptors;
+std::string g_minos_exe;
 
 void expect(bool condition, std::string_view what) {
     if (!condition) {
@@ -31,7 +32,7 @@ void expect(bool condition, std::string_view what) {
 }
 
 la::LauncherModel ready() {
-    la::LauncherModel model;
+    la::LauncherModel model(g_descriptors);
     model.set("--runtime", "C:/qa/ayther_runtime.exe");
     model.set("--rom", "C:/roms/game.md");
     model.set("--core", "C:/cores/core.dll");
@@ -41,9 +42,8 @@ la::LauncherModel ready() {
 }
 
 void fields_and_required() {
-    la::LauncherModel model;
-    const auto descriptors = qa::check_option_descriptors();
-    expect(model.fields().size() == descriptors.size(),
+    la::LauncherModel model(g_descriptors);
+    expect(model.fields().size() == g_descriptors.size(),
            "RF-1.5: one field per option of the table");
     expect(model.value("--rom").empty() && model.takes().empty() && model.value("--pack").empty(),
            "RF-1.2, RF-1.3: the launcher starts without materials of an earlier session");
@@ -55,7 +55,7 @@ void fields_and_required() {
     const auto missing = model.missing_required();
     const auto flagged = [&missing](std::string_view field) {
         return std::any_of(missing.begin(), missing.end(),
-                           [field](const qa::FieldIssue &issue) { return issue.field == field; });
+                           [field](const la::FieldIssue &issue) { return issue.field == field; });
     };
     expect(flagged("--rom") && flagged("--take"), "RF-1.2: the missing ROM and take are flagged");
     const auto code_of = [&missing](std::string_view field) {
@@ -72,21 +72,21 @@ void fields_and_required() {
     expect(with_rom.missing_required().empty(), "RF-1.1: ROM, take, runtime and output suffice");
     with_rom.set("--pack", "C:/packs/game.ay");
     with_rom.remove_pack();
-    expect(with_rom.value("--pack").empty() && with_rom.request().pack.empty(),
+    expect(with_rom.value("--pack").empty() && with_rom.request().value("--pack").empty(),
            "RF-1.3: the pack can be removed");
 }
 
-qa::PreflightResult fake_preflight(const qa::ReplayRequest &request) {
-    qa::PreflightResult result;
-    result.effective = {
-        {"rom", request.rom, qa::ValueSource::explicit_option},
-        {"core", request.core, qa::ValueSource::explicit_option},
-        {"pack", request.pack.empty() ? "none" : request.pack, qa::ValueSource::explicit_option},
-        {"language", "es", qa::ValueSource::default_value}};
-    if (request.rom.ends_with(".sfc"))
-        result.issues.push_back({"--core", "core_platform_mismatch"});
-    if (request.takes.size() > 1U)
-        result.issues.push_back({"--take[1]", "take_game_mismatch"});
+la::PreflightResult fake_preflight(const la::DokiRequest &request) {
+    la::PreflightResult result;
+    const auto pack = request.value("--pack");
+    result.effective = {{"rom", request.value("--rom"), la::ValueSource::explicit_option},
+                        {"core", request.value("--core"), la::ValueSource::explicit_option},
+                        {"pack", pack.empty() ? "none" : pack, la::ValueSource::explicit_option},
+                        {"language", "es", la::ValueSource::default_value}};
+    if (request.value("--rom").ends_with(".sfc"))
+        result.issues.push_back({"--core", "core_platform_mismatch", {}});
+    if (request.values("--take").size() > 1U)
+        result.issues.push_back({"--take[1]", "take_game_mismatch", {}});
     return result;
 }
 
@@ -101,18 +101,18 @@ void effective_values() {
     expect(line("pack") != summary.end() && line("pack")->no_pack,
            "RF-1.3: without pack the summary says «Sin pack»");
     expect(line("language") != summary.end() &&
-               line("language")->source == qa::ValueSource::default_value,
+               line("language")->source == la::ValueSource::default_value,
            "RF-1.6: each value keeps its origin");
     model.set_environment({std::string{"C:/install/ayther_runtime.exe"}, std::nullopt});
     model.set("--runtime", "");
     model.revalidate(fake_preflight);
-    expect(model.request().runtime == "C:/install/ayther_runtime.exe" &&
-               model.source_of("runtime") == qa::ValueSource::environment,
+    expect(model.request().value("--runtime") == "C:/install/ayther_runtime.exe" &&
+               model.source_of("runtime") == la::ValueSource::environment,
            "RF-1.6: a value resolved by the environment shows that origin");
 }
 
 void ordered_takes() {
-    la::LauncherModel model;
+    la::LauncherModel model(g_descriptors);
     model.add_take("A");
     model.add_take("B");
     model.repeat_take(0);
@@ -123,7 +123,7 @@ void ordered_takes() {
            "RF-1.4: moving keeps the rest");
     model.remove_take(0);
     expect(model.takes() == std::vector<std::string>{"A", "B"} &&
-               model.request().takes == std::vector<std::string>{"A", "B"},
+               model.request().values("--take") == std::vector<std::string>{"A", "B"},
            "RF-1.4: the request keeps the exact order and no implicit take");
     model.move_take(5, 0);
     model.remove_take(9);
@@ -149,13 +149,38 @@ void incompatibilities() {
     expect(model.issue_of("--take") == "take_game_mismatch" &&
                model.take_issue(1) == "take_game_mismatch" && !model.take_issue(0),
            "RF-2.2: the issue of a take names its position");
-    la::LauncherModel real;
+    la::LauncherModel real(g_descriptors);
     real.set("--runtime", "C:/missing/runtime.exe");
     real.set("--rom", "C:/missing/game.md");
     real.set("--core", "C:/missing/core.dll");
     real.set("--output", "C:/missing/evidence");
     real.add_take("C:/missing/take.ayr");
-    real.revalidate([](const qa::ReplayRequest &request) { return qa::preflight(request); });
+    real.revalidate([](const la::DokiRequest &request) {
+        la::PreflightResult result;
+        la::ServeClient client(g_minos_exe);
+        if (client.ensure_connected()) {
+            const std::string payload = "{\"contract\":\"1.0\",\"op\":\"validate\",\"level\":"
+                                        "\"materials\",\"token\":1,\"request\":" +
+                                        request.to_json_object() + "}";
+            if (const auto resp = client.request_json(payload)) {
+                result.ok = resp->get_bool("ok").value_or(false);
+                if (const auto *fields = resp->get_array("fields")) {
+                    for (const auto &f : *fields) {
+                        const auto id = std::string(f.get_string("id").value_or(""));
+                        if (const auto *codes = f.get_array("codes")) {
+                            for (const auto &c : *codes) {
+                                if (c.is_string()) {
+                                    result.issues.push_back(
+                                        {"--" + id, std::get<std::string>(c.data), {}});
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return result;
+    });
     expect(real.issue_of("--rom") == "material_not_found" && !real.can_start(),
            "RF-2.2: the real preflight flags a missing material in its field");
 }
@@ -167,32 +192,30 @@ void phases_and_buttons() {
     model.on_started();
     expect(model.active() && !model.start_enabled() && model.cancel_enabled(),
            "RF-2.3: while active, Start is disabled and Cancel enabled");
-    model.on_phase({qa::RequestPhaseKind::running, 0});
-    expect(model.phase().kind == qa::RequestPhaseKind::running && model.current_take() == 0U,
+    model.on_phase({la::RequestPhaseKind::running, 0});
+    expect(model.phase().kind == la::RequestPhaseKind::running && model.current_take() == 0U,
            "RF-2.3: the phase and the take in progress are shown");
-    model.on_phase({qa::RequestPhaseKind::closed, 0});
+    model.on_phase({la::RequestPhaseKind::closed, 0});
     expect(!model.active() && model.start_enabled() && !model.cancel_enabled(),
            "RF-2.5: once closed the request can be started again");
 }
 
 void results() {
     auto model = ready();
-    qa::RequestOutcome outcome;
-    qa::TakeOutcome first;
+    la::RequestOutcome outcome;
+    la::TakeOutcome first;
     first.position = 0;
     first.take = "a.ayr";
-    first.playback = {qa::PlaybackKind::natural_end, {}};
-    first.traversal = qa::TraversalKind::linear;
+    first.playback = {la::PlaybackKind::natural_end, {}};
+    first.traversal = la::TraversalKind::linear;
     first.evidence = {true, {}};
-    first.linear_completed = true;
-    qa::TakeOutcome second = first;
+    la::TakeOutcome second = first;
     second.position = 1;
-    second.playback = {qa::PlaybackKind::cancelled, {}};
+    second.playback = {la::PlaybackKind::cancelled, {}};
     second.evidence = {false, {"data_lost"}};
-    second.linear_completed = false;
-    outcome.per_take = {first, second,
-                        qa::NotStartedTake{2, "c.ayr", "not_started_after_cancellation"}};
-    outcome.exit_code = 2;
+    outcome.per_take = {
+        first, second,
+        la::NotStartedTake{2, "c.ayr", la::MaterialKind::take, "not_started_after_cancellation"}};
     outcome.linear_complete = false;
     model.on_finished(outcome);
     const auto &rows = model.results();
@@ -224,14 +247,14 @@ void pasted_paths_lose_their_quotes() {
     const auto quoted = [](std::string_view path) { return "\"" + std::string{path} + "\""; };
     auto model = ready();
     std::size_t paths{};
-    for (const auto &descriptor : qa::check_option_descriptors()) {
-        if (descriptor.kind != qa::CheckOptionKind::path || descriptor.repeatable)
+    for (const auto &descriptor : g_descriptors) {
+        if (descriptor.kind != la::OptionKind::path || descriptor.repeatable)
             continue;
         ++paths;
-        const std::string path = "C:/Users/qa/My Files/" + std::string{descriptor.flag.substr(2)};
+        const std::string path = "C:/Users/qa/My Files/" + descriptor.flag.substr(2);
         model.set(descriptor.flag, quoted(path));
         expect(model.value(descriptor.flag) == path,
-               "D-10: the pasted path of " + std::string{descriptor.flag} + " loses its quotes");
+               "D-10: the pasted path of " + descriptor.flag + " loses its quotes");
     }
     expect(paths >= 6U, "D-10: every path field is covered");
     model.add_take(quoted("C:/takes/Toma 3.ayr"));
@@ -239,9 +262,9 @@ void pasted_paths_lose_their_quotes() {
     expect(model.takes() == std::vector<std::string>{"C:/takes/b.ayr", "C:/takes/Toma 3.ayr"},
            "D-10: a pasted take path loses its quotes");
     const auto request = model.request();
-    expect(request.trust_registry == "C:/Users/qa/My Files/trust-registry" &&
-               request.pack == "C:/Users/qa/My Files/pack" &&
-               request.rom == "C:/Users/qa/My Files/rom",
+    expect(request.value("--trust-registry") == "C:/Users/qa/My Files/trust-registry" &&
+               request.value("--pack") == "C:/Users/qa/My Files/pack" &&
+               request.value("--rom") == "C:/Users/qa/My Files/rom",
            "D-10, RF-1.6: the request records the unquoted paths");
     model.revalidate(fake_preflight);
     const auto summary = model.summary();
@@ -263,7 +286,7 @@ void pasted_paths_lose_their_quotes() {
 // of one attempt already written. Every value is explicit, nothing else is selected, and an
 // unknown or malformed line rejects the whole prefill instead of applying part of it.
 void prefill() {
-    la::LauncherModel model;
+    la::LauncherModel model(g_descriptors);
     const auto errors = la::apply_prefill(model, "--runtime=C:/qa/ayther_runtime.exe\n"
                                                  "--rom=C:/roms/Golden Axe.md\n"
                                                  "--core=C:/cores/core.dll\n"
@@ -285,12 +308,12 @@ void prefill() {
            "DI-23: repeated takes keep their order and repetition (RF-1.4)");
     model.revalidate(fake_preflight);
     const auto source = model.source_of("rom");
-    expect(source && *source == qa::ValueSource::explicit_option,
+    expect(source && *source == la::ValueSource::explicit_option,
            "DI-23, RF-1.6: a prefilled value is explicit, never inferred");
     expect(model.value("--video-output").empty() && model.value("--patch").empty(),
            "DI-23, RF-1.8: a field absent from the prefill stays unselected");
 
-    la::LauncherModel rejected;
+    la::LauncherModel rejected(g_descriptors);
     const auto bad = la::apply_prefill(rejected, "--rom=C:/roms/game.md\n--unknown=1\nnoise\n");
     expect(bad.size() == 2U && rejected.value("--rom").empty(),
            "DI-23: unknown or malformed lines reject the whole prefill");
@@ -299,14 +322,15 @@ void prefill() {
 // Spec 006 (RF-1.1, RF-5): a pad timeline satisfies the material group, has the list
 // operations of the takes, arrives through the prefill and shows its issue and diagnostic.
 void timelines() {
-    la::LauncherModel model;
+    la::LauncherModel model(g_descriptors);
     model.set("--runtime", "C:/qa/ayther_runtime.exe");
     model.set("--rom", "C:/roms/game.md");
     model.set("--core", "C:/cores/core.dll");
     model.set("--output", "C:/evidence");
     model.add_timeline("C:/qa/boot.timeline");
     expect(model.missing_required().empty() && model.takes().empty() &&
-               model.request().timelines == std::vector<std::string>{"C:/qa/boot.timeline"},
+               model.request().values("--timeline") ==
+                   std::vector<std::string>{"C:/qa/boot.timeline"},
            "spec 006 RF-1.1: a timeline without takes is enough to start");
     model.add_value("--timeline", "\"C:/qa/menu.timeline\"");
     model.move_value("--timeline", 1, 0);
@@ -318,16 +342,16 @@ void timelines() {
     model.add_value("--profile", "x");
     expect(model.value("--profile").empty(), "spec 006 RF-5: list operations ignore scalar fields");
 
-    la::LauncherModel prefilled;
+    la::LauncherModel prefilled(g_descriptors);
     const auto errors = la::apply_prefill(prefilled, "--timeline=C:/qa/a.timeline\n"
                                                      "--timeline=C:/qa/b.timeline\n");
     expect(errors.empty() && prefilled.timelines() ==
                                  std::vector<std::string>{"C:/qa/a.timeline", "C:/qa/b.timeline"},
            "spec 006 RF-5: the prefill fills the timelines in order");
 
-    model.revalidate([](const qa::ReplayRequest &) {
-        qa::PreflightResult result;
-        result.issues.push_back({"--timeline[1]", "timeline_syntax_invalid"});
+    model.revalidate([](const la::DokiRequest &) {
+        la::PreflightResult result;
+        result.issues.push_back({"--timeline[1]", "timeline_syntax_invalid", {}});
         result.diagnostics.push_back("minos_diagnostic: timeline_syntax_invalid "
                                      "field=--timeline[1] line=3 reason=unknown_keyword");
         return result;
@@ -339,7 +363,20 @@ void timelines() {
            "spec 006 RF-2.3: the rejected timeline shows its code at its position and its line");
 }
 
-int main() {
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        std::cerr << "usage: doki_launcher_model_tests <minos-exe>\n";
+        return 1;
+    }
+    g_minos_exe = argv[1];
+    la::ServeClient client(g_minos_exe);
+    expect(client.ensure_connected(), "connect to minos serve");
+    const auto desc = client.request_json("{\"contract\":\"1.0\",\"op\":\"describe\"}");
+    expect(desc.has_value(), "fetch describe JSON");
+    if (desc) {
+        g_descriptors = la::parse_describe_options(*desc);
+    }
+    expect(!g_descriptors.empty(), "non-empty describe descriptors");
     prefill();
     timelines();
     fields_and_required();

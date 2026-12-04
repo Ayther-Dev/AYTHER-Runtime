@@ -3,19 +3,11 @@
 find_package(tomlplusplus 3.4.0 EXACT CONFIG REQUIRED)
 
 add_library(doki_model STATIC
-    doki_json.cpp environment_resolver.cpp launcher_messages.cpp launcher_model.cpp
-    launcher_runner.cpp launcher_view.cpp option_correspondence.cpp serve_client.cpp)
+    doki_json.cpp doki_types.cpp environment_resolver.cpp launcher_messages.cpp
+    launcher_model.cpp launcher_runner.cpp launcher_view.cpp serve_client.cpp)
 target_include_directories(doki_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(doki_model PUBLIC cxx_std_20)
-target_link_libraries(doki_model
-    PUBLIC minos_cli
-    PRIVATE tomlplusplus::tomlplusplus)
-if(DEFINED AYTHER_RUNTIME_GENERATED_DIR)
-    # Spec 002 (RF-1.8): the correspondence names the delivered Runtime version.
-    target_include_directories(doki_model PRIVATE "${AYTHER_RUNTIME_GENERATED_DIR}")
-    target_compile_definitions(doki_model PRIVATE
-        doki_HAS_RUNTIME_VERSION=1)
-endif()
+target_link_libraries(doki_model PRIVATE tomlplusplus::tomlplusplus)
 set_target_properties(doki_model PROPERTIES CXX_EXTENSIONS OFF)
 
 add_executable(doki WIN32 launcher_app.cpp)

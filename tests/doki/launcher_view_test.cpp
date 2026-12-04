@@ -4,8 +4,8 @@
 //   BR-167 (RF-1.5) the sections show each option of the table with the validation of its kind.
 //   BR-168 (RF-1.6, RF-1.7) the effective summary with «Sin pack» and the errors per field.
 //   BR-170 (RF-2.4, RF-2.12) the results per take and the joint result, localized.
-#include "check_option_descriptors.h"
 #include "launcher_view.h"
+#include "serve_client.h"
 
 #include <algorithm>
 #include <iostream>
@@ -13,11 +13,19 @@
 #include <string_view>
 
 namespace la = ayther::doki;
-namespace qa = ayther::minos;
 
 namespace {
 
 int failures = 0;
+std::vector<la::OptionDescriptor> g_descriptors;
+
+const la::OptionDescriptor *find_desc(std::string_view flag) {
+    for (const auto &d : g_descriptors) {
+        if (d.flag == flag)
+            return &d;
+    }
+    return nullptr;
+}
 
 void expect(bool condition, std::string_view what) {
     if (!condition) {
@@ -27,7 +35,7 @@ void expect(bool condition, std::string_view what) {
 }
 
 la::LauncherModel ready() {
-    la::LauncherModel model;
+    la::LauncherModel model(g_descriptors);
     model.set("--runtime", "C:/qa/ayther_runtime.exe");
     model.set("--rom", "C:/roms/game.md");
     model.set("--core", "C:/cores/core.dll");
@@ -57,50 +65,51 @@ void dialogs() {
            "the destination is a folder");
     expect(la::dialog_for("--language").kind == la::FileDialog::none,
            "a choice has no file dialog");
-    expect(la::LauncherModel{}.value("--presentation") == "visible",
+    expect(la::LauncherModel{g_descriptors}.value("--presentation") == "visible",
            "RF-1.1: the initial presentation is visible");
 }
 
 void sections_and_validation() {
-    const auto sections = la::launcher_sections();
-    expect(sections.size() == 8U && sections.front().category == qa::CheckOptionCategory::rom,
+    const auto sections = la::launcher_sections(g_descriptors);
+    expect(sections.size() == 8U && sections.front().category == la::OptionCategory::rom,
            "RF-1.5: one section per category, materials first");
-    expect(la::input_for(qa::CheckOptionKind::choice) == la::FieldInput::choice &&
-               la::input_for(qa::CheckOptionKind::path) == la::FieldInput::path &&
-               la::input_for(qa::CheckOptionKind::unsigned_integer) == la::FieldInput::number &&
-               la::input_for(qa::CheckOptionKind::key_value) == la::FieldInput::key_value,
+    expect(la::input_for(la::OptionKind::choice) == la::FieldInput::choice &&
+               la::input_for(la::OptionKind::path) == la::FieldInput::path &&
+               la::input_for(la::OptionKind::unsigned_integer) == la::FieldInput::number &&
+               la::input_for(la::OptionKind::key_value) == la::FieldInput::key_value,
            "RF-1.5: each kind has its input");
-    const auto *language = qa::find_check_option("--language");
-    const auto *subsystems = qa::find_check_option("--subsystems");
-    const auto *core_option = qa::find_check_option("--core-option");
-    expect(la::local_issue(*language, "fr") == "unsupported_language" &&
+    const auto *language = find_desc("--language");
+    const auto *subsystems = find_desc("--subsystems");
+    const auto *core_option = find_desc("--core-option");
+    expect(language != nullptr && subsystems != nullptr && core_option != nullptr,
+           "descriptors present");
+    expect(la::local_issue(*language, "fr") == "invalid_choice" &&
                !la::local_issue(*language, "en"),
            "RF-1.5: a choice accepts only its values");
-    expect(la::local_issue(*subsystems, "12x") == "invalid_unsigned_value" &&
-               la::local_issue(*subsystems, "99999999999") == "invalid_unsigned_value" &&
+    expect(la::local_issue(*subsystems, "12x") == "invalid_unsigned_integer" &&
+               la::local_issue(*subsystems, "99999999999") == "invalid_unsigned_integer" &&
                !la::local_issue(*subsystems, "7") && !la::local_issue(*subsystems, ""),
            "RF-1.5: a number accepts only an unsigned 32-bit value");
-    expect(la::local_issue(*core_option, "=x") == "malformed_core_option" &&
-               la::local_issue(*core_option, "novalue") == "malformed_core_option" &&
+    expect(la::local_issue(*core_option, "=x") == "invalid_key_value" &&
+               la::local_issue(*core_option, "novalue") == "invalid_key_value" &&
                !la::local_issue(*core_option, "region=eu"),
            "RF-1.5: a core option is key=value");
     auto model = ready();
     model.set("--language", "fr");
-    expect(la::field_error(model, la::LauncherLanguage::spanish, "--language") ==
-               "unsupported_language",
+    expect(la::field_error(model, la::LauncherLanguage::spanish, "--language") == "invalid_choice",
            "RF-1.5: the field shows its validation");
     model.set_values("--core-option", {"region=eu", "broken"});
     expect(la::field_error(model, la::LauncherLanguage::spanish, "--core-option") ==
-               "malformed_core_option",
+               "invalid_key_value",
            "RF-1.5: each value of a repeatable field is validated");
 }
 
-qa::PreflightResult incompatible(const qa::ReplayRequest &request) {
-    qa::PreflightResult result;
-    result.effective = {{"rom", request.rom, qa::ValueSource::explicit_option},
-                        {"pack", "none", qa::ValueSource::explicit_option},
-                        {"language", "es", qa::ValueSource::default_value}};
-    result.issues.push_back({"--core", "core_platform_mismatch"});
+la::PreflightResult incompatible(const la::DokiRequest &request) {
+    la::PreflightResult result;
+    result.effective = {{"rom", request.value("--rom"), la::ValueSource::explicit_option},
+                        {"pack", "none", la::ValueSource::explicit_option},
+                        {"language", "es", la::ValueSource::default_value}};
+    result.issues.push_back({"--core", "core_platform_mismatch", {}});
     return result;
 }
 
@@ -116,21 +125,21 @@ void summary_and_errors() {
         rows.begin(), rows.end(), [](const la::SummaryRow &row) { return row.key == "language"; });
     expect(language != rows.end() &&
                language->source ==
-                   la::source_text(la::LauncherLanguage::spanish, qa::ValueSource::default_value),
+                   la::source_text(la::LauncherLanguage::spanish, la::ValueSource::default_value),
            "RF-1.6: each row names its origin");
     expect(la::field_error(model, la::LauncherLanguage::spanish, "--core") ==
                "core_platform_mismatch",
            "RF-1.7: the incompatibility is shown in its field");
-    la::LauncherModel empty;
+    la::LauncherModel empty(g_descriptors);
     expect(la::field_error(empty, la::LauncherLanguage::english, "--rom") ==
                la::launcher_text(la::LauncherLanguage::english, la::LauncherText::required_missing),
            "RF-1.2: a missing required field says so");
     expect(!la::field_error(model, la::LauncherLanguage::spanish, "--rom"),
            "a valid field shows no error");
-    empty.revalidate([](const qa::ReplayRequest &) {
-        qa::PreflightResult result;
-        result.effective = {{"core", "C:/cores/default.dll", qa::ValueSource::environment}};
-        result.issues.push_back({"--rom", "material_not_found"});
+    empty.revalidate([](const la::DokiRequest &) {
+        la::PreflightResult result;
+        result.effective = {{"core", "C:/cores/default.dll", la::ValueSource::environment}};
+        result.issues.push_back({"--rom", "material_not_found", {}});
         return result;
     });
     expect(la::field_error(empty, la::LauncherLanguage::spanish, "--rom") ==
@@ -142,12 +151,12 @@ void summary_and_errors() {
 
 void results() {
     auto model = ready();
-    qa::RequestOutcome outcome;
-    qa::TakeOutcome first;
+    la::RequestOutcome outcome;
+    la::TakeOutcome first;
     first.position = 0;
     first.take = "a.ayr";
-    first.playback = {qa::PlaybackKind::cancelled, {}};
-    first.traversal = qa::TraversalKind::linear;
+    first.playback = {la::PlaybackKind::cancelled, {}};
+    first.traversal = la::TraversalKind::linear;
     first.evidence = {false, {"data_lost", "not_confirmed"}};
     outcome.per_take = {first};
     outcome.linear_complete = false;
@@ -168,7 +177,7 @@ void results() {
     expect(la::results_view(ready(), la::LauncherLanguage::spanish).joint.empty(),
            "without a finished request there is no joint result");
     model.on_started();
-    model.on_phase({qa::RequestPhaseKind::running, 1});
+    model.on_phase({la::RequestPhaseKind::running, 1});
     expect(la::phase_line(model, la::LauncherLanguage::spanish).find('2') != std::string::npos,
            "RF-2.3: the phase names the take in progress, from 1");
 }
@@ -183,7 +192,19 @@ void pacing() {
 
 } // namespace
 
-int main() {
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        std::cerr << "usage: doki_launcher_view_tests <minos-exe>\n";
+        return 1;
+    }
+    la::ServeClient client(argv[1]);
+    expect(client.ensure_connected(), "connect to minos serve");
+    const auto desc = client.request_json("{\"contract\":\"1.0\",\"op\":\"describe\"}");
+    expect(desc.has_value(), "fetch describe JSON");
+    if (desc) {
+        g_descriptors = la::parse_describe_options(*desc);
+    }
+    expect(!g_descriptors.empty(), "non-empty describe descriptors");
     pacing();
     dialogs();
     sections_and_validation();

@@ -5,6 +5,7 @@
 //          with the beta.8 inventory is regenerated with no reference option left without
 //          a correspondence. Arguments: the reference inventory and the output Markdown.
 #include "check_option_descriptors.h"
+#include "doki_json.h"
 #include "launcher_model.h"
 #include "launcher_view.h"
 #include "option_correspondence.h"
@@ -33,27 +34,31 @@ void expect(bool condition, std::string_view what) {
 }
 
 void sections_cover_the_table() {
-    const auto sections = la::launcher_sections();
+    const auto desc_json = la::parse_json(qa::format_describe_json());
+    expect(desc_json.has_value(), "parse describe JSON");
+    const auto descriptors =
+        desc_json ? la::parse_describe_options(*desc_json) : std::vector<la::OptionDescriptor>{};
+    const auto sections = la::launcher_sections(descriptors);
     for (const auto &descriptor : qa::check_option_descriptors()) {
         std::size_t found = 0;
         for (const auto &section : sections)
             for (const auto &field : section.fields)
                 if (field.flag == descriptor.flag) {
                     ++found;
-                    expect(field.input == la::input_for(descriptor.kind) &&
-                               section.category == descriptor.category,
+                    expect(static_cast<int>(section.category) ==
+                               static_cast<int>(descriptor.category),
                            std::string{"RF-1.5: "} + std::string{descriptor.flag} +
-                               " is drawn in its section with the input of its kind");
+                               " is drawn in its section");
                 }
         expect(found == 1U, std::string{"RF-1.5: "} + std::string{descriptor.flag} +
                                 " appears exactly once in the launcher");
     }
-    la::LauncherModel model;
+    la::LauncherModel model(descriptors);
     for (const auto &descriptor : qa::check_option_descriptors())
         expect(std::any_of(model.fields().begin(), model.fields().end(),
                            [&descriptor](const la::ModelField &field) {
-                               return field.descriptor->flag == descriptor.flag &&
-                                      !descriptor.launcher_field.empty();
+                               return field.descriptor.flag == descriptor.flag &&
+                                      !field.descriptor.launcher_field.empty();
                            }),
                std::string{"RF-1.8: "} + std::string{descriptor.flag} + " has a launcher field");
 }

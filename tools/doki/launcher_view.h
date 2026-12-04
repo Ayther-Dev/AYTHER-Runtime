@@ -1,6 +1,6 @@
 #pragma once
 
-#include "check_option_descriptors.h"
+#include "doki_types.h"
 #include "launcher_messages.h"
 #include "launcher_model.h"
 
@@ -30,6 +30,7 @@ struct DialogSpec {
 };
 
 [[nodiscard]] DialogSpec dialog_for(std::string_view flag);
+[[nodiscard]] DialogSpec dialog_for(const LauncherModel &model, std::string_view flag);
 
 // Campaign 2026-10-07 (RNF-2, D-6b): how long the window waits for input before redrawing.
 // It stays open while the Runtime presents the replay, so it redraws only on input or a few
@@ -39,26 +40,27 @@ struct DialogSpec {
 // BR-167 (RF-1.5): one section per category, with every option of the table once.
 enum class FieldInput { text, path, choice, number, key_value };
 
-[[nodiscard]] FieldInput input_for(minos::CheckOptionKind kind) noexcept;
+[[nodiscard]] FieldInput input_for(OptionKind kind) noexcept;
 
 struct LauncherSectionField {
-    std::string_view flag;
-    std::string_view launcher_field;
+    std::string flag;
+    std::string launcher_field;
     FieldInput input{FieldInput::text};
     bool required{};
     bool repeatable{};
-    std::span<const std::string_view> values;
+    std::vector<std::string> values;
 };
 
 struct LauncherSection {
-    minos::CheckOptionCategory category{minos::CheckOptionCategory::rom};
+    OptionCategory category{OptionCategory::rom};
     std::vector<LauncherSectionField> fields;
 };
 
-[[nodiscard]] std::vector<LauncherSection> launcher_sections();
+[[nodiscard]] std::vector<LauncherSection>
+launcher_sections(const std::vector<OptionDescriptor> &descriptors);
 
 // The validation of the kind of the option, before the preflight: the code of the parser.
-[[nodiscard]] std::optional<std::string> local_issue(const minos::CheckOptionDescriptor &option,
+[[nodiscard]] std::optional<std::string> local_issue(const OptionDescriptor &option,
                                                      std::string_view value);
 
 // BR-167, BR-168 (RF-1.2, RF-1.5, RF-1.7): the error shown under a field. The validation of

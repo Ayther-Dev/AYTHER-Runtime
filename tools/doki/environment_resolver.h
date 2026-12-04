@@ -17,6 +17,8 @@ struct EnvironmentValues {
 
 [[nodiscard]] std::string_view runtime_executable_name() noexcept;
 
+[[nodiscard]] std::optional<std::filesystem::path> default_play_config_path();
+
 [[nodiscard]] EnvironmentValues resolve_environment(const std::filesystem::path &launcher_directory,
                                                     const std::filesystem::path &play_config,
                                                     std::string_view rom);

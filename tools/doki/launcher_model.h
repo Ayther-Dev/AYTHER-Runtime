@@ -1,6 +1,6 @@
 #pragma once
 
-#include "check_runner.h"
+#include "doki_types.h"
 #include "environment_resolver.h"
 #include "launcher_messages.h"
 
@@ -17,7 +17,7 @@ namespace ayther::doki {
 // option of the table; it builds the ReplayRequest, keeps the result of the preflight per
 // field, knows the phase and the take in progress, and enables Start and Cancel.
 struct ModelField {
-    const minos::CheckOptionDescriptor *descriptor{};
+    OptionDescriptor descriptor;
     std::string value;
     // Repeatable options: takes and core options, in order.
     std::vector<std::string> values;
@@ -26,7 +26,7 @@ struct ModelField {
 struct SummaryLine {
     std::string key;
     std::string value;
-    minos::ValueSource source{minos::ValueSource::explicit_option};
+    ValueSource source{ValueSource::explicit_option};
     // RF-1.3: the pack value `none` is shown as «Sin pack».
     bool no_pack{};
 };
@@ -35,7 +35,7 @@ struct TakeResultRow {
     std::size_t position{};
     // The take or the pad timeline (`kind`) of the slot.
     std::string take;
-    minos::MaterialKind kind{minos::MaterialKind::take};
+    MaterialKind kind{MaterialKind::take};
     LauncherText playback{LauncherText::playback_not_started};
     LauncherText traversal{LauncherText::traversal_unknown};
     LauncherText evidence{LauncherText::evidence_incomplete};
@@ -48,7 +48,7 @@ struct TakeResultRow {
 // the effective value shown and the one recorded are the path itself.
 [[nodiscard]] std::string unquoted_path(std::string value);
 
-using Preflighter = std::function<minos::PreflightResult(const minos::ReplayRequest &)>;
+using Preflighter = std::function<PreflightResult(const DokiRequest &)>;
 
 class LauncherModel;
 
@@ -60,8 +60,11 @@ class LauncherModel;
 
 class LauncherModel final {
   public:
-    LauncherModel();
+    LauncherModel() = default;
+    explicit LauncherModel(std::vector<OptionDescriptor> descriptors);
 
+    void set_descriptors(std::vector<OptionDescriptor> descriptors);
+    [[nodiscard]] std::vector<OptionDescriptor> descriptors() const;
     [[nodiscard]] const std::vector<ModelField> &fields() const noexcept { return fields_; }
     [[nodiscard]] std::string value(std::string_view flag) const;
     void set(std::string_view flag, std::string value);
@@ -88,15 +91,13 @@ class LauncherModel final {
     void set_environment(EnvironmentValues environment);
     [[nodiscard]] std::optional<std::string> environment_issue(std::string_view flag) const;
 
-    [[nodiscard]] minos::ReplayRequest request() const;
-    [[nodiscard]] std::vector<minos::FieldIssue> missing_required() const;
+    [[nodiscard]] DokiRequest request() const;
+    [[nodiscard]] std::vector<FieldIssue> missing_required() const;
 
     // RF-1.7, RF-2.2: any change requires a new preflight before starting.
     void revalidate(const Preflighter &preflight);
     [[nodiscard]] bool needs_validation() const noexcept { return dirty_; }
-    [[nodiscard]] const std::vector<minos::FieldIssue> &issues() const noexcept {
-        return issues_;
-    }
+    [[nodiscard]] const std::vector<FieldIssue> &issues() const noexcept { return issues_; }
     [[nodiscard]] std::optional<std::string> issue_of(std::string_view flag) const;
     [[nodiscard]] std::optional<std::string> take_issue(std::size_t position) const;
     // The issue of the value at `position` of a repeatable option: `--flag[position]`.
@@ -107,7 +108,7 @@ class LauncherModel final {
         return diagnostics_;
     }
     [[nodiscard]] std::vector<SummaryLine> summary() const;
-    [[nodiscard]] std::optional<minos::ValueSource> source_of(std::string_view key) const;
+    [[nodiscard]] std::optional<ValueSource> source_of(std::string_view key) const;
 
     [[nodiscard]] bool can_start() const;
     [[nodiscard]] bool start_enabled() const { return can_start(); }
@@ -115,18 +116,16 @@ class LauncherModel final {
 
     // RF-2.3: phases of the request in progress.
     void on_started();
-    void on_phase(minos::RequestPhase phase);
-    void on_finished(const minos::RequestOutcome &outcome);
+    void on_phase(RequestPhase phase);
+    void on_finished(const RequestOutcome &outcome);
     [[nodiscard]] bool active() const noexcept { return active_; }
-    [[nodiscard]] minos::RequestPhase phase() const noexcept { return phase_; }
+    [[nodiscard]] RequestPhase phase() const noexcept { return phase_; }
     [[nodiscard]] std::optional<std::size_t> current_take() const noexcept { return current_take_; }
 
     // RF-2.4, RF-2.12: the results of the last request.
     [[nodiscard]] const std::vector<TakeResultRow> &results() const noexcept { return results_; }
     [[nodiscard]] std::optional<LauncherText> joint_result() const noexcept { return joint_; }
-    [[nodiscard]] const std::vector<minos::FieldIssue> &run_issues() const noexcept {
-        return run_issues_;
-    }
+    [[nodiscard]] const std::vector<FieldIssue> &run_issues() const noexcept { return run_issues_; }
 
   private:
     [[nodiscard]] ModelField *find(std::string_view flag);
@@ -135,16 +134,16 @@ class LauncherModel final {
 
     std::vector<ModelField> fields_;
     EnvironmentValues environment_;
-    std::vector<minos::EffectiveValue> effective_;
-    std::vector<minos::FieldIssue> issues_;
+    std::vector<EffectiveValue> effective_;
+    std::vector<FieldIssue> issues_;
     std::vector<std::string> diagnostics_;
     bool dirty_{true};
     bool active_{};
-    minos::RequestPhase phase_{};
+    RequestPhase phase_{};
     std::optional<std::size_t> current_take_;
     std::vector<TakeResultRow> results_;
     std::optional<LauncherText> joint_;
-    std::vector<minos::FieldIssue> run_issues_;
+    std::vector<FieldIssue> run_issues_;
 };
 
 } // namespace ayther::doki

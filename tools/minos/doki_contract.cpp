@@ -137,19 +137,26 @@ std::vector<std::string> request_map_to_cli_args(const JsonFields &fields,
             continue;
         }
         const std::string_view rest = std::string_view{f.path}.substr(prefix.size());
+        std::string_view id = rest;
+        std::size_t idx = 0;
         const auto bracket = rest.find('[');
-        if (bracket == std::string_view::npos || rest.back() != ']') {
-            continue;
-        }
-        const std::string_view id = rest.substr(0, bracket);
-        if (id.find('.') != std::string_view::npos) {
-            continue;
-        }
-        const auto idx_sv = rest.substr(bracket + 1, rest.size() - bracket - 2);
-        std::size_t idx{};
-        const auto parsed = std::from_chars(idx_sv.data(), idx_sv.data() + idx_sv.size(), idx);
-        if (parsed.ec != std::errc{} || parsed.ptr != idx_sv.data() + idx_sv.size()) {
-            continue;
+        if (bracket == std::string_view::npos) {
+            if (rest.find('.') != std::string_view::npos) {
+                continue;
+            }
+        } else {
+            if (rest.back() != ']') {
+                continue;
+            }
+            id = rest.substr(0, bracket);
+            if (id.find('.') != std::string_view::npos) {
+                continue;
+            }
+            const auto idx_sv = rest.substr(bracket + 1, rest.size() - bracket - 2);
+            const auto parsed = std::from_chars(idx_sv.data(), idx_sv.data() + idx_sv.size(), idx);
+            if (parsed.ec != std::errc{} || parsed.ptr != idx_sv.data() + idx_sv.size()) {
+                continue;
+            }
         }
         if (f.kind != JsonKind::string) {
             continue;

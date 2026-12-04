@@ -658,7 +658,12 @@ std::string format_check_option_descriptions_json() {
             write_json_quoted(output, d.default_value);
         }
         output << ",\"repeatable\":" << (d.repeatable ? "true" : "false")
-               << ",\"required\":" << (d.required ? "true" : "false") << ",\"depends_on\":[";
+               << ",\"required\":" << (d.required ? "true" : "false");
+        if (!d.required_group.empty()) {
+            output << ",\"required_group\":";
+            write_json_quoted(output, d.required_group);
+        }
+        output << ",\"depends_on\":[";
         for (std::size_t dep = 0; dep < d.depends_on.size(); ++dep) {
             if (dep != 0U)
                 output << ',';

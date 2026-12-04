@@ -3,12 +3,12 @@
 // dialogs and runs the request with LauncherRunner. `--smoke-frames N` draws N frames and
 // exits, for the GPU smoke tests; `--smoke-capture <file.bmp>` also keeps the last frame.
 // `--idle-seconds N` stays idle N seconds and reports the frames drawn and the CPU used (RNF-2).
-#include "effective_values.h"
 #include "environment_resolver.h"
 #include "launcher_messages.h"
 #include "launcher_model.h"
 #include "launcher_runner.h"
 #include "launcher_view.h"
+#include "serve_client.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -48,7 +48,6 @@
 #endif
 
 namespace la = ayther::doki;
-namespace qa = ayther::minos;
 
 namespace {
 
@@ -145,8 +144,9 @@ void SDLCALL on_dialog(void *userdata, const char *const *files, int /*filter*/)
     request->queue->results.push_back(std::move(result));
 }
 
-void open_dialog(SDL_Window *window, DialogQueue &queue, std::string_view flag) {
-    const auto spec = la::dialog_for(flag);
+void open_dialog(SDL_Window *window, DialogQueue &queue, const la::LauncherModel &model,
+                 std::string_view flag) {
+    const auto spec = la::dialog_for(model, flag);
     if (spec.kind == la::FileDialog::none)
         return;
     auto request = std::make_unique<DialogRequest>();
@@ -189,14 +189,63 @@ std::string base_directory() {
 
 class LauncherApp final {
   public:
-    explicit LauncherApp(SDL_Window *window) : window_(window) { resolve_environment(); }
+    explicit LauncherApp(SDL_Window *window)
+        : window_(window), serve_(la::discover_minos_executable(base_directory())) {
+        if (serve_.ensure_connected()) {
+            if (const auto desc =
+                    serve_.request_json("{\"contract\":\"1.0\",\"op\":\"describe\"}")) {
+                model_.set_descriptors(la::parse_describe_options(*desc));
+            }
+        }
+        resolve_environment();
+    }
 
     void frame() {
         apply_dialogs();
         drain_runner();
-        if (model_.needs_validation() && !model_.active() && !ImGui::IsAnyItemActive())
-            model_.revalidate(
-                [](const qa::ReplayRequest &request) { return qa::preflight(request); });
+        if (model_.needs_validation() && !model_.active() && !ImGui::IsAnyItemActive()) {
+            model_.revalidate([this](const la::DokiRequest &request) {
+                la::PreflightResult result;
+                const std::string payload = "{\"contract\":\"1.0\",\"op\":\"validate\",\"level\":"
+                                            "\"materials\",\"token\":1,\"request\":" +
+                                            request.to_json_object() + "}";
+                const auto resp = serve_.request_json(payload);
+                if (!resp) {
+                    result.ok = false;
+                    result.issues.push_back({"", "serve_unavailable", {}});
+                    return result;
+                }
+                result.ok = resp->get_bool("ok").value_or(false);
+                if (const auto *fields = resp->get_array("fields")) {
+                    for (const auto &f : *fields) {
+                        const auto id = std::string(f.get_string("id").value_or(""));
+                        std::string flag = id.empty() ? std::string{} : "--" + id;
+                        for (const auto &mf : model_.fields()) {
+                            if (mf.descriptor.id == id) {
+                                flag = mf.descriptor.flag;
+                                break;
+                            }
+                        }
+                        if (const auto *codes = f.get_array("codes")) {
+                            for (const auto &c : *codes) {
+                                if (c.is_string()) {
+                                    result.issues.push_back(
+                                        {flag, std::get<std::string>(c.data), {}});
+                                }
+                            }
+                        }
+                        if (const auto *diags = f.get_array("diagnostics")) {
+                            for (const auto &d : *diags) {
+                                if (d.is_string()) {
+                                    result.diagnostics.push_back(std::get<std::string>(d.data));
+                                }
+                            }
+                        }
+                    }
+                }
+                return result;
+            });
+        }
         language_ = la::parse_launcher_language(model_.value("--language"));
 
         const auto *viewport = ImGui::GetMainViewport();
@@ -239,7 +288,7 @@ class LauncherApp final {
     }
 
     void resolve_environment() {
-        const auto play_config = qa::default_play_config_path();
+        const auto play_config = la::default_play_config_path();
         model_.set_environment(
             la::resolve_environment(base_directory(), play_config.value_or(std::filesystem::path{}),
                                     model_.value("--rom")));
@@ -254,8 +303,14 @@ class LauncherApp final {
         for (auto &result : results) {
             if (model_.active())
                 continue;
-            if (const auto *option = qa::find_check_option(result.flag);
-                option != nullptr && option->repeatable) {
+            bool is_repeatable = false;
+            for (const auto &f : model_.fields()) {
+                if (f.descriptor.flag == result.flag) {
+                    is_repeatable = f.descriptor.repeatable;
+                    break;
+                }
+            }
+            if (is_repeatable) {
                 for (auto &path : result.paths)
                     model_.add_value(result.flag, std::move(path));
                 continue;
@@ -268,9 +323,9 @@ class LauncherApp final {
 
     void drain_runner() {
         for (auto &event : runner_.drain()) {
-            if (const auto *phase = std::get_if<qa::RequestPhase>(&event)) {
+            if (const auto *phase = std::get_if<la::RequestPhase>(&event)) {
                 model_.on_phase(*phase);
-            } else if (const auto *outcome = std::get_if<qa::RequestOutcome>(&event)) {
+            } else if (const auto *outcome = std::get_if<la::RequestOutcome>(&event)) {
                 model_.on_finished(*outcome);
             } else if (auto *line = std::get_if<std::string>(&event)) {
                 report_.push_back(std::move(*line));
@@ -286,7 +341,7 @@ class LauncherApp final {
     }
 
     void draw_sections() {
-        for (const auto &section : la::launcher_sections()) {
+        for (const auto &section : la::launcher_sections(model_.descriptors())) {
             if (section.fields.empty())
                 continue;
             const std::string title{la::section_title(language_, section.category)};
@@ -320,7 +375,7 @@ class LauncherApp final {
 
     void draw_text(const la::LauncherSectionField &field) {
         auto value = model_.value(field.flag);
-        const bool dialog = la::dialog_for(field.flag).kind != la::FileDialog::none;
+        const bool dialog = la::dialog_for(model_, field.flag).kind != la::FileDialog::none;
         const float buttons = dialog ? 120.0F : 0.0F;
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - buttons -
                                 (field.flag == "--pack" ? 120.0F : 0.0F));
@@ -329,7 +384,7 @@ class LauncherApp final {
         if (dialog) {
             ImGui::SameLine();
             if (ImGui::Button(std::string{text(la::LauncherText::choose_file)}.c_str()))
-                open_dialog(window_, dialogs_, field.flag);
+                open_dialog(window_, dialogs_, model_, field.flag);
         }
         if (field.flag == "--pack") {
             ImGui::SameLine();
@@ -357,7 +412,7 @@ class LauncherApp final {
     void draw_key_values(const la::LauncherSectionField &field) {
         std::string joined;
         for (const auto &found : model_.fields())
-            if (found.descriptor->flag == field.flag)
+            if (found.descriptor.flag == field.flag)
                 for (const auto &value : found.values)
                     joined += value + '\n';
         if (!ImGui::InputTextMultiline("##values", &joined, ImVec2{-1.0F, 60.0F}))
@@ -403,7 +458,7 @@ class LauncherApp final {
         if (ImGui::Button(std::string{
                 text(timelines ? la::LauncherText::add_timeline : la::LauncherText::add_take)}
                               .c_str()))
-            open_dialog(window_, dialogs_, flag);
+            open_dialog(window_, dialogs_, model_, flag);
     }
 
     void draw_controls() {
@@ -501,6 +556,7 @@ class LauncherApp final {
     }
 
     SDL_Window *window_;
+    la::ServeClient serve_;
     la::LauncherModel model_;
     la::LauncherRunner runner_;
     DialogQueue dialogs_;
@@ -556,7 +612,7 @@ class SelfTest final {
             stage_ = Stage::running;
             return true;
         case Stage::running:
-            if (model.phase().kind == qa::RequestPhaseKind::running) {
+            if (model.phase().kind == la::RequestPhaseKind::running) {
                 running_since_ = std::chrono::steady_clock::now();
                 stage_ = Stage::cancel;
             }

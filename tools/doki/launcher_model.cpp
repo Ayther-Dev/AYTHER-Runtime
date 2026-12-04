@@ -6,36 +6,36 @@
 namespace ayther::doki {
 namespace {
 
-LauncherText playback_text(minos::PlaybackKind kind) noexcept {
+LauncherText playback_text(PlaybackKind kind) noexcept {
     switch (kind) {
-    case minos::PlaybackKind::natural_end:
+    case PlaybackKind::natural_end:
         return LauncherText::playback_natural_end;
-    case minos::PlaybackKind::cancelled:
+    case PlaybackKind::cancelled:
         return LauncherText::playback_cancelled;
-    case minos::PlaybackKind::failed:
+    case PlaybackKind::failed:
         return LauncherText::playback_failed;
-    case minos::PlaybackKind::interrupted:
+    case PlaybackKind::interrupted:
         return LauncherText::playback_interrupted;
     }
     return LauncherText::playback_failed;
 }
 
-LauncherText traversal_text(std::optional<minos::TraversalKind> kind) noexcept {
+LauncherText traversal_text(std::optional<TraversalKind> kind) noexcept {
     if (!kind)
         return LauncherText::traversal_unknown;
     switch (*kind) {
-    case minos::TraversalKind::linear:
+    case TraversalKind::linear:
         return LauncherText::traversal_linear;
-    case minos::TraversalKind::inspection:
+    case TraversalKind::inspection:
         return LauncherText::traversal_inspection;
-    case minos::TraversalKind::post_end_inspection:
+    case TraversalKind::post_end_inspection:
         return LauncherText::traversal_post_end_inspection;
     }
     return LauncherText::traversal_unknown;
 }
 
 // `--take[2]` belongs to the field `--take`.
-bool issue_in_field(const minos::FieldIssue &issue, std::string_view flag) {
+bool issue_in_field(const FieldIssue &issue, std::string_view flag) {
     if (issue.field == flag)
         return true;
     return issue.field.size() > flag.size() && issue.field.starts_with(flag) &&
@@ -43,9 +43,8 @@ bool issue_in_field(const minos::FieldIssue &issue, std::string_view flag) {
 }
 
 // D-10: a path pasted with Windows "Copy as path" comes between double quotes.
-std::string pasted_value(const minos::CheckOptionDescriptor &descriptor, std::string value) {
-    return descriptor.kind == minos::CheckOptionKind::path ? unquoted_path(std::move(value))
-                                                              : value;
+std::string pasted_value(const OptionDescriptor &descriptor, std::string value) {
+    return descriptor.kind == OptionKind::path ? unquoted_path(std::move(value)) : value;
 }
 
 } // namespace
@@ -56,28 +55,43 @@ std::string unquoted_path(std::string value) {
     return value;
 }
 
-LauncherModel::LauncherModel() {
-    for (const auto &descriptor : minos::check_option_descriptors()) {
+LauncherModel::LauncherModel(std::vector<OptionDescriptor> descriptors) {
+    set_descriptors(std::move(descriptors));
+}
+
+void LauncherModel::set_descriptors(std::vector<OptionDescriptor> descriptors) {
+    fields_.clear();
+    for (auto &descriptor : descriptors) {
         ModelField field;
-        field.descriptor = &descriptor;
-        field.value = std::string{descriptor.default_value};
+        field.value = descriptor.default_value;
+        field.descriptor = std::move(descriptor);
         fields_.push_back(std::move(field));
     }
     // plan §5.14: the launcher starts in visible presentation.
     if (auto *presentation = find("--presentation"))
         presentation->value = "visible";
+    dirty_ = true;
+}
+
+std::vector<OptionDescriptor> LauncherModel::descriptors() const {
+    std::vector<OptionDescriptor> out;
+    out.reserve(fields_.size());
+    for (const auto &f : fields_) {
+        out.push_back(f.descriptor);
+    }
+    return out;
 }
 
 ModelField *LauncherModel::find(std::string_view flag) {
     const auto found = std::find_if(fields_.begin(), fields_.end(), [flag](const ModelField &f) {
-        return f.descriptor->flag == flag;
+        return f.descriptor.flag == flag;
     });
     return found == fields_.end() ? nullptr : &*found;
 }
 
 const ModelField *LauncherModel::find(std::string_view flag) const {
     const auto found = std::find_if(fields_.begin(), fields_.end(), [flag](const ModelField &f) {
-        return f.descriptor->flag == flag;
+        return f.descriptor.flag == flag;
     });
     return found == fields_.end() ? nullptr : &*found;
 }
@@ -89,9 +103,9 @@ std::string LauncherModel::value(std::string_view flag) const {
 
 void LauncherModel::set(std::string_view flag, std::string value) {
     auto *field = find(flag);
-    if (field == nullptr || field->descriptor->repeatable)
+    if (field == nullptr || field->descriptor.repeatable)
         return;
-    field->value = pasted_value(*field->descriptor, std::move(value));
+    field->value = pasted_value(field->descriptor, std::move(value));
     dirty_ = true;
 }
 
@@ -110,20 +124,20 @@ void LauncherModel::repeat_take(std::size_t position) { repeat_value("--take", p
 const std::vector<std::string> &LauncherModel::values(std::string_view flag) const {
     static const std::vector<std::string> none;
     const auto *field = find(flag);
-    return field == nullptr || !field->descriptor->repeatable ? none : field->values;
+    return field == nullptr || !field->descriptor.repeatable ? none : field->values;
 }
 
 void LauncherModel::add_value(std::string_view flag, std::string path) {
     auto *field = find(flag);
-    if (field == nullptr || !field->descriptor->repeatable)
+    if (field == nullptr || !field->descriptor.repeatable)
         return;
-    field->values.push_back(pasted_value(*field->descriptor, std::move(path)));
+    field->values.push_back(pasted_value(field->descriptor, std::move(path)));
     dirty_ = true;
 }
 
 void LauncherModel::remove_value(std::string_view flag, std::size_t position) {
     auto *field = find(flag);
-    if (field == nullptr || !field->descriptor->repeatable || position >= field->values.size())
+    if (field == nullptr || !field->descriptor.repeatable || position >= field->values.size())
         return;
     field->values.erase(field->values.begin() + static_cast<std::ptrdiff_t>(position));
     dirty_ = true;
@@ -131,7 +145,7 @@ void LauncherModel::remove_value(std::string_view flag, std::size_t position) {
 
 void LauncherModel::move_value(std::string_view flag, std::size_t from, std::size_t to) {
     auto *field = find(flag);
-    if (field == nullptr || !field->descriptor->repeatable)
+    if (field == nullptr || !field->descriptor.repeatable)
         return;
     auto &list = field->values;
     if (from >= list.size() || to >= list.size() || from == to)
@@ -144,7 +158,7 @@ void LauncherModel::move_value(std::string_view flag, std::size_t from, std::siz
 
 void LauncherModel::repeat_value(std::string_view flag, std::size_t position) {
     auto *field = find(flag);
-    if (field == nullptr || !field->descriptor->repeatable || position >= field->values.size())
+    if (field == nullptr || !field->descriptor.repeatable || position >= field->values.size())
         return;
     field->values.push_back(field->values[position]);
     dirty_ = true;
@@ -152,10 +166,10 @@ void LauncherModel::repeat_value(std::string_view flag, std::size_t position) {
 
 void LauncherModel::set_values(std::string_view flag, std::vector<std::string> values) {
     auto *field = find(flag);
-    if (field == nullptr || !field->descriptor->repeatable)
+    if (field == nullptr || !field->descriptor.repeatable)
         return;
     for (auto &value : values)
-        value = pasted_value(*field->descriptor, std::move(value));
+        value = pasted_value(field->descriptor, std::move(value));
     field->values = std::move(values);
     dirty_ = true;
 }
@@ -181,53 +195,59 @@ std::optional<std::string> LauncherModel::environment_issue(std::string_view fla
     return std::nullopt;
 }
 
-minos::ReplayRequest LauncherModel::request() const {
-    minos::ReplayRequest request;
+DokiRequest LauncherModel::request() const {
+    DokiRequest req;
     for (const auto &field : fields_) {
-        const auto &descriptor = *field.descriptor;
-        if (descriptor.text_field != nullptr)
-            request.*(descriptor.text_field) = field.value;
-        if (descriptor.list_field != nullptr)
-            request.*(descriptor.list_field) = field.values;
+        const auto &descriptor = field.descriptor;
+        DokiRequestEntry entry;
+        entry.id = descriptor.id;
+        entry.flag = descriptor.flag;
+        entry.repeatable = descriptor.repeatable;
+        if (descriptor.repeatable) {
+            entry.values = field.values;
+        } else {
+            entry.value = field.value;
+            if (descriptor.flag == "--runtime" && from_environment("runtime")) {
+                entry.value = *environment_.runtime;
+            } else if (descriptor.flag == "--core" && from_environment("core")) {
+                entry.value = *environment_.core;
+            }
+        }
+        req.entries.push_back(std::move(entry));
     }
-    if (from_environment("runtime"))
-        request.runtime = *environment_.runtime;
-    if (from_environment("core"))
-        request.core = *environment_.core;
-    return request;
+    return req;
 }
 
-std::vector<minos::FieldIssue> LauncherModel::missing_required() const {
-    std::vector<minos::FieldIssue> missing;
+std::vector<FieldIssue> LauncherModel::missing_required() const {
+    std::vector<FieldIssue> missing;
     const auto empty_field = [](const ModelField &field) {
-        return field.descriptor->repeatable ? field.values.empty() : field.value.empty();
+        return field.descriptor.repeatable ? field.values.empty() : field.value.empty();
     };
     for (const auto &field : fields_) {
-        const auto &descriptor = *field.descriptor;
+        const auto &descriptor = field.descriptor;
         if (!descriptor.required)
             continue;
         const bool resolved = descriptor.flag == "--runtime" && from_environment("runtime");
         if (empty_field(field) && !resolved)
-            missing.push_back({std::string{descriptor.flag}, "missing_required_option"});
+            missing.push_back({descriptor.flag, "missing_required_option", {}});
     }
     // Spec 006 (RF-1.1, RF-5): a required group with every member empty flags each member, so
     // both fields show the same error and Start stays disabled.
     std::vector<std::string_view> groups;
     for (const auto &field : fields_) {
-        const auto group = field.descriptor->required_group;
+        const std::string_view group = field.descriptor.required_group;
         if (group.empty() || std::find(groups.begin(), groups.end(), group) != groups.end())
             continue;
         groups.push_back(group);
         bool any_given = false;
         for (const auto &member : fields_)
-            if (member.descriptor->required_group == group && !empty_field(member))
+            if (member.descriptor.required_group == group && !empty_field(member))
                 any_given = true;
         if (any_given)
             continue;
         for (const auto &member : fields_)
-            if (member.descriptor->required_group == group)
-                missing.push_back(
-                    {std::string{member.descriptor->flag}, "missing_required_material"});
+            if (member.descriptor.required_group == group)
+                missing.push_back({member.descriptor.flag, "missing_required_material", {}});
     }
     return missing;
 }
@@ -265,7 +285,7 @@ std::vector<SummaryLine> LauncherModel::summary() const {
     for (const auto &value : effective_) {
         SummaryLine line{value.key, value.value, value.source, false};
         if (from_environment(value.key))
-            line.source = minos::ValueSource::environment;
+            line.source = ValueSource::environment;
         line.no_pack = value.key == "pack" && value.value == "none";
         lines.push_back(std::move(line));
     }
@@ -275,17 +295,17 @@ std::vector<SummaryLine> LauncherModel::summary() const {
         if (!present && from_environment(key))
             lines.push_back(
                 {key, std::string{key} == "runtime" ? *environment_.runtime : *environment_.core,
-                 minos::ValueSource::environment, false});
+                 ValueSource::environment, false});
     }
     return lines;
 }
 
-std::optional<minos::ValueSource> LauncherModel::source_of(std::string_view key) const {
+std::optional<ValueSource> LauncherModel::source_of(std::string_view key) const {
     for (const auto &line : summary())
         if (line.key == key)
             return line.source;
     if (from_environment(key))
-        return minos::ValueSource::environment;
+        return ValueSource::environment;
     return std::nullopt;
 }
 
@@ -295,32 +315,31 @@ bool LauncherModel::can_start() const {
 
 void LauncherModel::on_started() {
     active_ = true;
-    phase_ = {minos::RequestPhaseKind::validating, 0};
+    phase_ = {RequestPhaseKind::validating, 0};
     current_take_.reset();
     results_.clear();
     joint_.reset();
     run_issues_.clear();
 }
 
-void LauncherModel::on_phase(minos::RequestPhase phase) {
+void LauncherModel::on_phase(RequestPhase phase) {
     phase_ = phase;
-    if (phase.kind == minos::RequestPhaseKind::preparing ||
-        phase.kind == minos::RequestPhaseKind::running)
+    if (phase.kind == RequestPhaseKind::preparing || phase.kind == RequestPhaseKind::running)
         current_take_ = phase.take_position;
-    if (phase.kind == minos::RequestPhaseKind::closed) {
+    if (phase.kind == RequestPhaseKind::closed) {
         active_ = false;
         current_take_.reset();
     }
 }
 
-void LauncherModel::on_finished(const minos::RequestOutcome &outcome) {
+void LauncherModel::on_finished(const RequestOutcome &outcome) {
     active_ = false;
-    phase_ = {minos::RequestPhaseKind::closed, 0};
+    phase_ = {RequestPhaseKind::closed, 0};
     current_take_.reset();
     results_.clear();
     for (const auto &slot : outcome.per_take) {
         TakeResultRow row;
-        if (const auto *take = std::get_if<minos::TakeOutcome>(&slot)) {
+        if (const auto *take = std::get_if<TakeOutcome>(&slot)) {
             row.position = take->position;
             row.take = take->take;
             row.kind = take->kind;
@@ -331,7 +350,7 @@ void LauncherModel::on_finished(const minos::RequestOutcome &outcome) {
             row.reasons = take->evidence.reasons;
             row.diagnostic = take->playback.diagnostic;
         } else {
-            const auto &pending = std::get<minos::NotStartedTake>(slot);
+            const auto &pending = std::get<NotStartedTake>(slot);
             row.position = pending.position;
             row.take = pending.take;
             row.kind = pending.kind;
@@ -366,14 +385,14 @@ std::vector<std::string> apply_prefill(LauncherModel &model, std::string_view te
         const auto flag = line.substr(0, equals);
         const auto field =
             std::find_if(model.fields().begin(), model.fields().end(),
-                         [flag](const ModelField &f) { return f.descriptor->flag == flag; });
+                         [flag](const ModelField &f) { return f.descriptor.flag == flag; });
         if (equals == std::string_view::npos || !flag.starts_with("--") ||
             field == model.fields().end()) {
             errors.emplace_back(line);
             continue;
         }
         entries.push_back({std::string{flag}, std::string{line.substr(equals + 1)},
-                           field->descriptor->repeatable});
+                           field->descriptor.repeatable});
     }
     if (!errors.empty())
         return errors;

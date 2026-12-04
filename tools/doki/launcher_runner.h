@@ -1,36 +1,46 @@
 #pragma once
 
-#include "check_runner.h"
+#include "doki_types.h"
 
 #include <atomic>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <variant>
 #include <vector>
 
 namespace ayther::doki {
 
-// Spec 002, plan §5.14 (RF-2.1, RF-2.3, RF-2.5): runs one request at a time on a worker
-// thread. The observer events are queued for the interface thread, which drains them each
-// frame; Cancel requests the CancelToken of the running request.
-using RunFunction = std::function<minos::RequestOutcome(
-    const minos::ReplayRequest &, minos::CheckObserver &, minos::CancelToken &)>;
+class CheckObserver {
+  public:
+    virtual ~CheckObserver() = default;
+    virtual void on_phase(RequestPhase phase) = 0;
+    virtual void on_replay_state(const ReplayStateView &state) = 0;
+    virtual void on_take_outcome(const TakeOutcome &outcome) = 0;
+    virtual void on_report(std::string_view line) = 0;
+};
 
-using RunnerEvent = std::variant<minos::RequestPhase, minos::ReplayStateView,
-                                 minos::TakeOutcome, minos::RequestOutcome, std::string>;
+using RunFunction =
+    std::function<RequestOutcome(const DokiRequest &, CheckObserver &, CancelToken &)>;
+
+using RunnerEvent =
+    std::variant<RequestPhase, ReplayStateView, TakeOutcome, RequestOutcome, std::string>;
+
+[[nodiscard]] RequestOutcome run_minos_check_process(const DokiRequest &request,
+                                                     CheckObserver &observer, CancelToken &cancel);
 
 class LauncherRunner final {
   public:
-    explicit LauncherRunner(RunFunction run = &minos::run_check);
+    explicit LauncherRunner(RunFunction run = &run_minos_check_process);
     ~LauncherRunner();
     LauncherRunner(const LauncherRunner &) = delete;
     LauncherRunner &operator=(const LauncherRunner &) = delete;
 
     // False while a request is active: a second activation never starts another run.
-    bool start(minos::ReplayRequest request);
+    bool start(DokiRequest request);
     void cancel() noexcept;
     [[nodiscard]] bool active() const noexcept { return active_.load(); }
     [[nodiscard]] std::vector<RunnerEvent> drain();
@@ -42,7 +52,7 @@ class LauncherRunner final {
 
     RunFunction run_;
     std::thread worker_;
-    std::unique_ptr<minos::CancelToken> cancel_;
+    std::unique_ptr<CancelToken> cancel_;
     std::atomic<bool> active_{};
     std::mutex mutex_;
     std::vector<RunnerEvent> events_;

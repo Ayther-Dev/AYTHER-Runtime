@@ -1,7 +1,6 @@
 #pragma once
 
-#include "check_option_descriptors.h"
-#include "effective_values.h"
+#include "doki_types.h"
 
 #include <span>
 #include <string_view>
@@ -66,9 +65,8 @@ enum class LauncherText {
 [[nodiscard]] std::string_view field_label(LauncherLanguage language,
                                            std::string_view launcher_field) noexcept;
 [[nodiscard]] std::string_view section_title(LauncherLanguage language,
-                                             minos::CheckOptionCategory category) noexcept;
-[[nodiscard]] std::string_view source_text(LauncherLanguage language,
-                                           minos::ValueSource source) noexcept;
+                                             OptionCategory category) noexcept;
+[[nodiscard]] std::string_view source_text(LauncherLanguage language, ValueSource source) noexcept;
 [[nodiscard]] LauncherLanguage parse_launcher_language(std::string_view code) noexcept;
 
 } // namespace ayther::doki
