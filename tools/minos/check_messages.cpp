@@ -164,6 +164,9 @@ constexpr std::array issue_texts{
     IssueText{"runtime_missing_close_at_end_v1",
               "El Runtime no ofrece cerrar la ventana al terminar (close_at_end_v1).",
               "The Runtime does not offer closing the window at the end (close_at_end_v1)."},
+    IssueText{"runtime_protocol_incompatible",
+              "La versión del protocolo del Runtime no es compatible con Minos (se esperaba 2.0).",
+              "The Runtime protocol version is incompatible with Minos (expected 2.0)."},
     IssueText{"runtime_incompatible", "El Runtime no es compatible con esta comprobación.",
               "The Runtime is not compatible with this check."},
     // Pack.

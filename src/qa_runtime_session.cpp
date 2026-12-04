@@ -727,6 +727,11 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
     if (request_bytes == nullptr)
         return qa_protocol_error;
     const auto decoded = qa::decode_request_message(*request_bytes, 1U);
+    if (const auto *error = std::get_if<qa::ControlMessageError>(&decoded);
+        error != nullptr && *error == qa::ControlMessageError::protocol_version_unsupported) {
+        std::fprintf(stderr, "minos_error: protocol_version_unsupported\n");
+        return qa_protocol_error;
+    }
     const auto *pending = std::get_if<qa::Request>(&decoded);
     if (pending == nullptr || pending->take_ids.size() != 1U)
         return qa_protocol_error;

@@ -56,10 +56,11 @@ E enum_field(const toml::table &table, std::string_view key,
     throw CodecError::invalid_field;
 }
 void document(const toml::table &table, std::string_view kind,
-              std::initializer_list<std::string_view> fields) {
+              std::initializer_list<std::string_view> fields, std::int64_t expected_major = 1,
+              std::int64_t expected_minor = 0) {
     require(table["schema_version"].is_integer() && table["schema_minor"].is_integer());
-    require(table["schema_version"].value<std::int64_t>() == 1 &&
-                table["schema_minor"].value<std::int64_t>() == 0,
+    require(table["schema_version"].value<std::int64_t>() == expected_major &&
+                table["schema_minor"].value<std::int64_t>() == expected_minor,
             CodecError::incompatible_version);
     require(text_field(table, "kind") == kind);
     for (const auto &[key, value] : table) {
@@ -113,7 +114,7 @@ EncodeResult to_toml(const Request &request) {
             identity(id);
             takes.push_back(id);
         }
-        toml::table table{{"schema_version", 1},
+        toml::table table{{"schema_version", 2},
                           {"schema_minor", 0},
                           {"kind", "request"},
                           {"request_id", request.request_id},
@@ -170,7 +171,8 @@ DecodeResult<Request> request_from_toml(std::string_view text) {
     return parse<Request>(text, [](const toml::table &table) {
         document(table, "request",
                  {"schema_version", "schema_minor", "kind", "request_id", "session_id",
-                  "conditions_id", "take_ids", "admission", "language", "material_kind"});
+                  "conditions_id", "take_ids", "admission", "language", "material_kind"},
+                 2, 0);
         Request request;
         if (const auto *language = table.get("language")) {
             const auto value = language->value<std::string>();

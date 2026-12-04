@@ -966,6 +966,26 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
     set_tests_properties(minos_runtime_session_v11 PROPERTIES
         LABELS "minos;runtime;protocol;integration"
         TIMEOUT 120 FIXTURES_REQUIRED minos_public_recording)
+    add_executable(minos_protocol_20_rejection_test protocol_20_rejection_test.cpp)
+    target_link_libraries(minos_protocol_20_rejection_test PRIVATE minos_cli
+        minos_transport minos_model_toml)
+    target_compile_features(minos_protocol_20_rejection_test PRIVATE cxx_std_20)
+    set_target_properties(minos_protocol_20_rejection_test PROPERTIES CXX_EXTENSIONS OFF)
+    target_compile_options(minos_protocol_20_rejection_test PRIVATE /W4 /WX /permissive- /EHsc)
+    add_custom_command(TARGET minos_protocol_20_rejection_test POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<IF:$<CONFIG:Debug>,${qa_descriptor_toml_dll_debug},${qa_descriptor_toml_dll_release}>"
+            "$<TARGET_FILE_DIR:minos_protocol_20_rejection_test>" VERBATIM)
+    add_dependencies(minos_protocol_20_rejection_test ayther_runtime synthetic_libretro_core)
+    add_test(NAME minos_protocol_20_rejection_t_proto_2_3
+        COMMAND minos_protocol_20_rejection_test
+            "$<TARGET_FILE:ayther_runtime>"
+            "$<TARGET_FILE:synthetic_libretro_core>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/public-synthetic.aytest"
+            "${CMAKE_CURRENT_BINARY_DIR}/t-proto-2-3/$<CONFIG>")
+    set_tests_properties(minos_protocol_20_rejection_t_proto_2_3 PROPERTIES
+        LABELS "minos;runtime;protocol;integration"
+        TIMEOUT 60)
     # Spec 006 (RF-3, RF-4): the Runtime replays a pad timeline from power-on and from a
     # state, records how it compiled it, and still replays a take without material_kind.
     add_executable(minos_runtime_session_timeline_test runtime_session_timeline_test.cpp)
@@ -1285,6 +1305,23 @@ else()
 endif()
 add_test(NAME minos_code_rename_table COMMAND minos_code_rename_table_test)
 set_tests_properties(minos_code_rename_table PROPERTIES LABELS "minos;unit;contract" TIMEOUT 10)
+
+add_executable(minos_mock_v11_runtime mock_v11_runtime.cpp)
+target_compile_features(minos_mock_v11_runtime PRIVATE cxx_std_20)
+set_target_properties(minos_mock_v11_runtime PROPERTIES CXX_EXTENSIONS OFF)
+if(MSVC)
+    target_compile_options(minos_mock_v11_runtime PRIVATE /W4 /WX /permissive- /EHsc)
+else()
+    target_compile_options(minos_mock_v11_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME minos_protocol_v1_rejected_t_proto_1
+    COMMAND ${CMAKE_COMMAND}
+        "-DCHECK_EXE=$<TARGET_FILE:minos>"
+        "-DMOCK_RUNTIME_EXE=$<TARGET_FILE:minos_mock_v11_runtime>"
+        "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/t-proto-1/$<CONFIG>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/t_proto_1_test.cmake")
+set_tests_properties(minos_protocol_v1_rejected_t_proto_1 PROPERTIES
+    LABELS "minos;cli;protocol;contract" TIMEOUT 30)
 
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)

@@ -285,7 +285,24 @@ RequestPreflight preflight_request(const EffectiveRequest &request) {
                                  : CapabilityReportResult{CapabilityReportError::malformed_report};
         const auto *offer = std::get_if<CapabilitySet>(&decoded);
         CapabilityGate gate;
-        if (offer == nullptr || !gate.negotiate(*offer)) {
+        if (offer != nullptr && !gate.negotiate(*offer) &&
+            gate.check().error == CapabilityError::incompatible_version &&
+            gate.check().contract == ContractKind::runtime) {
+            add_issue(issues, {"--runtime", "runtime_protocol_incompatible"});
+            std::string found_versions;
+            const auto &offered = offer->contracts[static_cast<std::size_t>(ContractKind::runtime)];
+            for (std::size_t i = 0; i < offered.size(); ++i) {
+                if (i != 0U)
+                    found_versions.push_back(',');
+                found_versions +=
+                    std::to_string(offered[i].major) + '.' + std::to_string(offered[i].minor);
+            }
+            if (found_versions.empty())
+                found_versions = "none";
+            result.diagnostics.push_back(
+                "minos_diagnostic: runtime_protocol_incompatible expected=2.0 found=" +
+                found_versions);
+        } else if (offer == nullptr || !gate.negotiate(*offer)) {
             add_issue(issues, {"--runtime", "runtime_incompatible"});
         } else {
             std::uint32_t newest_take = 0;

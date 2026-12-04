@@ -97,7 +97,7 @@ constexpr std::array codes{
     // Core and Runtime.
     "core_invalid", "core_load_failed", "core_platform_mismatch", "core_rejects_rom",
     "core_timing_unknown", "runtime_probe_failed", "runtime_rom_probe_unsupported",
-    "runtime_identity_unavailable", "runtime_missing_protocol_1_1",
+    "runtime_identity_unavailable", "runtime_missing_protocol_1_1", "runtime_protocol_incompatible",
     "runtime_missing_visible_replay_v1", "runtime_missing_inspection_v1", "runtime_incompatible",
     "runtime_missing_timeline_replay_v1", "runtime_missing_take_format_v10",
     // Pack.

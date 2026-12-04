@@ -55,6 +55,10 @@ DecodedControlMessage decode(const std::span<const std::byte> message,
     const auto payload = message.subspan(protocol_header_bytes);
     const std::string_view text{reinterpret_cast<const char *>(payload.data()), payload.size()};
     auto request = request_from_toml(text);
+    if (const auto *error = std::get_if<CodecError>(&request);
+        error != nullptr && *error == CodecError::incompatible_version) {
+        return ControlMessageError::protocol_version_unsupported;
+    }
     if (const auto *value = std::get_if<Request>(&request)) {
         const bool valid_admission =
             (expected_type == MessageType::request && value->admission == Admission::pending) ||

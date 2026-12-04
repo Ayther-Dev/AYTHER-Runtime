@@ -17,6 +17,7 @@ enum class ControlMessageError {
     sequence_mismatch,
     length_mismatch,
     invalid_payload,
+    protocol_version_unsupported,
 };
 
 using EncodedControlMessage = std::variant<std::vector<std::byte>, ControlMessageError>;

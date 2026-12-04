@@ -77,24 +77,16 @@ ProtocolChoice negotiate_runtime_protocol(const CapabilitySet &offer, const Prot
     const auto &runtime = offer.contracts[static_cast<std::size_t>(ContractKind::runtime)];
     const bool v20 =
         std::find(runtime.begin(), runtime.end(), runtime_protocol_v20) != runtime.end();
-    const bool v11 =
-        std::find(runtime.begin(), runtime.end(), runtime_protocol_v11) != runtime.end();
+    if (!v20)
+        return FieldIssue{"--runtime", "runtime_protocol_incompatible"};
     if (presentation == "visible") {
-        if (!v20 && !v11)
-            return FieldIssue{"--runtime", "runtime_missing_protocol_1_1"};
         if (!offers(offer, "visible_replay_v1"))
             return FieldIssue{"--runtime", "runtime_missing_visible_replay_v1"};
         if (!offers(offer, "inspection_v1"))
             return FieldIssue{"--runtime", "runtime_missing_inspection_v1"};
-        return v20 ? runtime_protocol_v20 : runtime_protocol_v11;
-    }
-    if (v20)
         return runtime_protocol_v20;
-    if (v11)
-        return runtime_protocol_v11;
-    if (std::find(runtime.begin(), runtime.end(), runtime_protocol_version) != runtime.end())
-        return runtime_protocol_version;
-    return FieldIssue{"--runtime", "runtime_incompatible"};
+    }
+    return runtime_protocol_v20;
 }
 
 SessionStatus decode_session_status(std::span<const std::byte> message,

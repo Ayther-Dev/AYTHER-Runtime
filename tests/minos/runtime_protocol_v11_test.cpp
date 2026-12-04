@@ -55,27 +55,28 @@ std::vector<std::byte> session_status(std::string_view toml, std::uint64_t seque
 void negotiation() {
     const qa::ContractVersion v10{1, 0};
     const qa::ContractVersion v11{1, 1};
-    const auto full = offer({v10, v11}, {"visible_replay_v1", "inspection_v1"});
+    const qa::ContractVersion v20{2, 0};
+    const auto full = offer({v20}, {"visible_replay_v1", "inspection_v1"});
     const auto visible = qa::negotiate_runtime_protocol(full, "visible");
     expect(std::holds_alternative<qa::ContractVersion>(visible) &&
-               std::get<qa::ContractVersion>(visible) == v11,
-           "C1: visible replay negotiates protocol 1.1");
+               std::get<qa::ContractVersion>(visible) == v20,
+           "RF-1.4: visible replay negotiates protocol 2.0");
     const auto without_inspection =
-        qa::negotiate_runtime_protocol(offer({v10, v11}, {"visible_replay_v1"}), "visible");
+        qa::negotiate_runtime_protocol(offer({v20}, {"visible_replay_v1"}), "visible");
     expect(std::holds_alternative<qa::FieldIssue>(without_inspection) &&
                std::get<qa::FieldIssue>(without_inspection) ==
                    qa::FieldIssue{"--runtime", "runtime_missing_inspection_v1"},
            "C1: visible replay without inspection_v1 is rejected naming it");
     const auto legacy_visible = qa::negotiate_runtime_protocol(
-        offer({v10}, {"visible_replay_v1", "inspection_v1"}), "visible");
+        offer({v10, v11}, {"visible_replay_v1", "inspection_v1"}), "visible");
     expect(std::holds_alternative<qa::FieldIssue>(legacy_visible) &&
-               std::get<qa::FieldIssue>(legacy_visible).code == "runtime_missing_protocol_1_1",
-           "C1: visible replay with a 1.0-only Runtime is rejected");
+               std::get<qa::FieldIssue>(legacy_visible) ==
+                   qa::FieldIssue{"--runtime", "runtime_protocol_incompatible"},
+           "T-PROTO-1: visible replay with a 1.x-only Runtime is rejected");
     // Engine spec 007: a v10 take needs take_format_v10; a v9 take does not.
     {
-        const auto plain = offer({v10, v11}, {"visible_replay_v1", "inspection_v1"});
-        const auto with =
-            offer({v10, v11}, {"visible_replay_v1", "inspection_v1", "take_format_v10"});
+        const auto plain = offer({v20}, {"visible_replay_v1", "inspection_v1"});
+        const auto with = offer({v20}, {"visible_replay_v1", "inspection_v1", "take_format_v10"});
         expect(std::holds_alternative<qa::FieldIssue>(qa::negotiate_runtime_protocol(
                    plain, qa::ProtocolNeeds{"none", false, false, 10U})) &&
                    std::get<qa::FieldIssue>(qa::negotiate_runtime_protocol(
@@ -91,11 +92,10 @@ void negotiation() {
     // Spec 006 (RF-4.4): a request with pad timelines needs timeline_replay_v1; one without
     // them negotiates as before.
     const auto with_timelines = qa::negotiate_runtime_protocol(
-        offer({v10, v11}, {"visible_replay_v1", "inspection_v1", "timeline_replay_v1"}), "none",
-        true);
+        offer({v20}, {"visible_replay_v1", "inspection_v1", "timeline_replay_v1"}), "none", true);
     expect(std::holds_alternative<qa::ContractVersion>(with_timelines) &&
-               std::get<qa::ContractVersion>(with_timelines) == v11,
-           "spec 006 RF-4.4: a timeline request negotiates 1.1 with timeline_replay_v1");
+               std::get<qa::ContractVersion>(with_timelines) == v20,
+           "spec 006 RF-4.4: a timeline request negotiates 2.0 with timeline_replay_v1");
     const auto missing_timelines = qa::negotiate_runtime_protocol(full, "none", true);
     expect(std::holds_alternative<qa::FieldIssue>(missing_timelines) &&
                std::get<qa::FieldIssue>(missing_timelines) ==
@@ -103,16 +103,16 @@ void negotiation() {
            "spec 006 RF-4.4: without timeline_replay_v1 the timeline request names it");
     const auto takes_only = qa::negotiate_runtime_protocol(full, "none", false);
     expect(std::holds_alternative<qa::ContractVersion>(takes_only) &&
-               std::get<qa::ContractVersion>(takes_only) == v11,
+               std::get<qa::ContractVersion>(takes_only) == v20,
            "spec 006 RNF-1: a take request ignores the timeline capability");
     // Spec 006 (RF-7.3): closing the window at the end needs close_at_end_v1; keeping the
     // inspection negotiates as before.
     const auto closing = qa::negotiate_runtime_protocol(
-        offer({v10, v11}, {"visible_replay_v1", "inspection_v1", "close_at_end_v1"}),
+        offer({v20}, {"visible_replay_v1", "inspection_v1", "close_at_end_v1"}),
         qa::ProtocolNeeds{"visible", false, true});
     expect(std::holds_alternative<qa::ContractVersion>(closing) &&
-               std::get<qa::ContractVersion>(closing) == v11,
-           "spec 006 RF-7.3: a request that closes at the end negotiates 1.1 with the capability");
+               std::get<qa::ContractVersion>(closing) == v20,
+           "spec 006 RF-7.3: a request that closes at the end negotiates 2.0 with the capability");
     const auto missing_closing =
         qa::negotiate_runtime_protocol(full, qa::ProtocolNeeds{"visible", false, true});
     expect(std::holds_alternative<qa::FieldIssue>(missing_closing) &&
@@ -123,14 +123,15 @@ void negotiation() {
         qa::negotiate_runtime_protocol(full, qa::ProtocolNeeds{"visible", false, false});
     expect(std::holds_alternative<qa::ContractVersion>(inspecting),
            "spec 006 RF-7.3: a request that keeps the inspection ignores the capability");
-    const auto v20_none = qa::negotiate_runtime_protocol(offer({{2, 0}}, {}), "none");
-    expect(std::holds_alternative<qa::ContractVersion>(v20_none) &&
-               std::get<qa::ContractVersion>(v20_none) == qa::ContractVersion{2, 0},
-           "RF-1.4: without presentation a 2.0 Runtime negotiates 2.0");
+    const auto legacy_none = qa::negotiate_runtime_protocol(offer({v10, v11}, {}), "none");
+    expect(std::holds_alternative<qa::FieldIssue>(legacy_none) &&
+               std::get<qa::FieldIssue>(legacy_none) ==
+                   qa::FieldIssue{"--runtime", "runtime_protocol_incompatible"},
+           "T-PROTO-1: without presentation a 1.x-only Runtime is rejected");
     const auto modern_none = qa::negotiate_runtime_protocol(full, "none");
     expect(std::holds_alternative<qa::ContractVersion>(modern_none) &&
-               std::get<qa::ContractVersion>(modern_none) == v11,
-           "C1: without presentation 1.1 is chosen when offered");
+               std::get<qa::ContractVersion>(modern_none) == v20,
+           "RF-1.4: without presentation 2.0 is chosen when offered");
 }
 
 void replay_state() {
