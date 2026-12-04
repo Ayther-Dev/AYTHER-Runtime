@@ -82,7 +82,11 @@ reference_correspondence_code(ReferenceCorrespondence correspondence) noexcept;
 // TOML inventory with the schema of evidence/rf1-option-inventory-beta8.toml.
 [[nodiscard]] std::string format_check_option_inventory(std::string_view ref,
                                                         std::string_view commit);
-// One line per option, for `audio_qa_usage:` diagnostics.
+// Spec 012 (RF-2.1, plan §2.10): JSON array of OptionDescription and `minos describe --format
+// json`.
+[[nodiscard]] std::string format_check_option_descriptions_json();
+[[nodiscard]] std::string format_describe_json();
+// One line per option, for `minos_usage:` diagnostics.
 [[nodiscard]] std::string format_check_usage();
 
 } // namespace ayther::minos

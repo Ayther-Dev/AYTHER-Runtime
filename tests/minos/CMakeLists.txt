@@ -1355,6 +1355,13 @@ add_test(NAME minos_residual_names_t_ren_1
 set_tests_properties(minos_residual_names_t_ren_1 PROPERTIES
     LABELS "minos;contract" TIMEOUT 15)
 
+add_test(NAME minos_describe_contract
+    COMMAND ${CMAKE_COMMAND}
+        "-DCHECK_EXE=$<TARGET_FILE:minos>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/describe_contract_test.cmake")
+set_tests_properties(minos_describe_contract PROPERTIES
+    LABELS "minos;cli;contract" TIMEOUT 15)
+
 add_executable(minos_assignment_inventory_summary_test
     assignment_inventory_summary_test.cpp)
 target_link_libraries(minos_assignment_inventory_summary_test PRIVATE

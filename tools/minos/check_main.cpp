@@ -170,6 +170,16 @@ int run_options(const std::span<const std::string_view> arguments) {
     return 0;
 }
 
+int run_describe(const std::span<const std::string_view> arguments) {
+    if (arguments.size() != 2U || arguments[0] != "--format" || arguments[1] != "json") {
+        std::cerr << "minos_error: invalid_describe_invocation\n";
+        std::cerr << ayther::minos::format_check_usage() << '\n';
+        return invalid_invocation_exit_code;
+    }
+    std::cout << ayther::minos::format_describe_json();
+    return 0;
+}
+
 // The console client of run_check: every report line goes to stderr, as before, and the
 // messages follow --language (RNF-7).
 class ConsoleObserver final : public ayther::minos::CheckObserver {
@@ -211,6 +221,13 @@ int main(int argc, char **argv) {
         for (int index = 2; index < argc; ++index)
             option_arguments.emplace_back(argv[index] != nullptr ? argv[index] : "");
         return run_options(option_arguments);
+    }
+    if (argc >= 2 && std::string_view{argv[1]} == "describe") {
+        std::vector<std::string_view> describe_arguments;
+        describe_arguments.reserve(static_cast<std::size_t>(argc - 2));
+        for (int index = 2; index < argc; ++index)
+            describe_arguments.emplace_back(argv[index] != nullptr ? argv[index] : "");
+        return run_describe(describe_arguments);
     }
     if (argc < 2 || std::string_view{argv[1]} != "check") {
         std::cerr << "minos_error: invalid_invocation: expected command 'check'\n";

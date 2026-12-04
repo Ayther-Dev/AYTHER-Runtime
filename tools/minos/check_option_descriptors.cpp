@@ -594,6 +594,92 @@ std::string format_check_option_inventory(std::string_view ref, std::string_view
     return output.str();
 }
 
+namespace {
+
+void write_json_quoted(std::ostringstream &output, std::string_view value) {
+    output << '"';
+    for (const unsigned char ch : value) {
+        switch (ch) {
+        case '"':
+            output << "\\\"";
+            break;
+        case '\\':
+            output << "\\\\";
+            break;
+        case '\b':
+            output << "\\b";
+            break;
+        case '\f':
+            output << "\\f";
+            break;
+        case '\n':
+            output << "\\n";
+            break;
+        case '\r':
+            output << "\\r";
+            break;
+        case '\t':
+            output << "\\t";
+            break;
+        default:
+            output << static_cast<char>(ch);
+            break;
+        }
+    }
+    output << '"';
+}
+
+} // namespace
+
+std::string format_check_option_descriptions_json() {
+    std::ostringstream output;
+    output << '[';
+    for (std::size_t index = 0; index < descriptors.size(); ++index) {
+        if (index != 0U)
+            output << ',';
+        const auto &d = descriptors[index];
+        output << "{\"id\":";
+        write_json_quoted(output, d.id);
+        output << ",\"flag\":";
+        write_json_quoted(output, d.flag);
+        output << ",\"kind\":";
+        write_json_quoted(output, check_option_kind_code(d.kind));
+        if (!d.values.empty()) {
+            output << ",\"values\":[";
+            for (std::size_t v = 0; v < d.values.size(); ++v) {
+                if (v != 0U)
+                    output << ',';
+                write_json_quoted(output, d.values[v]);
+            }
+            output << ']';
+        }
+        if (!d.default_value.empty()) {
+            output << ",\"default\":";
+            write_json_quoted(output, d.default_value);
+        }
+        output << ",\"repeatable\":" << (d.repeatable ? "true" : "false")
+               << ",\"required\":" << (d.required ? "true" : "false") << ",\"depends_on\":[";
+        for (std::size_t dep = 0; dep < d.depends_on.size(); ++dep) {
+            if (dep != 0U)
+                output << ',';
+            write_json_quoted(output, d.depends_on[dep]);
+        }
+        output << "],\"category\":";
+        write_json_quoted(output, check_option_category_code(d.category));
+        output << ",\"side\":";
+        write_json_quoted(output, check_option_side_code(d.side));
+        output << ",\"description_en\":";
+        write_json_quoted(output, d.description_en);
+        output << '}';
+    }
+    output << ']';
+    return output.str();
+}
+
+std::string format_describe_json() {
+    return "{\"contract\":\"1.0\",\"options\":" + format_check_option_descriptions_json() + "}\n";
+}
+
 std::string format_check_usage() {
     std::ostringstream output;
     output << "minos_usage: minos check";
