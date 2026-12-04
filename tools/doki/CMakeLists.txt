@@ -4,7 +4,8 @@ find_package(tomlplusplus 3.4.0 EXACT CONFIG REQUIRED)
 
 add_library(doki_model STATIC
     doki_json.cpp doki_types.cpp environment_resolver.cpp launcher_messages.cpp
-    launcher_model.cpp launcher_runner.cpp launcher_view.cpp serve_client.cpp)
+    launcher_model.cpp launcher_runner.cpp launcher_view.cpp serve_client.cpp
+    validation_controller.cpp)
 target_include_directories(doki_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(doki_model PUBLIC cxx_std_20)
 target_link_libraries(doki_model PRIVATE tomlplusplus::tomlplusplus)

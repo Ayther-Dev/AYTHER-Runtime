@@ -66,6 +66,8 @@ constexpr std::array texts{
          "The request was not played entirely and linearly"},
     Text{LauncherText::not_a_visual_evaluation, "Un resultado técnico no es una evaluación visual",
          "A technical result is not a visual evaluation"},
+    Text{LauncherText::validation_unavailable, "Validación no disponible",
+         "Validation unavailable"},
 };
 
 struct FieldText {

@@ -16,6 +16,7 @@ doki_test(launcher_runner)
 doki_test(launcher_view "$<TARGET_FILE:minos>")
 doki_test(serve_client "$<TARGET_FILE:minos>")
 doki_test(describe_dynamic)
+doki_test(validation_cycle)
 # BR-171: regenerates the correspondence with the beta.8 inventory in the build tree.
 add_executable(doki_option_coverage_tests
     option_coverage_test.cpp

@@ -57,6 +57,7 @@ enum class LauncherText {
     joint_linear_complete,
     joint_not_linear_complete,
     not_a_visual_evaluation,
+    validation_unavailable,
 };
 
 [[nodiscard]] std::span<const LauncherText> all_launcher_texts() noexcept;

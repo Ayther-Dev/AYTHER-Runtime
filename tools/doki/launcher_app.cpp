@@ -9,6 +9,7 @@
 #include "launcher_runner.h"
 #include "launcher_view.h"
 #include "serve_client.h"
+#include "validation_controller.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -190,7 +191,50 @@ std::string base_directory() {
 class LauncherApp final {
   public:
     explicit LauncherApp(SDL_Window *window)
-        : window_(window), serve_(la::discover_minos_executable(base_directory())) {
+        : window_(window), serve_(la::discover_minos_executable(base_directory())),
+          validation_([this](std::string_view level, std::uint64_t token,
+                             const la::DokiRequest &request) {
+              la::PreflightResult result;
+              const std::string payload =
+                  "{\"contract\":\"1.0\",\"op\":\"validate\",\"level\":" + la::json_escape(level) +
+                  ",\"token\":" + std::to_string(token) +
+                  ",\"request\":" + request.to_json_object() + "}";
+              const auto resp = serve_.request_json(payload);
+              if (!resp) {
+                  result.ok = false;
+                  result.issues.push_back({"", "serve_unavailable", {}});
+                  return result;
+              }
+              result.ok = resp->get_bool("ok").value_or(false);
+              if (const auto *fields = resp->get_array("fields")) {
+                  for (const auto &f : *fields) {
+                      const auto id = std::string(f.get_string("id").value_or(""));
+                      std::string flag = id.empty() ? std::string{} : "--" + id;
+                      for (const auto &mf : model_.fields()) {
+                          if (mf.descriptor.id == id) {
+                              flag = mf.descriptor.flag;
+                              break;
+                          }
+                      }
+                      if (const auto *codes = f.get_array("codes")) {
+                          for (const auto &c : *codes) {
+                              if (c.is_string()) {
+                                  result.issues.push_back(
+                                      {flag, std::get<std::string>(c.data), {}});
+                              }
+                          }
+                      }
+                      if (const auto *diags = f.get_array("diagnostics")) {
+                          for (const auto &d : *diags) {
+                              if (d.is_string()) {
+                                  result.diagnostics.push_back(std::get<std::string>(d.data));
+                              }
+                          }
+                      }
+                  }
+              }
+              return result;
+          }) {
         if (serve_.ensure_connected()) {
             if (const auto desc =
                     serve_.request_json("{\"contract\":\"1.0\",\"op\":\"describe\"}")) {
@@ -203,48 +247,9 @@ class LauncherApp final {
     void frame() {
         apply_dialogs();
         drain_runner();
+        validation_.poll(model_);
         if (model_.needs_validation() && !model_.active() && !ImGui::IsAnyItemActive()) {
-            model_.revalidate([this](const la::DokiRequest &request) {
-                la::PreflightResult result;
-                const std::string payload = "{\"contract\":\"1.0\",\"op\":\"validate\",\"level\":"
-                                            "\"materials\",\"token\":1,\"request\":" +
-                                            request.to_json_object() + "}";
-                const auto resp = serve_.request_json(payload);
-                if (!resp) {
-                    result.ok = false;
-                    result.issues.push_back({"", "serve_unavailable", {}});
-                    return result;
-                }
-                result.ok = resp->get_bool("ok").value_or(false);
-                if (const auto *fields = resp->get_array("fields")) {
-                    for (const auto &f : *fields) {
-                        const auto id = std::string(f.get_string("id").value_or(""));
-                        std::string flag = id.empty() ? std::string{} : "--" + id;
-                        for (const auto &mf : model_.fields()) {
-                            if (mf.descriptor.id == id) {
-                                flag = mf.descriptor.flag;
-                                break;
-                            }
-                        }
-                        if (const auto *codes = f.get_array("codes")) {
-                            for (const auto &c : *codes) {
-                                if (c.is_string()) {
-                                    result.issues.push_back(
-                                        {flag, std::get<std::string>(c.data), {}});
-                                }
-                            }
-                        }
-                        if (const auto *diags = f.get_array("diagnostics")) {
-                            for (const auto &d : *diags) {
-                                if (d.is_string()) {
-                                    result.diagnostics.push_back(std::get<std::string>(d.data));
-                                }
-                            }
-                        }
-                    }
-                }
-                return result;
-            });
+            validation_.begin_validation(model_.request());
         }
         language_ = la::parse_launcher_language(model_.value("--language"));
 
@@ -496,6 +501,10 @@ class LauncherApp final {
         auto issues = model_.missing_required();
         issues.insert(issues.end(), model_.issues().begin(), model_.issues().end());
         issues.insert(issues.end(), model_.run_issues().begin(), model_.run_issues().end());
+        if (model_.validation_unavailable()) {
+            ImGui::TextColored(error_colour, "%s",
+                               std::string{text(la::LauncherText::validation_unavailable)}.c_str());
+        }
         if (issues.empty())
             return;
         ImGui::SeparatorText(std::string{text(la::LauncherText::issues_title)}.c_str());
@@ -558,6 +567,7 @@ class LauncherApp final {
     SDL_Window *window_;
     la::ServeClient serve_;
     la::LauncherModel model_;
+    la::ValidationController validation_;
     la::LauncherRunner runner_;
     DialogQueue dialogs_;
     la::LauncherLanguage language_{la::LauncherLanguage::spanish};

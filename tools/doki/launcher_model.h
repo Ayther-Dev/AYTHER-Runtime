@@ -96,6 +96,10 @@ class LauncherModel final {
 
     // RF-1.7, RF-2.2: any change requires a new preflight before starting.
     void revalidate(const Preflighter &preflight);
+    bool apply_validation_result(std::uint64_t token, std::uint64_t current_token,
+                                 PreflightResult result);
+    void set_validation_unavailable(bool unavailable) noexcept;
+    [[nodiscard]] bool validation_unavailable() const noexcept { return validation_unavailable_; }
     [[nodiscard]] bool needs_validation() const noexcept { return dirty_; }
     [[nodiscard]] const std::vector<FieldIssue> &issues() const noexcept { return issues_; }
     [[nodiscard]] std::optional<std::string> issue_of(std::string_view flag) const;
@@ -138,6 +142,7 @@ class LauncherModel final {
     std::vector<FieldIssue> issues_;
     std::vector<std::string> diagnostics_;
     bool dirty_{true};
+    bool validation_unavailable_{};
     bool active_{};
     RequestPhase phase_{};
     std::optional<std::size_t> current_take_;

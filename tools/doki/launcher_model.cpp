@@ -258,6 +258,24 @@ void LauncherModel::revalidate(const Preflighter &preflight) {
     issues_ = std::move(result.issues);
     diagnostics_ = std::move(result.diagnostics);
     dirty_ = false;
+    validation_unavailable_ = false;
+}
+
+bool LauncherModel::apply_validation_result(std::uint64_t token, std::uint64_t current_token,
+                                            PreflightResult result) {
+    if (token != current_token) {
+        return false;
+    }
+    effective_ = std::move(result.effective);
+    issues_ = std::move(result.issues);
+    diagnostics_ = std::move(result.diagnostics);
+    dirty_ = false;
+    validation_unavailable_ = false;
+    return true;
+}
+
+void LauncherModel::set_validation_unavailable(bool unavailable) noexcept {
+    validation_unavailable_ = unavailable;
 }
 
 std::optional<std::string> LauncherModel::issue_of(std::string_view flag) const {
@@ -310,7 +328,8 @@ std::optional<ValueSource> LauncherModel::source_of(std::string_view key) const 
 }
 
 bool LauncherModel::can_start() const {
-    return !active_ && !dirty_ && missing_required().empty() && issues_.empty();
+    return !active_ && !dirty_ && !validation_unavailable_ && missing_required().empty() &&
+           issues_.empty();
 }
 
 void LauncherModel::on_started() {
