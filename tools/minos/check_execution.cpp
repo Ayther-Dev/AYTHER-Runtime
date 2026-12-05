@@ -153,7 +153,9 @@ void append_value_argument(std::vector<std::wstring> &arguments, const std::wstr
 std::vector<std::wstring>
 runtime_replay_arguments(const EffectiveRequest &request, const std::string_view control_token,
                          const std::string_view data_token, const std::string_view run_id,
-                         const std::size_t take_position, const bool last_take) {
+                         const std::size_t take_position, const bool last_take,
+                         const std::string_view compiled_timeline_path,
+                         const std::string_view compiled_timeline_sha256) {
     std::vector<std::wstring> arguments{L"--qa-session",
                                         L"--qa-control-channel",
                                         wide(std::string{control_token}),
@@ -200,6 +202,14 @@ runtime_replay_arguments(const EffectiveRequest &request, const std::string_view
     // Spec 006 (RF-7.3): the window closes itself after the confirmed natural end.
     if (request.at_end == "close")
         arguments.emplace_back(L"--qa-close-at-end");
+    if (!compiled_timeline_path.empty()) {
+        arguments.emplace_back(L"--qa-compiled-timeline");
+        arguments.push_back(wide(std::string{compiled_timeline_path}));
+        if (!compiled_timeline_sha256.empty()) {
+            arguments.emplace_back(L"--qa-compiled-timeline-sha256");
+            arguments.push_back(wide(std::string{compiled_timeline_sha256}));
+        }
+    }
     return arguments;
 }
 
@@ -277,7 +287,7 @@ CheckExecutionResult execute_check_replay(const EffectiveRequest &effective, con
         const auto arguments = runtime_replay_arguments(
             effective, inherited_data_channel_token(channels->runtime_read.get()),
             inherited_data_channel_token(data->runtime_write.get()), run_id, control.take_position,
-            control.last_take);
+            control.last_take, control.compiled_timeline_path, control.compiled_timeline_sha256);
         const std::array<NativeChannelHandle, 2> inherited{channels->runtime_read.get(),
                                                            data->runtime_write.get()};
         if (effective.presentation == "none")

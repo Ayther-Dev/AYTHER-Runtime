@@ -68,6 +68,9 @@ struct ReplayExecutionControl {
     // C1-3, plan §5.11: the position of the take and whether it is the last one.
     std::size_t take_position{};
     bool last_take{};
+    // Spec 012 (RF-5.2, A-7): pinned compiled timeline passed to both sides.
+    std::string compiled_timeline_path{};
+    std::string compiled_timeline_sha256{};
 };
 
 // RNF-5: the cessation of a take is confirmed only after its process exited and its
@@ -86,10 +89,10 @@ struct ReplayCessation {
 // some source gives it.
 // BR-135 (contracts.md C1-3, plan §5.11): the position of the take in the request and whether
 // it is the last one.
-[[nodiscard]] std::vector<std::wstring>
-runtime_replay_arguments(const EffectiveRequest &request, std::string_view control_token,
-                         std::string_view data_token, std::string_view run_id,
-                         std::size_t take_position = 0U, bool last_take = false);
+[[nodiscard]] std::vector<std::wstring> runtime_replay_arguments(
+    const EffectiveRequest &request, std::string_view control_token, std::string_view data_token,
+    std::string_view run_id, std::size_t take_position = 0U, bool last_take = false,
+    std::string_view compiled_timeline_path = {}, std::string_view compiled_timeline_sha256 = {});
 
 [[nodiscard]] CheckExecutionResult execute_check_replay(const EffectiveRequest &effective,
                                                         const Request &request, std::string run_id,

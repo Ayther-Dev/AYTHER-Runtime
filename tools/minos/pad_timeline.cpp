@@ -749,4 +749,95 @@ std::filesystem::path timeline_fm_sidecar_path(const std::filesystem::path &stat
     return sidecar;
 }
 
+std::vector<std::byte> encode_compiled_timeline(const CompiledTimeline &compiled) {
+    std::vector<std::byte> out;
+    const std::string_view magic = "AYTHTL01";
+    out.reserve(8U + 8U + 8U + 8U + compiled.input_bytes.size() + 8U + compiled.spans.size() * 24U);
+    for (const char ch : magic)
+        out.push_back(static_cast<std::byte>(static_cast<unsigned char>(ch)));
+    auto push_le = [&out](auto val) {
+        for (std::size_t i = 0; i < sizeof(val); ++i) {
+            out.push_back(static_cast<std::byte>(val & 0xffU));
+            val >>= 8U;
+        }
+    };
+    std::uint64_t fps_bits{};
+    static_assert(sizeof(double) == sizeof(std::uint64_t));
+    std::memcpy(&fps_bits, &compiled.fps, sizeof(fps_bits));
+    push_le(fps_bits);
+    push_le(static_cast<std::uint64_t>(compiled.frames));
+    push_le(static_cast<std::uint64_t>(compiled.input_bytes.size()));
+    for (const std::byte b : compiled.input_bytes)
+        out.push_back(b);
+    push_le(static_cast<std::uint64_t>(compiled.spans.size()));
+    for (const auto &span : compiled.spans) {
+        push_le(static_cast<std::uint64_t>(span.first_frame));
+        push_le(static_cast<std::uint64_t>(span.frames));
+        push_le(static_cast<std::uint64_t>(span.step));
+    }
+    return out;
+}
+
+std::optional<CompiledTimeline> decode_compiled_timeline(std::span<const std::byte> bytes) {
+    const std::string_view magic = "AYTHTL01";
+    if (bytes.size() < 8U + 8U + 8U + 8U + 8U)
+        return std::nullopt;
+    for (std::size_t i = 0; i < magic.size(); ++i) {
+        if (std::to_integer<char>(bytes[i]) != magic[i])
+            return std::nullopt;
+    }
+    auto read_u64 = [bytes](std::size_t offset) -> std::uint64_t {
+        std::uint64_t val{};
+        for (std::size_t i = 0; i < 8U; ++i)
+            val |= static_cast<std::uint64_t>(std::to_integer<std::uint8_t>(bytes[offset + i]))
+                   << (i * 8U);
+        return val;
+    };
+    std::size_t offset = 8U;
+    const std::uint64_t fps_bits = read_u64(offset);
+    offset += 8U;
+    double fps{};
+    std::memcpy(&fps, &fps_bits, sizeof(fps));
+    const std::uint64_t frames = read_u64(offset);
+    offset += 8U;
+    const std::uint64_t input_size = read_u64(offset);
+    offset += 8U;
+    if (!(fps > 0.0) || frames == 0U || frames > max_recording_frames ||
+        input_size != frames * sizeof(std::uint16_t) || input_size > bytes.size() - offset) {
+        return std::nullopt;
+    }
+    CompiledTimeline out;
+    out.fps = fps;
+    out.frames = static_cast<std::uint32_t>(frames);
+    out.input_bytes.resize(static_cast<std::size_t>(input_size));
+    out.buttons.resize(static_cast<std::size_t>(frames));
+    for (std::size_t i = 0; i < out.input_bytes.size(); ++i)
+        out.input_bytes[i] = bytes[offset + i];
+    for (std::size_t f = 0; f < out.buttons.size(); ++f) {
+        const auto lo = std::to_integer<std::uint16_t>(out.input_bytes[f * 2U]);
+        const auto hi = std::to_integer<std::uint16_t>(out.input_bytes[f * 2U + 1U]);
+        out.buttons[f] = static_cast<std::uint16_t>(lo | (hi << 8U));
+    }
+    offset += static_cast<std::size_t>(input_size);
+    if (bytes.size() - offset < 8U)
+        return std::nullopt;
+    const std::uint64_t span_count = read_u64(offset);
+    offset += 8U;
+    if (span_count > max_recording_frames || span_count * 24U != bytes.size() - offset)
+        return std::nullopt;
+    out.spans.reserve(static_cast<std::size_t>(span_count));
+    for (std::uint64_t i = 0; i < span_count; ++i) {
+        const auto first_frame = read_u64(offset);
+        const auto frame_count = read_u64(offset + 8U);
+        const auto step_index = read_u64(offset + 16U);
+        offset += 24U;
+        if (first_frame + frame_count > frames)
+            return std::nullopt;
+        out.spans.push_back({static_cast<std::size_t>(step_index),
+                             static_cast<std::uint32_t>(first_frame),
+                             static_cast<std::uint32_t>(frame_count)});
+    }
+    return out;
+}
+
 } // namespace ayther::minos

@@ -77,7 +77,7 @@ std::string qa_capabilities_report() {
     // Spec 006 (RF-4.4): pad timelines drive the game instead of a take; (RF-7.3): the
     // window can close itself after the natural end.
     report.append(
-        R"(,"visible_replay_v1","inspection_v1","timeline_replay_v1","close_at_end_v1","provider_libretro_v1")");
+        R"(,"visible_replay_v1","inspection_v1","timeline_replay_v1","close_at_end_v1","provider_libretro_v1","compile_fps_v1")");
 #if defined(AYTHER_TESSERA_NATIVE_PROVIDER) && AYTHER_TESSERA_NATIVE_PROVIDER
     {
         std::vector<ayther::engine::NativeBackendInfo> backends;

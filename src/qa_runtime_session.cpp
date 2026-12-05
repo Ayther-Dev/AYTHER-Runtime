@@ -1011,11 +1011,42 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
             }
         }
         if (timeline_material) {
-            // Spec 006 (RF-4.1): seconds become frames with the timing this core reports.
-            auto compiled = qa::compile_pad_timeline(timeline.parsed, effective_fps);
-            if (compiled.error != qa::TimelineCompileError::none)
-                return fail_session("timeline_compile_failed");
-            timeline.compiled = std::move(compiled.compiled);
+            if (!options.qa_compiled_timeline.empty()) {
+                std::ifstream compiled_in(options.qa_compiled_timeline, std::ios::binary);
+                if (!compiled_in)
+                    return fail_session("compiled_timeline_contract_failed");
+                std::vector<std::byte> compiled_bytes;
+                char buf[4096];
+                while (compiled_in.read(buf, sizeof(buf)) || compiled_in.gcount() > 0) {
+                    const auto n = static_cast<std::size_t>(compiled_in.gcount());
+                    for (std::size_t i = 0; i < n; ++i)
+                        compiled_bytes.push_back(static_cast<std::byte>(buf[i]));
+                }
+                const auto sha = qa::identify_content(compiled_bytes).sha256;
+                static constexpr std::string_view hex_digits = "0123456789abcdef";
+                std::string sha_hex;
+                sha_hex.reserve(64U);
+                for (const std::uint8_t b : sha) {
+                    sha_hex.push_back(hex_digits[(b >> 4U) & 0x0fU]);
+                    sha_hex.push_back(hex_digits[b & 0x0fU]);
+                }
+                if (options.qa_compiled_timeline_sha256.empty() ||
+                    sha_hex != options.qa_compiled_timeline_sha256) {
+                    return fail_session("compiled_timeline_contract_failed");
+                }
+                const auto decoded = qa::decode_compiled_timeline(compiled_bytes);
+                if (!decoded)
+                    return fail_session("compiled_timeline_contract_failed");
+                timeline.compiled = *decoded;
+            } else {
+                const double compile_fps =
+                    options.qa_compile_fps > 0.0 ? options.qa_compile_fps : effective_fps;
+                // Spec 006 (RF-4.1): seconds become frames with the timing this core reports.
+                auto compiled = qa::compile_pad_timeline(timeline.parsed, compile_fps);
+                if (compiled.error != qa::TimelineCompileError::none)
+                    return fail_session("timeline_compile_failed");
+                timeline.compiled = std::move(compiled.compiled);
+            }
             frames = timeline.compiled.frames;
             result.recording_frames = frames;
             controller = ri::InspectionController{frames, false};

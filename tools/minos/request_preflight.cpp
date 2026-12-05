@@ -3,11 +3,13 @@
 #include "capability_gate.h"
 #include "capability_report.h"
 #include "check_option_descriptors.h"
+#include "content_hash.h"
 #include "family_list.h"
 #include "model_limits.h"
 #include "pad_timeline.h"
 #include "provider_probe.h"
 #include "recording_header.h"
+#include "replay_duration_limit.h"
 #include "state_inspection.h"
 
 #include <algorithm>
@@ -715,6 +717,112 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
         }
     }
 
+    // Spec 012 (RF-5.3, A-5): validate side b materials & .fm symmetry in compare mode.
+    std::vector<MaterialPin> b_timeline_states;
+    std::vector<MaterialPin> b_timeline_fm_sidecars;
+    if (request.compare && b_execution_identity) {
+        for (std::size_t index = 0; index < timeline_facts.size(); ++index) {
+            const auto &facts = timeline_facts[index];
+            if (facts.start != TimelineStartKind::state) {
+                continue;
+            }
+            const auto position = request.takes.size() + index;
+            const auto field = timeline_field(index);
+            std::filesystem::path b_state_path = facts.state_path;
+            if (facts.timeline.format_version == TimelineFormatVersion::v2_0) {
+                const auto resolved_b = resolve_timeline_state_for_core(
+                    facts.timeline, facts.timeline_file, b_execution_identity->core.family,
+                    b_execution_identity->core.declared_version);
+                if (!resolved_b.ok) {
+                    add_issue(issues, {field, "timeline_state_missing_for_core"});
+                    result.diagnostics.push_back(
+                        "minos_diagnostic: timeline_state_missing_for_core field=" + field +
+                        " position=" + std::to_string(position) + " side=b " +
+                        resolved_b.diagnostic);
+                    continue;
+                }
+                b_state_path = resolved_b.state_path;
+                auto b_pin =
+                    pin_material(MaterialPinRole::timeline_state, field, b_state_path, position);
+                if (std::holds_alternative<MaterialIssue>(b_pin)) {
+                    add_issue(issues, {field, "timeline_state_unavailable"});
+                    result.diagnostics.push_back(
+                        "minos_diagnostic: timeline_state_unavailable field=" + field +
+                        " position=" + std::to_string(position) + " side=b");
+                    continue;
+                }
+                b_timeline_states.push_back(std::get<MaterialPin>(std::move(b_pin)));
+            }
+            std::error_code exists_ec;
+            if (!b_state_path.empty() &&
+                std::filesystem::is_regular_file(b_state_path, exists_ec)) {
+                const auto b_state_insp = inspect_state_file(b_state_path);
+                const auto b_compat = check_state_against_probe(
+                    b_state_insp, b_execution_identity->core.provider,
+                    b_execution_identity->core.family, b_execution_identity->core.binary_digest,
+                    b_execution_identity->core.config_digest, b_tessera_content_digest);
+                if (b_compat.error != StateCompatibilityError::none) {
+                    const auto code = std::string{timeline_state_issue_code(b_compat.error)};
+                    add_issue(issues, {field, code});
+                    result.diagnostics.push_back("minos_diagnostic: " + code + " field=" + field +
+                                                 " position=" + std::to_string(position) +
+                                                 " side=b state_family=" + b_compat.state_family +
+                                                 " target_family=" + b_compat.target_family + " " +
+                                                 b_compat.detail);
+                }
+                const auto b_sidecar_path = timeline_fm_sidecar_path(b_state_path);
+                std::error_code ignored;
+                const bool has_fm_a = !facts.fm_sidecar.empty();
+                const bool has_fm_b = std::filesystem::is_regular_file(b_sidecar_path, ignored);
+                if (has_fm_a != has_fm_b) {
+                    add_issue(issues, {field, "compare_fm_sidecar_asymmetric"});
+                    result.diagnostics.push_back(
+                        "minos_diagnostic: compare_fm_sidecar_asymmetric field=" + field +
+                        " position=" + std::to_string(position));
+                } else if (has_fm_b) {
+                    auto b_sidecar =
+                        pin_material_content(MaterialPinRole::timeline_fm_sidecar, field,
+                                             b_sidecar_path, position, timeline_fm_sidecar_bytes);
+                    const auto *pinned_b_sidecar = std::get_if<PinnedContent>(&b_sidecar);
+                    if (pinned_b_sidecar == nullptr ||
+                        pinned_b_sidecar->bytes.size() != timeline_fm_sidecar_bytes) {
+                        add_issue(issues, {field, "timeline_fm_sidecar_invalid"});
+                        result.diagnostics.push_back(
+                            "minos_diagnostic: timeline_fm_sidecar_invalid field=" + field +
+                            " position=" + std::to_string(position) + " side=b");
+                    } else {
+                        b_timeline_fm_sidecars.push_back(pinned_b_sidecar->pin);
+                    }
+                }
+            }
+        }
+        for (const auto &ts : take_state_facts) {
+            if (ts.provenance.has_value() &&
+                ts.provenance->emulator_id != b_execution_identity->core.family) {
+                add_issue(issues, {ts.field, "take_state_core_mismatch"});
+                result.diagnostics.push_back(
+                    "minos_diagnostic: take_state_core_mismatch field=" + ts.field +
+                    " side=b provenance_family=" + ts.provenance->emulator_id +
+                    " target_family=" + b_execution_identity->core.family);
+                continue;
+            }
+            if (ts.state.has_value()) {
+                const auto b_compat = check_state_against_probe(
+                    *ts.state, b_execution_identity->core.provider,
+                    b_execution_identity->core.family, b_execution_identity->core.binary_digest,
+                    b_execution_identity->core.config_digest, b_tessera_content_digest);
+                if (b_compat.error != StateCompatibilityError::none) {
+                    const auto code = std::string{take_state_issue_code(b_compat.error)};
+                    add_issue(issues, {ts.field, code});
+                    result.diagnostics.push_back(
+                        "minos_diagnostic: " + code + " field=" + ts.field +
+                        " side=b state_family=" + b_compat.state_family +
+                        " target_family=" + b_compat.target_family + " " + b_compat.detail);
+                }
+            }
+        }
+    }
+
     std::optional<PackProbe> pack_probe;
     if (identity && pack && trust_registry_valid) {
         const std::optional<std::filesystem::path> registry =
@@ -747,6 +855,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                 add_issue(issues, {take_field(takes[index].position), std::move(*code)});
         }
     }
+    std::vector<CompiledTimelinePin> compiled_timelines;
     if (core_probe && !core_issue(*core_probe, request.rom)) {
         for (std::size_t index = 0; index < take_facts.size(); ++index) {
             if (auto issue =
@@ -756,13 +865,99 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                 add_issue(issues, std::move(*issue));
             }
         }
-        // Spec 006 (RF-2.4): the timeline compiled with the timing of this core fits too.
+        // Spec 006 (RF-2.4) & Spec 012 (RF-5.2, A-7): compile each timeline once at side a's fps.
         for (std::size_t index = 0; index < timeline_facts.size(); ++index) {
             if (auto issue = timeline_duration_issue(timeline_facts[index].timeline,
                                                      core_probe->timing_fps)) {
                 if (issue->field == "--timeline")
                     issue->field = timelines[index].field;
                 add_issue(issues, std::move(*issue));
+            } else if (core_probe->timing_fps && *core_probe->timing_fps > 0.0) {
+                const auto compiled =
+                    compile_pad_timeline(timeline_facts[index].timeline, *core_probe->timing_fps);
+                if (compiled.error == TimelineCompileError::none) {
+                    auto encoded = encode_compiled_timeline(compiled.compiled);
+                    const auto sha = sha256_hex(identify_content(encoded).sha256);
+                    compiled_timelines.push_back(
+                        {compiled.compiled, std::move(encoded), std::move(sha)});
+                }
+            }
+        }
+    }
+
+    // Spec 012 (RF-5.2, RF-5.7, A-5): compare timing & blocking axes preflight.
+    if (request.compare) {
+        auto resolve_region = [](const std::optional<ProviderProbe> &pp,
+                                 const std::optional<CoreProbe> &cp) -> std::string {
+            if (pp && !pp->video_region.empty() && pp->video_region != "unknown")
+                return pp->video_region;
+            if (cp && cp->timing_fps && *cp->timing_fps > 0.0)
+                return *cp->timing_fps <= 52.0 ? "pal" : "ntsc";
+            return "unknown";
+        };
+        const std::string region_a = resolve_region(a_provider_probe, core_probe);
+        const std::string region_b = resolve_region(b_provider_probe, b_core_probe);
+        if (!core_probe || !core_probe->timing_fps || *core_probe->timing_fps <= 0.0 ||
+            region_a == "unknown") {
+            add_issue(issues, {"--provider", "provider_timing_unavailable"});
+            result.diagnostics.push_back("minos_diagnostic: provider_timing_unavailable side=a");
+        }
+        if (!b_core_probe || !b_core_probe->timing_fps || *b_core_probe->timing_fps <= 0.0 ||
+            region_b == "unknown") {
+            add_issue(issues, {"--b-provider", "provider_timing_unavailable"});
+            result.diagnostics.push_back("minos_diagnostic: provider_timing_unavailable side=b");
+        }
+        if (region_a != "unknown" && region_b != "unknown" && region_a != region_b) {
+            add_issue(issues, {"--compare", "compare_timing_mismatch"});
+            result.diagnostics.push_back("minos_diagnostic: compare_timing_mismatch region_a=" +
+                                         region_a + " region_b=" + region_b);
+        }
+        if (b_core_probe && b_core_probe->timing_fps && *b_core_probe->timing_fps > 0.0) {
+            for (std::size_t index = 0; index < take_facts.size(); ++index) {
+                if (auto issue = take_duration_issue(take_facts[index].frame_count,
+                                                     b_core_probe->timing_fps)) {
+                    const auto f =
+                        issue->field == "--take" ? take_field(takes[index].position) : issue->field;
+                    add_issue(issues, {f, issue->code});
+                    result.diagnostics.push_back("minos_diagnostic: " + issue->code +
+                                                 " side=b field=" + f);
+                }
+            }
+            for (std::size_t index = 0;
+                 index < compiled_timelines.size() && index < timelines.size(); ++index) {
+                const auto dur = validate_replay_duration(compiled_timelines[index].compiled.frames,
+                                                          *b_core_probe->timing_fps);
+                if (dur.error != ReplayDurationError::none) {
+                    const std::string code = dur.error == ReplayDurationError::duration_too_long
+                                                 ? "timeline_too_long"
+                                                 : "timeline_empty";
+                    add_issue(issues, {timelines[index].field, code});
+                    result.diagnostics.push_back("minos_diagnostic: " + code +
+                                                 " side=b field=" + timelines[index].field);
+                }
+            }
+        }
+        if (pins_execution_identity && b_execution_identity) {
+            auto det_axes_for = [](const std::optional<ProviderProbe> &pp,
+                                   const ExecutionIdentity &eid) -> std::vector<std::string> {
+                if (pp && !pp->deterministic_axes.empty())
+                    return pp->deterministic_axes;
+                if (eid.core.provider == "tessera" || eid.core.family == "gpgx")
+                    return {"inputs", "hd", "audio", "video", "game_state"};
+                return {"inputs", "hd", "audio"};
+            };
+            const auto axes_a = det_axes_for(a_provider_probe, *pins_execution_identity);
+            const auto axes_b = det_axes_for(b_provider_probe, *b_execution_identity);
+            for (const auto axis : request.tolerances.blocking) {
+                const auto name = compare_axis_code(axis);
+                const bool in_a = std::find(axes_a.begin(), axes_a.end(), name) != axes_a.end();
+                const bool in_b = std::find(axes_b.begin(), axes_b.end(), name) != axes_b.end();
+                if (!in_a || !in_b) {
+                    add_issue(issues, {"--blocking-axes", "compare_axis_not_blockable"});
+                    result.diagnostics.push_back(
+                        "minos_diagnostic: compare_axis_not_blockable axis=" + std::string{name} +
+                        " side=" + (!in_a ? "a" : "b"));
+                }
             }
         }
     }
@@ -792,6 +987,9 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     pins.b_core_probe = std::move(b_core_probe);
     pins.b_provider_probe = std::move(b_provider_probe);
     pins.b_execution_identity = std::move(b_execution_identity);
+    pins.b_timeline_states = std::move(b_timeline_states);
+    pins.b_timeline_fm_sidecars = std::move(b_timeline_fm_sidecars);
+    pins.compiled_timelines = std::move(compiled_timelines);
     result.pins = std::move(pins);
     return result;
 }

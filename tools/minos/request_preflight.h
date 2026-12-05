@@ -4,6 +4,7 @@
 #include "execution_identity.h"
 #include "field_issue.h"
 #include "material_preflight.h"
+#include "pad_timeline.h"
 #include "provider_probe.h"
 #include "runtime_probe.h"
 #include "runtime_process.h"
@@ -22,6 +23,12 @@ namespace ayther::minos {
 // read from the pinned bytes, and the Runtime probes the core with the ROM and the pack.
 // Nothing is written in the destination; the probes run with a private, temporary data
 // root that is removed afterwards.
+struct CompiledTimelinePin {
+    CompiledTimeline compiled;
+    std::vector<std::byte> encoded;
+    std::string sha256;
+};
+
 struct PreflightPins {
     MaterialPin runtime;
     MaterialPin rom;
@@ -53,6 +60,7 @@ struct PreflightPins {
     std::optional<ExecutionIdentity> b_execution_identity{};
     std::vector<MaterialPin> b_timeline_states{};
     std::vector<MaterialPin> b_timeline_fm_sidecars{};
+    std::vector<CompiledTimelinePin> compiled_timelines{};
 };
 
 struct RequestPreflight {

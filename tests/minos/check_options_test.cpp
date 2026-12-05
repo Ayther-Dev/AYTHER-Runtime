@@ -1,6 +1,9 @@
 // Spec 002: RF-1.1, RF-1.2, RF-1.3, RF-1.4 and RF-1.5 (contracts.md C5).
 #include "check_option_descriptors.h"
 #include "check_options.h"
+#include "compare_model.h"
+#include "effective_values.h"
+#include "pad_timeline.h"
 #include "request_preflight.h"
 
 #include <algorithm>
@@ -298,17 +301,49 @@ bool test_compare_options_and_form_validation() {
     // MD-502: compare_model config digest sensitivity and blocking axes parsing.
     const std::vector<std::string> opts_a{"opt=1"};
     const std::vector<std::string> opts_b{"opt=2"};
-    const auto d_a = qa::compute_core_config_digest(opts_a, std::nullopt, std::nullopt,
-                                                    std::nullopt, std::nullopt, std::nullopt,
-                                                    std::nullopt);
-    const auto d_b = qa::compute_core_config_digest(opts_b, std::nullopt, std::nullopt,
-                                                    std::nullopt, std::nullopt, std::nullopt,
-                                                    std::nullopt);
+    const auto d_a = qa::compute_core_config_digest(
+        opts_a, std::nullopt, std::nullopt, std::nullopt, std::nullopt, std::nullopt, std::nullopt);
+    const auto d_b = qa::compute_core_config_digest(
+        opts_b, std::nullopt, std::nullopt, std::nullopt, std::nullopt, std::nullopt, std::nullopt);
     if (d_a == d_b)
         return false;
     const auto axes = qa::parse_blocking_axes_list("inputs,hd,video");
     if (!axes.has_value() || axes->size() != 3U)
         return false;
+
+    // MD-503: CompiledTimeline roundtrip and 50 vs 50.1 fps single compilation.
+    const auto parsed_tl = qa::parse_pad_timeline("start power_on\nwait 1s\npress a 2f\n");
+    if (parsed_tl.error != qa::TimelineParseError::none)
+        return false;
+    const auto comp_50 = qa::compile_pad_timeline(parsed_tl.timeline, 50.0);
+    if (comp_50.error != qa::TimelineCompileError::none || comp_50.compiled.frames != 52U)
+        return false;
+    auto enc = qa::encode_compiled_timeline(comp_50.compiled);
+    const auto dec = qa::decode_compiled_timeline(enc);
+    if (!dec.has_value() || dec->frames != comp_50.compiled.frames ||
+        dec->buttons != comp_50.compiled.buttons || dec->spans != comp_50.compiled.spans)
+        return false;
+    enc.pop_back();
+    if (qa::decode_compiled_timeline(enc).has_value())
+        return false;
+
+    // MD-506 (T-CMP-7): default tolerances recorded as 2, 2, inputs,hd,audio in EffectiveRequest.
+    const auto cmp_opts = qa::parse_check_options(
+        views({"--runtime", "rt.exe", "--rom", "game.md", "--core", "a.dll", "--take", "t.arp",
+               "--output", "out", "--request-id", "req-cmp", "--compare", "--b-core", "b.dll"}));
+    if (cmp_opts.options() == nullptr)
+        return false;
+    const auto eff = qa::resolve_effective_request(*cmp_opts.options(), qa::ConditionSources{});
+    const auto *eff_req = std::get_if<qa::EffectiveRequest>(&eff);
+    if (eff_req == nullptr)
+        return false;
+    const auto *tol_hd = qa::find_effective_value(*eff_req, "tolerance_hd");
+    const auto *tol_au = qa::find_effective_value(*eff_req, "tolerance_audio");
+    const auto *blk = qa::find_effective_value(*eff_req, "blocking_axes");
+    if (tol_hd == nullptr || tol_hd->value != "2" || tol_au == nullptr || tol_au->value != "2" ||
+        blk == nullptr || blk->value != "inputs,hd,audio") {
+        return false;
+    }
     return true;
 }
 

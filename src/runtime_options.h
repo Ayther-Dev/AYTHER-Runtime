@@ -100,6 +100,10 @@ struct RuntimeOptions {
     // Spec 006 (RF-7.3): the window closes itself after the confirmed natural end instead
     // of staying paused for the post-end inspection.
     bool qa_close_at_end{};
+    // Spec 012 (RF-5.2, A-7): shared timeline compilation fps / pinned compiled timeline.
+    double qa_compile_fps{};
+    std::string qa_compiled_timeline;
+    std::string qa_compiled_timeline_sha256;
 
     [[nodiscard]] static RuntimeOptionsParseResult parse(int argc, char *const argv[]);
 };

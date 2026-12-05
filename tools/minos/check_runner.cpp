@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <system_error>
@@ -342,11 +343,30 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
         // Runtime that predates timelines reads.
         if (slot.kind == MaterialKind::timeline)
             take_request.material_kind = "timeline";
-        const ReplayExecutionControl control{
+        ReplayExecutionControl control{
             &cancel_,
             [this, &slot] { observer_.on_phase({RequestPhaseKind::running, slot.position}); },
             [this](const ReplayStateView &state) { observer_.on_replay_state(state); },
             slot.position, last_take};
+        if (effective.compare && slot.kind == MaterialKind::timeline &&
+            slot.position >= pins.takes.size()) {
+            const std::size_t tl_idx = slot.position - pins.takes.size();
+            if (tl_idx < pins.compiled_timelines.size()) {
+                const auto &ctl = pins.compiled_timelines[tl_idx];
+                const auto compiled_dir = output_ / "compiled";
+                std::error_code dir_ec;
+                std::filesystem::create_directories(compiled_dir, dir_ec);
+                const auto compiled_path =
+                    compiled_dir / ("timeline-" + std::to_string(slot.position) + ".aytl");
+                if (!std::filesystem::exists(compiled_path, dir_ec)) {
+                    std::ofstream out(compiled_path, std::ios::binary | std::ios::trunc);
+                    out.write(reinterpret_cast<const char *>(ctl.encoded.data()),
+                              static_cast<std::streamsize>(ctl.encoded.size()));
+                }
+                control.compiled_timeline_path = compiled_path.string();
+                control.compiled_timeline_sha256 = ctl.sha256;
+            }
+        }
         ReplayCessation cessation;
         const auto executed =
             execute_check_replay(effective, take_request, run_id, control, cessation);

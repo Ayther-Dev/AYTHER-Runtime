@@ -205,6 +205,12 @@ struct TimelineCompileResult {
 [[nodiscard]] TimelineCompileResult compile_pad_timeline(const PadTimeline &timeline, double fps);
 [[nodiscard]] std::string_view timeline_compile_error_code(TimelineCompileError error) noexcept;
 
+// Spec 012 (RF-5.2, A-7): serialize and deserialize a pinned CompiledTimeline for shared
+// execution across sides a and b.
+[[nodiscard]] std::vector<std::byte> encode_compiled_timeline(const CompiledTimeline &compiled);
+[[nodiscard]] std::optional<CompiledTimeline>
+decode_compiled_timeline(std::span<const std::byte> bytes);
+
 // The compiled inputs as a take layout and input source, so the replay loop reads them like
 // the inputs of a recording. The source refers to `compiled.input_bytes`.
 [[nodiscard]] RecordingLayout timeline_input_layout(const CompiledTimeline &compiled) noexcept;

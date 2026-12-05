@@ -299,6 +299,9 @@ rejected("timeline-too-long" "timeline_too_long: --timeline\\[0\\]"
     --rom "${ROM_FILE}" --core "${CORE_DLL}" --timeline "${TEST_ROOT}/long.timeline")
 rejected("compare-identical-sides" "compare_identical_sides: --compare"
     --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}" --compare --b-core "${CORE_DLL}")
+rejected("compare-axis-not-blockable" "compare_axis_not_blockable: --blocking-axes"
+    --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}" --compare --b-core "${CORE_DLL}"
+    --b-core-option "synth_opt=1" --blocking-axes "inputs,hd,audio,video")
 check(0 "${TEST_ROOT}/compare-different-opt" --rom "${ROM_FILE}" --core "${CORE_DLL}"
     --take "${TAKE_FILE}" --compare --b-core "${CORE_DLL}" --b-core-option "synth_opt=1"
     --request-id preflight-compare-different-opt)

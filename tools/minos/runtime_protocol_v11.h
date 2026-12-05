@@ -53,6 +53,7 @@ inline constexpr std::string_view take_format_v11_capability = "take_format_v11"
 inline constexpr std::string_view close_at_end_capability = "close_at_end_v1";
 inline constexpr std::string_view provider_libretro_v1_capability = "provider_libretro_v1";
 inline constexpr std::string_view provider_tessera_v1_capability = "provider_tessera_v1";
+inline constexpr std::string_view compile_fps_v1_capability = "compile_fps_v1";
 [[nodiscard]] ProtocolChoice negotiate_runtime_protocol(const CapabilitySet &offer,
                                                         const ProtocolNeeds &needs);
 
