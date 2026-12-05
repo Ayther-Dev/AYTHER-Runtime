@@ -29,6 +29,14 @@ constexpr std::uint32_t tessera_encoding_utf8 = 6U;
 constexpr std::uint32_t tessera_encoding_array = 8U;
 constexpr std::uint32_t tessera_encoding_record = 11U;
 
+[[nodiscard]] StateInspectionResult make_error(StateInspectionError error, StateFamilyKind kind,
+                                               std::string family, std::uint32_t aythstat_version,
+                                               std::uint32_t determinism_contract,
+                                               std::string detail) {
+    return {error, kind, std::move(family), aythstat_version, determinism_contract,
+            0U,    0U,   std::nullopt,      std::move(detail)};
+}
+
 [[nodiscard]] std::uint8_t byte_at(std::span<const std::byte> bytes, std::size_t offset) noexcept {
     return std::to_integer<std::uint8_t>(bytes[offset]);
 }
@@ -72,6 +80,31 @@ template <typename Integer>
     for (std::size_t i = 0; i < 32U; ++i)
         out[i] = byte_at(bytes, i);
     return out;
+}
+
+[[nodiscard]] std::string to_hex_lower(const std::array<std::uint8_t, 32> &bytes) {
+    static constexpr std::string_view hex_digits = "0123456789abcdef";
+    std::string out;
+    out.reserve(bytes.size() * 2U);
+    for (const std::uint8_t b : bytes) {
+        out.push_back(hex_digits[(b >> 4U) & 0x0fU]);
+        out.push_back(hex_digits[b & 0x0fU]);
+    }
+    return out;
+}
+
+[[nodiscard]] bool hex_equal_ci(std::string_view a, std::string_view b) noexcept {
+    if (a.size() != b.size())
+        return false;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        const auto ca = static_cast<unsigned char>(a[i]);
+        const auto cb = static_cast<unsigned char>(b[i]);
+        const auto la = (ca >= 'A' && ca <= 'F') ? static_cast<unsigned char>(ca + 32U) : ca;
+        const auto lb = (cb >= 'A' && cb <= 'F') ? static_cast<unsigned char>(cb + 32U) : cb;
+        if (la != lb)
+            return false;
+    }
+    return true;
 }
 
 struct WireField {
@@ -238,6 +271,8 @@ wire_field(const std::vector<WireField> &fields, std::size_t index, std::uint32_
     meta.config_sha = copy_sha(*config_sha);
     meta.completed_frames = read_le<std::uint64_t>(*completed_frames, 0U);
     meta.logical_tick = read_le<std::uint64_t>(*logical_tick, 0U);
+    result.payload_offset = 0U;
+    result.payload_size = bytes.size();
     result.tessera = std::move(meta);
     return result;
 }
@@ -246,104 +281,69 @@ wire_field(const std::vector<WireField> &fields, std::size_t index, std::uint32_
 
 StateInspectionResult inspect_state_bytes(std::span<const std::byte> bytes) {
     if (bytes.empty()) {
-        return {StateInspectionError::empty_state,
-                StateFamilyKind::libretro_undetermined,
-                {},
-                0U,
-                0U,
-                std::nullopt,
-                "State payload is empty"};
+        return make_error(StateInspectionError::empty_state, StateFamilyKind::libretro_undetermined,
+                          {}, 0U, 0U, "State payload is empty");
     }
 
     if (starts_with_magic(bytes, aythstat_magic)) {
         if (bytes.size() < aythstat_magic.size() + sizeof(std::uint32_t)) {
-            return {StateInspectionError::damaged_aythstat_header,
-                    StateFamilyKind::aythstat_v1_gpgx,
-                    {},
-                    0U,
-                    0U,
-                    std::nullopt,
-                    "Truncated AYTHSTAT header"};
+            return make_error(StateInspectionError::damaged_aythstat_header,
+                              StateFamilyKind::aythstat_v1_gpgx, {}, 0U, 0U,
+                              "Truncated AYTHSTAT header");
         }
         const auto version = read_le<std::uint32_t>(bytes, aythstat_magic.size());
         if (version != 1U && version != 2U) {
-            return {StateInspectionError::unsupported_aythstat_version,
-                    StateFamilyKind::aythstat_v2,
-                    {},
-                    version,
-                    0U,
-                    std::nullopt,
-                    "Unsupported AYTHSTAT version"};
+            return make_error(StateInspectionError::unsupported_aythstat_version,
+                              StateFamilyKind::aythstat_v2, {}, version, 0U,
+                              "Unsupported AYTHSTAT version");
         }
         if (version == 1U) {
             if (bytes.size() < aythstat_v1_header_size) {
-                return {StateInspectionError::damaged_aythstat_header,
-                        StateFamilyKind::aythstat_v1_gpgx,
-                        "gpgx",
-                        1U,
-                        0U,
-                        std::nullopt,
-                        "Truncated AYTHSTAT v1 header"};
+                return make_error(StateInspectionError::damaged_aythstat_header,
+                                  StateFamilyKind::aythstat_v1_gpgx, "gpgx", 1U, 0U,
+                                  "Truncated AYTHSTAT v1 header");
             }
             const auto payload_size = read_le<std::uint64_t>(bytes, 12U);
             const auto expected_checksum = read_le<std::uint32_t>(bytes, 20U);
             if (payload_size == 0U || payload_size != bytes.size() - aythstat_v1_header_size) {
-                return {StateInspectionError::damaged_aythstat_header,
-                        StateFamilyKind::aythstat_v1_gpgx,
-                        "gpgx",
-                        1U,
-                        0U,
-                        std::nullopt,
-                        "Invalid AYTHSTAT v1 payload length"};
+                return make_error(StateInspectionError::damaged_aythstat_header,
+                                  StateFamilyKind::aythstat_v1_gpgx, "gpgx", 1U, 0U,
+                                  "Invalid AYTHSTAT v1 payload length");
             }
             const auto payload = bytes.subspan(aythstat_v1_header_size);
             if (fnv1a_32(payload) != expected_checksum) {
-                return {StateInspectionError::damaged_aythstat_header,
-                        StateFamilyKind::aythstat_v1_gpgx,
-                        "gpgx",
-                        1U,
-                        0U,
-                        std::nullopt,
-                        "AYTHSTAT v1 checksum mismatch"};
+                return make_error(StateInspectionError::damaged_aythstat_header,
+                                  StateFamilyKind::aythstat_v1_gpgx, "gpgx", 1U, 0U,
+                                  "AYTHSTAT v1 checksum mismatch");
             }
             return {StateInspectionError::none,
                     StateFamilyKind::aythstat_v1_gpgx,
                     "gpgx",
                     1U,
                     0U,
+                    aythstat_v1_header_size,
+                    payload.size(),
                     std::nullopt,
                     {}};
         }
 
         if (bytes.size() < aythstat_v2_fixed_size) {
-            return {StateInspectionError::damaged_aythstat_header,
-                    StateFamilyKind::aythstat_v2,
-                    {},
-                    2U,
-                    0U,
-                    std::nullopt,
-                    "Truncated AYTHSTAT v2 header"};
+            return make_error(StateInspectionError::damaged_aythstat_header,
+                              StateFamilyKind::aythstat_v2, {}, 2U, 0U,
+                              "Truncated AYTHSTAT v2 header");
         }
         const auto id_size = read_le<std::uint16_t>(bytes, 12U);
         if (id_size == 0U || id_size > aythstat_max_emulator_id ||
             bytes.size() < aythstat_v2_fixed_size + id_size) {
-            return {StateInspectionError::damaged_aythstat_header,
-                    StateFamilyKind::aythstat_v2,
-                    {},
-                    2U,
-                    0U,
-                    std::nullopt,
-                    "Invalid AYTHSTAT v2 emulator_id length"};
+            return make_error(StateInspectionError::damaged_aythstat_header,
+                              StateFamilyKind::aythstat_v2, {}, 2U, 0U,
+                              "Invalid AYTHSTAT v2 emulator_id length");
         }
         std::string emulator_id(reinterpret_cast<const char *>(bytes.data() + 14U), id_size);
         if (!printable_ascii(emulator_id)) {
-            return {StateInspectionError::damaged_aythstat_header,
-                    StateFamilyKind::aythstat_v2,
-                    {},
-                    2U,
-                    0U,
-                    std::nullopt,
-                    "Non-printable AYTHSTAT v2 emulator_id"};
+            return make_error(StateInspectionError::damaged_aythstat_header,
+                              StateFamilyKind::aythstat_v2, {}, 2U, 0U,
+                              "Non-printable AYTHSTAT v2 emulator_id");
         }
         std::size_t offset = 14U + id_size;
         const auto contract = read_le<std::uint32_t>(bytes, offset);
@@ -353,32 +353,30 @@ StateInspectionResult inspect_state_bytes(std::span<const std::byte> bytes) {
         const auto expected_checksum = read_le<std::uint32_t>(bytes, offset);
         offset += sizeof(std::uint32_t);
         if (payload_size == 0U || payload_size != bytes.size() - offset) {
-            return {StateInspectionError::damaged_aythstat_header,
-                    StateFamilyKind::aythstat_v2,
-                    std::move(emulator_id),
-                    2U,
-                    contract,
-                    std::nullopt,
-                    "Invalid AYTHSTAT v2 payload length"};
+            return make_error(StateInspectionError::damaged_aythstat_header,
+                              StateFamilyKind::aythstat_v2, std::move(emulator_id), 2U, contract,
+                              "Invalid AYTHSTAT v2 payload length");
         }
         const auto payload = bytes.subspan(offset);
         if (fnv1a_32(payload) != expected_checksum) {
-            return {StateInspectionError::damaged_aythstat_header,
-                    StateFamilyKind::aythstat_v2,
-                    std::move(emulator_id),
-                    2U,
-                    contract,
-                    std::nullopt,
-                    "AYTHSTAT v2 checksum mismatch"};
+            return make_error(StateInspectionError::damaged_aythstat_header,
+                              StateFamilyKind::aythstat_v2, std::move(emulator_id), 2U, contract,
+                              "AYTHSTAT v2 checksum mismatch");
         }
         if (emulator_id == "tessera") {
-            return inspect_tessera_checkpoint(payload, StateFamilyKind::aythstat_v2, 2U, contract);
+            auto chk =
+                inspect_tessera_checkpoint(payload, StateFamilyKind::aythstat_v2, 2U, contract);
+            chk.payload_offset = offset;
+            chk.payload_size = payload.size();
+            return chk;
         }
         return {StateInspectionError::none,
                 StateFamilyKind::aythstat_v2,
                 std::move(emulator_id),
                 2U,
                 contract,
+                offset,
+                payload.size(),
                 std::nullopt,
                 {}};
     }
@@ -392,6 +390,8 @@ StateInspectionResult inspect_state_bytes(std::span<const std::byte> bytes) {
             "libretro_undetermined",
             0U,
             0U,
+            0U,
+            bytes.size(),
             std::nullopt,
             {}};
 }
@@ -400,42 +400,23 @@ StateInspectionResult inspect_state_file(const std::filesystem::path &path) {
     std::error_code ec;
     const auto file_size = std::filesystem::file_size(path, ec);
     if (ec) {
-        return {StateInspectionError::io_error,
-                StateFamilyKind::libretro_undetermined,
-                {},
-                0U,
-                0U,
-                std::nullopt,
-                ec.message()};
+        return make_error(StateInspectionError::io_error, StateFamilyKind::libretro_undetermined,
+                          {}, 0U, 0U, ec.message());
     }
     if (file_size == 0U) {
-        return {StateInspectionError::empty_state,
-                StateFamilyKind::libretro_undetermined,
-                {},
-                0U,
-                0U,
-                std::nullopt,
-                "State file is empty"};
+        return make_error(StateInspectionError::empty_state, StateFamilyKind::libretro_undetermined,
+                          {}, 0U, 0U, "State file is empty");
     }
     if (file_size > static_cast<std::uintmax_t>(std::numeric_limits<std::streamsize>::max())) {
-        return {StateInspectionError::oversized_tessera_state,
-                StateFamilyKind::libretro_undetermined,
-                {},
-                0U,
-                0U,
-                std::nullopt,
-                "State file exceeds streamsize limit"};
+        return make_error(StateInspectionError::oversized_tessera_state,
+                          StateFamilyKind::libretro_undetermined, {}, 0U, 0U,
+                          "State file exceeds streamsize limit");
     }
 
     std::ifstream input(path, std::ios::binary);
     if (!input) {
-        return {StateInspectionError::io_error,
-                StateFamilyKind::libretro_undetermined,
-                {},
-                0U,
-                0U,
-                std::nullopt,
-                "Could not open state file"};
+        return make_error(StateInspectionError::io_error, StateFamilyKind::libretro_undetermined,
+                          {}, 0U, 0U, "Could not open state file");
     }
 
     const std::size_t probe_size =
@@ -443,24 +424,15 @@ StateInspectionResult inspect_state_file(const std::filesystem::path &path) {
     std::vector<std::byte> probe_bytes(probe_size);
     if (!input.read(reinterpret_cast<char *>(probe_bytes.data()),
                     static_cast<std::streamsize>(probe_size))) {
-        return {StateInspectionError::io_error,
-                StateFamilyKind::libretro_undetermined,
-                {},
-                0U,
-                0U,
-                std::nullopt,
-                "Could not read state file header"};
+        return make_error(StateInspectionError::io_error, StateFamilyKind::libretro_undetermined,
+                          {}, 0U, 0U, "Could not read state file header");
     }
 
     const std::span<const std::byte> probe_span{probe_bytes};
     if (starts_with_magic(probe_span, tschk_magic) && file_size > max_tessera_state_bytes) {
-        return {StateInspectionError::oversized_tessera_state,
-                StateFamilyKind::tessera_checkpoint,
-                "tessera",
-                0U,
-                0U,
-                std::nullopt,
-                "Tessera checkpoint file exceeds 64 MiB limit"};
+        return make_error(StateInspectionError::oversized_tessera_state,
+                          StateFamilyKind::tessera_checkpoint, "tessera", 0U, 0U,
+                          "Tessera checkpoint file exceeds 64 MiB limit");
     }
     if (starts_with_magic(probe_span, aythstat_magic) &&
         probe_span.size() >= aythstat_v2_fixed_size &&
@@ -474,13 +446,9 @@ StateInspectionResult inspect_state_file(const std::filesystem::path &path) {
                 const auto payload_size = read_le<std::uint64_t>(probe_span, 14U + id_size + 4U);
                 if (payload_size > max_tessera_state_bytes ||
                     file_size > max_tessera_state_bytes + aythstat_v2_fixed_size + id_size) {
-                    return {StateInspectionError::oversized_tessera_state,
-                            StateFamilyKind::aythstat_v2,
-                            "tessera",
-                            2U,
-                            0U,
-                            std::nullopt,
-                            "Wrapped Tessera checkpoint exceeds 64 MiB limit"};
+                    return make_error(StateInspectionError::oversized_tessera_state,
+                                      StateFamilyKind::aythstat_v2, "tessera", 2U, 0U,
+                                      "Wrapped Tessera checkpoint exceeds 64 MiB limit");
                 }
             }
         }
@@ -493,16 +461,135 @@ StateInspectionResult inspect_state_file(const std::filesystem::path &path) {
         if (!input.read(reinterpret_cast<char *>(all_bytes.data() + probe_size),
                         static_cast<std::streamsize>(remaining)) ||
             input.peek() != std::ifstream::traits_type::eof()) {
-            return {StateInspectionError::io_error,
-                    StateFamilyKind::libretro_undetermined,
-                    {},
-                    0U,
-                    0U,
-                    std::nullopt,
-                    "Could not read complete state file"};
+            return make_error(StateInspectionError::io_error,
+                              StateFamilyKind::libretro_undetermined, {}, 0U, 0U,
+                              "Could not read complete state file");
         }
     }
     return inspect_state_bytes(all_bytes);
+}
+
+StateCompatibilityResult
+check_state_against_probe(const StateInspectionResult &inspection, std::string_view target_provider,
+                          std::string_view target_family, std::string_view binary_digest,
+                          std::string_view config_digest,
+                          std::optional<std::string_view> tessera_content_digest) {
+    StateCompatibilityResult out;
+    out.state_family = inspection.family.empty() ? std::string{"unknown"} : inspection.family;
+    out.target_family = std::string{target_family};
+
+    switch (inspection.error) {
+    case StateInspectionError::none:
+        break;
+    case StateInspectionError::oversized_tessera_state:
+    case StateInspectionError::unsupported_aythstat_version:
+    case StateInspectionError::unsupported_tessera_version:
+    case StateInspectionError::invalid_tessera_integrity:
+    case StateInspectionError::damaged_tessera_checkpoint:
+        out.error = StateCompatibilityError::version_unsupported;
+        out.detail = inspection.detail;
+        return out;
+    case StateInspectionError::io_error:
+    case StateInspectionError::empty_state:
+    case StateInspectionError::damaged_aythstat_header:
+        out.error = StateCompatibilityError::invalid;
+        out.detail = inspection.detail;
+        return out;
+    }
+
+    if (target_provider == "tessera" || target_family == "tessera") {
+        if (inspection.family != "tessera" || !inspection.tessera.has_value()) {
+            out.error = StateCompatibilityError::core_mismatch;
+            out.detail = "state_family=" + out.state_family + " target_family=" + out.target_family;
+            return out;
+        }
+        const auto &meta = *inspection.tessera;
+        if (meta.trace_length > 0U) {
+            out.error = StateCompatibilityError::requires_trace;
+            out.detail = "trace_length=" + std::to_string(meta.trace_length);
+            return out;
+        }
+        const auto rom_hex = to_hex_lower(meta.content_sha);
+        if (!tessera_content_digest.has_value() ||
+            !hex_equal_ci(rom_hex, *tessera_content_digest)) {
+            out.error = StateCompatibilityError::rom_mismatch;
+            out.detail = "state_rom=" + rom_hex +
+                         " target_rom=" + std::string{tessera_content_digest.value_or("")};
+            return out;
+        }
+        const auto build_hex = to_hex_lower(meta.build_id);
+        if (!hex_equal_ci(build_hex, binary_digest)) {
+            out.error = StateCompatibilityError::build_mismatch;
+            out.detail = "state_build=" + build_hex + " target_build=" + std::string{binary_digest};
+            return out;
+        }
+        const auto config_hex = to_hex_lower(meta.config_sha);
+        if (!hex_equal_ci(config_hex, config_digest)) {
+            out.error = StateCompatibilityError::config_mismatch;
+            out.detail =
+                "state_config=" + config_hex + " target_config=" + std::string{config_digest};
+            return out;
+        }
+        return out;
+    }
+
+    if (inspection.kind == StateFamilyKind::tessera_checkpoint || inspection.family == "tessera") {
+        out.error = StateCompatibilityError::core_mismatch;
+        out.detail = "state_family=" + out.state_family + " target_family=" + out.target_family;
+        return out;
+    }
+    if ((inspection.kind == StateFamilyKind::aythstat_v1_gpgx ||
+         inspection.kind == StateFamilyKind::aythstat_v2) &&
+        !target_family.empty() && inspection.family != target_family) {
+        out.error = StateCompatibilityError::core_mismatch;
+        out.detail = "state_family=" + out.state_family + " target_family=" + out.target_family;
+        return out;
+    }
+    return out;
+}
+
+std::string_view timeline_state_issue_code(StateCompatibilityError error) noexcept {
+    switch (error) {
+    case StateCompatibilityError::none:
+        return {};
+    case StateCompatibilityError::invalid:
+        return "timeline_state_invalid";
+    case StateCompatibilityError::version_unsupported:
+        return "timeline_state_version_unsupported";
+    case StateCompatibilityError::core_mismatch:
+        return "timeline_state_core_mismatch";
+    case StateCompatibilityError::requires_trace:
+        return "timeline_state_requires_trace";
+    case StateCompatibilityError::rom_mismatch:
+        return "timeline_state_rom_mismatch";
+    case StateCompatibilityError::build_mismatch:
+        return "timeline_state_build_mismatch";
+    case StateCompatibilityError::config_mismatch:
+        return "timeline_state_config_mismatch";
+    }
+    return "timeline_state_invalid";
+}
+
+std::string_view take_state_issue_code(StateCompatibilityError error) noexcept {
+    switch (error) {
+    case StateCompatibilityError::none:
+        return {};
+    case StateCompatibilityError::invalid:
+        return "take_initial_state_invalid";
+    case StateCompatibilityError::version_unsupported:
+        return "take_state_version_unsupported";
+    case StateCompatibilityError::core_mismatch:
+        return "take_state_core_mismatch";
+    case StateCompatibilityError::requires_trace:
+        return "take_state_requires_trace";
+    case StateCompatibilityError::rom_mismatch:
+        return "take_state_rom_mismatch";
+    case StateCompatibilityError::build_mismatch:
+        return "take_state_build_mismatch";
+    case StateCompatibilityError::config_mismatch:
+        return "take_state_config_mismatch";
+    }
+    return "take_initial_state_invalid";
 }
 
 } // namespace ayther::minos

@@ -242,4 +242,55 @@ if(res_miss EQUAL 0 OR NOT rep_miss MATCHES "timeline_state_missing_for_core" OR
     message(FATAL_ERROR "T-SEL-2 did not report timeline_state_missing_for_core:\n${rep_miss}")
 endif()
 
-message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3) passed")
+# 6. T-STATE-1: real Engine+Tessera checkpoint wrapped in AYTHSTAT v2 restores cleanly.
+get_filename_component(FIXTURE_DIR "${TIMELINE_STATE}" DIRECTORY)
+set(TIMELINE_WRAPPED "${FIXTURE_DIR}/md004-timeline-state-wrapped.toml")
+if(NOT EXISTS "${TIMELINE_WRAPPED}")
+    message(FATAL_ERROR "Missing wrapped timeline fixture: ${TIMELINE_WRAPPED}")
+endif()
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --runtime "${RUNTIME_EXE}"
+        --provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_WRAPPED}"
+        --output "${TEST_ROOT}/timeline-state-wrapped"
+        --request-id "md004-tessera-t-state-1-wrapped"
+        --language es
+    RESULT_VARIABLE res_wrap
+    OUTPUT_VARIABLE out_wrap
+    ERROR_VARIABLE err_wrap
+    TIMEOUT 45)
+if(NOT res_wrap EQUAL 0)
+    message(FATAL_ERROR "T-STATE-1 wrapped AYTHSTAT v2 timeline failed (${res_wrap}):\n${out_wrap}\n${err_wrap}")
+endif()
+
+# 7. T-STATE-7: raw libretro state on Tessera fails preflight with timeline_state_core_mismatch.
+set(RAW_STATE_FILE "${TEST_ROOT}/raw-libretro.state")
+file(WRITE "${RAW_STATE_FILE}" "RAW_LIBRETRO_BYTES_NOT_TESSERA")
+set(TIMELINE_RAW_MISMATCH "${TEST_ROOT}/timeline-raw-mismatch.toml")
+file(WRITE "${TIMELINE_RAW_MISMATCH}"
+    "timeline 2.0\n"
+    "start state tessera \"${RAW_STATE_FILE}\"\n"
+    "wait 4f\n")
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --runtime "${RUNTIME_EXE}"
+        --provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_RAW_MISMATCH}"
+        --output "${TEST_ROOT}/timeline-raw-mismatch"
+        --request-id "md004-tessera-t-state-7"
+        --language es
+    RESULT_VARIABLE res_raw_mis
+    OUTPUT_VARIABLE out_raw_mis
+    ERROR_VARIABLE err_raw_mis
+    TIMEOUT 45)
+set(rep_raw_mis "${out_raw_mis}${err_raw_mis}")
+if(res_raw_mis EQUAL 0 OR NOT rep_raw_mis MATCHES "timeline_state_core_mismatch")
+    message(FATAL_ERROR "T-STATE-7 did not report timeline_state_core_mismatch:\n${rep_raw_mis}")
+endif()
+
+message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3, T-STATE-1, T-STATE-7) passed")

@@ -299,12 +299,100 @@ void test_oversized_tessera_rejected_before_reading() {
     std::filesystem::remove_all(temp_dir);
 }
 
+std::string hex32(const std::array<std::uint8_t, 32> &bytes) {
+    static constexpr std::string_view digits = "0123456789abcdef";
+    std::string out;
+    out.reserve(64U);
+    for (const std::uint8_t b : bytes) {
+        out.push_back(digits[(b >> 4U) & 0x0fU]);
+        out.push_back(digits[b & 0x0fU]);
+    }
+    return out;
+}
+
+void test_check_state_against_probe() {
+    const auto content_sha = filled_sha(0xa0U);
+    const auto build_id = filled_sha(0xb0U);
+    const auto config_sha = filled_sha(0xc0U);
+    const auto other_sha = hex32(filled_sha(0x01U));
+
+    const auto rom_hex = hex32(content_sha);
+    const auto build_hex = hex32(build_id);
+    const auto config_hex = hex32(config_sha);
+
+    const auto state = make_tsstate1("megadrive", 1U, 0U, content_sha, build_id, config_sha);
+    const auto valid_chk = make_tschk001(state, 0U, 0U);
+    const auto valid_insp = ayther::minos::inspect_state_bytes(valid_chk);
+
+    // Matching Tessera checkpoint
+    assert(ayther::minos::check_state_against_probe(valid_insp, "tessera", "tessera", build_hex,
+                                                    config_hex, rom_hex)
+               .error == ayther::minos::StateCompatibilityError::none);
+
+    // T-STATE-3: trace_length > 0 -> requires_trace
+    const auto trace_insp = ayther::minos::inspect_state_bytes(make_tschk001(state, 3U, 0U));
+    const auto trace_compat = ayther::minos::check_state_against_probe(
+        trace_insp, "tessera", "tessera", build_hex, config_hex, rom_hex);
+    assert(trace_compat.error == ayther::minos::StateCompatibilityError::requires_trace);
+    assert(ayther::minos::timeline_state_issue_code(trace_compat.error) ==
+           "timeline_state_requires_trace");
+
+    // T-STATE-4: rom mismatch
+    const auto rom_compat = ayther::minos::check_state_against_probe(
+        valid_insp, "tessera", "tessera", build_hex, config_hex, other_sha);
+    assert(rom_compat.error == ayther::minos::StateCompatibilityError::rom_mismatch);
+    assert(ayther::minos::timeline_state_issue_code(rom_compat.error) ==
+           "timeline_state_rom_mismatch");
+
+    // T-STATE-5: build mismatch
+    const auto build_compat = ayther::minos::check_state_against_probe(
+        valid_insp, "tessera", "tessera", other_sha, config_hex, rom_hex);
+    assert(build_compat.error == ayther::minos::StateCompatibilityError::build_mismatch);
+    assert(ayther::minos::timeline_state_issue_code(build_compat.error) ==
+           "timeline_state_build_mismatch");
+
+    // T-STATE-6: config mismatch
+    const auto config_compat = ayther::minos::check_state_against_probe(
+        valid_insp, "tessera", "tessera", build_hex, other_sha, rom_hex);
+    assert(config_compat.error == ayther::minos::StateCompatibilityError::config_mismatch);
+    assert(ayther::minos::timeline_state_issue_code(config_compat.error) ==
+           "timeline_state_config_mismatch");
+
+    // T-STATE-7: Tessera checkpoint on gpgx -> core_mismatch
+    const auto ts_on_gpgx = ayther::minos::check_state_against_probe(
+        valid_insp, "libretro", "gpgx", build_hex, config_hex, std::nullopt);
+    assert(ts_on_gpgx.error == ayther::minos::StateCompatibilityError::core_mismatch);
+    assert(ayther::minos::timeline_state_issue_code(ts_on_gpgx.error) ==
+           "timeline_state_core_mismatch");
+
+    // T-STATE-7: raw libretro state on Tessera -> core_mismatch
+    const std::vector<std::byte> raw_bytes{std::byte{0x01}, std::byte{0x02}};
+    const auto raw_insp = ayther::minos::inspect_state_bytes(raw_bytes);
+    const auto raw_on_ts = ayther::minos::check_state_against_probe(raw_insp, "tessera", "tessera",
+                                                                    build_hex, config_hex, rom_hex);
+    assert(raw_on_ts.error == ayther::minos::StateCompatibilityError::core_mismatch);
+    assert(ayther::minos::timeline_state_issue_code(raw_on_ts.error) ==
+           "timeline_state_core_mismatch");
+
+    // Raw libretro state on gpgx -> allowed (libretro_undetermined)
+    assert(ayther::minos::check_state_against_probe(raw_insp, "libretro", "gpgx", build_hex,
+                                                    config_hex, std::nullopt)
+               .error == ayther::minos::StateCompatibilityError::none);
+
+    // AYTHSTAT v1 (gpgx) on picodrive -> core_mismatch
+    const auto v1_insp = ayther::minos::inspect_state_bytes(wrap_aythstat_v1(raw_bytes));
+    assert(ayther::minos::check_state_against_probe(v1_insp, "libretro", "picodrive", build_hex,
+                                                    config_hex, std::nullopt)
+               .error == ayther::minos::StateCompatibilityError::core_mismatch);
+}
+
 } // namespace
 
 int main() {
     test_classification_and_sidecar_ignored();
     test_tschk001_and_tsstate1_metadata();
     test_oversized_tessera_rejected_before_reading();
+    test_check_state_against_probe();
     std::cout << "minos_state_inspection_test passed\n";
     return 0;
 }

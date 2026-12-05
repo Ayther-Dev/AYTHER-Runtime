@@ -1,12 +1,12 @@
 #include "qa_runtime_session.h"
 
 #include "family_list.h"
-#include <ayther/engine/core_probe.hpp>
 #include "native_session_config.h"
 #include "qa_inspection.h"
 #include "qa_presentation.h"
 #include "runtime_config.h"
 #include "save_state_store.h"
+#include <ayther/engine/core_probe.hpp>
 
 #include "cancellation_message.h"
 #include "content_hash.h"
@@ -32,6 +32,7 @@
 #include "replay_progress.h"
 #include "replay_trace.h"
 #include "session_status_message.h"
+#include "state_inspection.h"
 
 #include "debug_view.h"
 #include "frame_record.h"
@@ -57,6 +58,7 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <functional>
 #include <iomanip>
 #include <iterator>
@@ -1018,9 +1020,42 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
                     return "game_state_restore_failed";
                 return {};
             }
-            if (timeline.parsed.start.kind == qa::TimelineStartKind::state &&
-                !qa::restore_engine_game_state(session.get(), timeline.state_bytes).succeeded)
-                return "timeline_state_restore_failed";
+            if (timeline.parsed.start.kind == qa::TimelineStartKind::state) {
+                const auto state_span = std::as_bytes(std::span{timeline.state_bytes});
+                const auto state_insp = qa::inspect_state_bytes(state_span);
+                const auto state_digest = qa::identify_content(state_span);
+                auto digest_hex = [&]() {
+                    static constexpr std::string_view hex = "0123456789abcdef";
+                    std::string out;
+                    out.reserve(64U);
+                    for (const std::uint8_t b : state_digest.sha256) {
+                        out.push_back(hex[(b >> 4U) & 0x0fU]);
+                        out.push_back(hex[b & 0x0fU]);
+                    }
+                    return out;
+                }();
+                if (state_insp.error != qa::StateInspectionError::none ||
+                    state_insp.payload_size == 0U ||
+                    state_insp.payload_offset + state_insp.payload_size >
+                        timeline.state_bytes.size()) {
+                    std::cerr << "minos_diagnostic: timeline_state_restore_failed family="
+                              << (state_insp.family.empty() ? "unknown" : state_insp.family)
+                              << " digest=" << digest_hex << '\n';
+                    return "timeline_state_restore_failed";
+                }
+                std::vector<std::uint8_t> payload(
+                    timeline.state_bytes.begin() +
+                        static_cast<std::ptrdiff_t>(state_insp.payload_offset),
+                    timeline.state_bytes.begin() +
+                        static_cast<std::ptrdiff_t>(state_insp.payload_offset +
+                                                    state_insp.payload_size));
+                if (!qa::restore_engine_game_state(session.get(), payload).succeeded) {
+                    std::cerr << "minos_diagnostic: timeline_state_restore_failed family="
+                              << (state_insp.family.empty() ? "unknown" : state_insp.family)
+                              << " digest=" << digest_hex << '\n';
+                    return "timeline_state_restore_failed";
+                }
+            }
             return {};
         };
         if (const auto restore_code = restore_material(); !restore_code.empty())

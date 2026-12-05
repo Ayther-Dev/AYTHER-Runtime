@@ -8,6 +8,7 @@
 #include "pad_timeline.h"
 #include "provider_probe.h"
 #include "recording_header.h"
+#include "state_inspection.h"
 
 #include <algorithm>
 #include <array>
@@ -391,6 +392,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     }
     std::optional<CoreProbe> core_probe;
     std::optional<ExecutionIdentity> pins_execution_identity;
+    std::optional<std::string> tessera_content_digest;
     if (identity && request.provider == "tessera" && rom && issues.empty()) {
         const auto probed = run_provider_probe_subprocess(
             request.runtime, "tessera", request.rom, {}, pack_used ? *request.pack : "",
@@ -406,6 +408,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                 pins_execution_identity = build_execution_identity(
                     *probed, runtime ? sha256_hex(runtime->content.sha256) : std::string{},
                     runtime_version);
+                tessera_content_digest = probed->tessera_content_digest;
             }
         }
     }
@@ -478,6 +481,32 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                     continue;
                 }
                 timeline_fm_sidecars.push_back(pinned_sidecar->pin);
+            }
+        }
+        // Spec 012 (RF-4.9, RF-4.10, A-4): inspect and validate every pinned timeline initial
+        // state (both v1.0 and v2.0) against the probed provider/core before admission.
+        for (std::size_t index = 0; index < timeline_facts.size(); ++index) {
+            const auto &facts = timeline_facts[index];
+            if (facts.start != TimelineStartKind::state || facts.state_path.empty()) {
+                continue;
+            }
+            std::error_code exists_ec;
+            if (!std::filesystem::is_regular_file(facts.state_path, exists_ec)) {
+                continue;
+            }
+            const auto field = timeline_field(index);
+            const auto state_insp = inspect_state_file(facts.state_path);
+            const auto compat = check_state_against_probe(
+                state_insp, pins_execution_identity->core.provider,
+                pins_execution_identity->core.family, pins_execution_identity->core.binary_digest,
+                pins_execution_identity->core.config_digest, tessera_content_digest);
+            if (compat.error != StateCompatibilityError::none) {
+                const auto code = std::string{timeline_state_issue_code(compat.error)};
+                add_issue(issues, {field, code});
+                result.diagnostics.push_back("minos_diagnostic: " + code + " field=" + field +
+                                             " state_family=" + compat.state_family +
+                                             " target_family=" + compat.target_family + " " +
+                                             compat.detail);
             }
         }
     }

@@ -1,5 +1,6 @@
 #include "native_session_config.h"
 #include "recording_header.h"
+#include "state_inspection.h"
 
 #include <ayther/ayther_core_ffi.h>
 #include <ayther/ayther_recording.h>
@@ -225,7 +226,39 @@ int main(const int argc, const char *const argv[]) {
         require(static_cast<bool>(session->serialize(initial_state)),
                 "tessera_serialize_initial_state_failed");
         require(!initial_state.empty(), "tessera_initial_state_empty");
+        const auto state_insp = qa::inspect_state_bytes(std::as_bytes(std::span{initial_state}));
+        require(state_insp.error == qa::StateInspectionError::none &&
+                    state_insp.kind == qa::StateFamilyKind::tessera_checkpoint &&
+                    state_insp.family == "tessera" && state_insp.tessera.has_value() &&
+                    state_insp.tessera->trace_length == 0U,
+                "tessera_initial_state_inspection_failed");
         write_file(out_dir / "md004-tessera.state", initial_state.data(), initial_state.size());
+
+        // Also wrap the real TSCHK001 checkpoint in AYTHSTAT v2 ("tessera") for T-STATE-1.
+        std::vector<std::uint8_t> wrapped_v2;
+        const std::string_view magic = "AYTHSTAT";
+        const std::string_view emu_id = "tessera";
+        wrapped_v2.insert(wrapped_v2.end(), magic.begin(), magic.end());
+        auto push_le = [&](auto val) {
+            for (std::size_t i = 0; i < sizeof(val); ++i) {
+                wrapped_v2.push_back(static_cast<std::uint8_t>(val & 0xffU));
+                val >>= 8U;
+            }
+        };
+        push_le(std::uint32_t{2U});
+        push_le(static_cast<std::uint16_t>(emu_id.size()));
+        wrapped_v2.insert(wrapped_v2.end(), emu_id.begin(), emu_id.end());
+        push_le(std::uint32_t{1U});
+        push_le(static_cast<std::uint64_t>(initial_state.size()));
+        std::uint32_t fnv = 2166136261U;
+        for (const std::uint8_t b : initial_state) {
+            fnv ^= b;
+            fnv *= 16777619U;
+        }
+        push_le(fnv);
+        wrapped_v2.insert(wrapped_v2.end(), initial_state.begin(), initial_state.end());
+        write_file(out_dir / "md004-tessera-aythstat-v2.state", wrapped_v2.data(),
+                   wrapped_v2.size());
 
         constexpr std::size_t frame_count = 12U;
         const std::array<std::uint16_t, frame_count> inputs{0x0000U, 0x0001U, 0x0002U, 0x0004U,
@@ -414,6 +447,12 @@ int main(const int argc, const char *const argv[]) {
         const std::string timeline_state = "start state " + state_str + "\npress a 4f\nwait 4f\n";
         write_file(out_dir / "md004-timeline-state.toml", timeline_state.data(),
                    timeline_state.size());
+
+        const auto wrapped_str = (out_dir / "md004-tessera-aythstat-v2.state").generic_string();
+        const std::string timeline_wrapped =
+            "timeline 2.0\nstart state tessera \"" + wrapped_str + "\"\nwait 4f\n";
+        write_file(out_dir / "md004-timeline-state-wrapped.toml", timeline_wrapped.data(),
+                   timeline_wrapped.size());
 
         // Emit a bookmark with its 512-byte .fm sidecar for T-FM-1 (MD-315).
         const auto seeded_state_path = out_dir / "md004-tessera-seeded.state";

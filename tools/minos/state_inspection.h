@@ -7,6 +7,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace ayther::minos {
 
@@ -59,11 +60,38 @@ struct StateInspectionResult {
     std::string family;
     std::uint32_t aythstat_version{};
     std::uint32_t determinism_contract{};
+    std::size_t payload_offset{};
+    std::size_t payload_size{};
     std::optional<TesseraCheckpointMetadata> tessera;
+    std::string detail;
+};
+
+enum class StateCompatibilityError {
+    none,
+    invalid,
+    version_unsupported,
+    core_mismatch,
+    requires_trace,
+    rom_mismatch,
+    build_mismatch,
+    config_mismatch,
+};
+
+struct StateCompatibilityResult {
+    StateCompatibilityError error{StateCompatibilityError::none};
+    std::string state_family;
+    std::string target_family;
     std::string detail;
 };
 
 [[nodiscard]] StateInspectionResult inspect_state_bytes(std::span<const std::byte> bytes);
 [[nodiscard]] StateInspectionResult inspect_state_file(const std::filesystem::path &path);
+[[nodiscard]] StateCompatibilityResult
+check_state_against_probe(const StateInspectionResult &inspection, std::string_view target_provider,
+                          std::string_view target_family, std::string_view binary_digest,
+                          std::string_view config_digest,
+                          std::optional<std::string_view> tessera_content_digest);
+[[nodiscard]] std::string_view timeline_state_issue_code(StateCompatibilityError error) noexcept;
+[[nodiscard]] std::string_view take_state_issue_code(StateCompatibilityError error) noexcept;
 
 } // namespace ayther::minos
