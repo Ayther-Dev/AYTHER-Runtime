@@ -325,6 +325,7 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
         record.stored.sha256 = stored_material(*take_pin).sha256;
     std::string diagnostic;
     bool launched{};
+    std::optional<TimelineCompiledRecord> timeline_evidence;
 
     // RF-2.11: the materials of this take stay open for reading only while it runs; one
     // that changed since the validation stops the request before the Runtime receives it.
@@ -408,6 +409,8 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
             report(line.str());
             // Spec 006 (RF-3.4): a timeline that started from a state without a seeded FM
             // shadow ran with the known risk of a take that starts mid-music.
+            if (evidence->timeline)
+                timeline_evidence = evidence->timeline;
             if (evidence->timeline && evidence->timeline->start == "state" &&
                 !evidence->timeline->fm_seeded)
                 report("minos_warning: timeline_fm_seed_absent position=" +
@@ -498,8 +501,18 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
     auto &stored = record.stored;
     stored.position = slot.position;
     stored.take = slot.path;
-    if (slot.kind == MaterialKind::timeline)
+    if (slot.kind == MaterialKind::timeline) {
         stored.kind = std::string{material_kind_code(slot.kind)};
+        if (timeline_evidence) {
+            stored.state_selector = timeline_evidence->state_selector;
+            stored.state_family = timeline_evidence->state_family;
+            stored.core_identity = timeline_evidence->core_identity;
+        }
+        if (stored.core_identity.empty() && pins.execution_identity) {
+            stored.core_identity =
+                pins.execution_identity->core.provider + ":" + pins.execution_identity->core.family;
+        }
+    }
     stored.run_id = run_id;
     stored.outcome = check_technical_outcome_code(technical.outcome);
     stored.diagnostic = technical.diagnostic_code;

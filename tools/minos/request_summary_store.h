@@ -38,6 +38,10 @@ struct StoredTakeSummary {
     std::vector<std::string> evidence_reasons;
     // Spec 006: `timeline` for a pad timeline; empty (a take) in rows written before minor 2.
     std::string kind{};
+    // Spec 012 (RF-4.12): state selector, state family, and executed core identity for timelines.
+    std::string state_selector{};
+    std::string state_family{};
+    std::string core_identity{};
     bool operator==(const StoredTakeSummary &) const = default;
 };
 

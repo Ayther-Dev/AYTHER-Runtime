@@ -83,16 +83,25 @@ Fact make_timeline_compiled_fact(std::string run_id, std::uint64_t producer_sequ
     fact.id = {std::move(run_id), std::string{inspection_producer}, producer_sequence};
     fact.kind = "timeline_compiled";
     fact.frame_index = {Availability::known, 0U, {}};
-    fact.fields = {known("fps", record.fps),
-                   known("frames", record.frames, FactFieldUnit::emulation_frame),
-                   known("steps", record.steps, FactFieldUnit::count),
-                   known("start", record.start),
-                   record.state_id.empty()
-                       ? FactField{"state_id", Availability::not_applicable, FactFieldUnit::none,
-                                   std::monostate{}, "power_on"}
-                       : known("state_id", record.state_id),
-                   known("fm_sidecar", record.fm_sidecar),
-                   known("fm_seeded", record.fm_seeded)};
+    fact.fields = {
+        known("fps", record.fps),
+        known("frames", record.frames, FactFieldUnit::emulation_frame),
+        known("steps", record.steps, FactFieldUnit::count),
+        known("start", record.start),
+        record.state_id.empty() ? FactField{"state_id", Availability::not_applicable,
+                                            FactFieldUnit::none, std::monostate{}, "power_on"}
+                                : known("state_id", record.state_id),
+        known("fm_sidecar", record.fm_sidecar),
+        known("fm_seeded", record.fm_seeded),
+        record.state_selector.empty() ? FactField{"state_selector", Availability::not_applicable,
+                                                  FactFieldUnit::none, std::monostate{}, "power_on"}
+                                      : known("state_selector", record.state_selector),
+        record.state_family.empty() ? FactField{"state_family", Availability::not_applicable,
+                                                FactFieldUnit::none, std::monostate{}, "power_on"}
+                                    : known("state_family", record.state_family),
+        record.core_identity.empty() ? FactField{"core_identity", Availability::not_applicable,
+                                                 FactFieldUnit::none, std::monostate{}, "unknown"}
+                                     : known("core_identity", record.core_identity)};
     return fact;
 }
 
@@ -106,14 +115,24 @@ std::optional<TimelineCompiledRecord> read_timeline_compiled(const Fact &fact) {
     const auto *state_id = known_value<std::string>(fact, "state_id");
     const auto *sidecar = known_value<std::string>(fact, "fm_sidecar");
     const auto *seeded = known_value<bool>(fact, "fm_seeded");
+    const auto *state_selector = known_value<std::string>(fact, "state_selector");
+    const auto *state_family = known_value<std::string>(fact, "state_family");
+    const auto *core_identity = known_value<std::string>(fact, "core_identity");
     if (fps == nullptr || frames == nullptr || steps == nullptr || start == nullptr ||
         sidecar == nullptr || seeded == nullptr || *frames == 0U ||
         (*start != "power_on" && *start != "state") ||
         ((*start == "state") != (state_id != nullptr)))
         return std::nullopt;
-    return TimelineCompiledRecord{
-        *fps,     *frames, *steps, *start, state_id == nullptr ? std::string{} : *state_id,
-        *sidecar, *seeded};
+    return TimelineCompiledRecord{*fps,
+                                  *frames,
+                                  *steps,
+                                  *start,
+                                  state_id == nullptr ? std::string{} : *state_id,
+                                  *sidecar,
+                                  *seeded,
+                                  state_selector == nullptr ? std::string{} : *state_selector,
+                                  state_family == nullptr ? std::string{} : *state_family,
+                                  core_identity == nullptr ? std::string{} : *core_identity};
 }
 
 std::optional<FactExclusion> read_fact_exclusion(const Fact &fact) {

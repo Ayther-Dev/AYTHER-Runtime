@@ -58,9 +58,9 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <functional>
 #include <iomanip>
+#include <iostream>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -478,6 +478,10 @@ struct TimelineMaterial {
     // RF-3.3: the bookmark's `.fm` sidecar, the detector's FM register shadow when the Lab
     // saved it; seeded after the fresh HD boundary like the shadow of a take.
     std::vector<std::uint8_t> fm_registers;
+    // Spec 012 (RF-4.12): selector, state family, and executed core identity for timeline_compiled.
+    std::string state_selector;
+    std::string state_family;
+    std::string core_identity;
 };
 
 // Spec 006 (RF-7.4): «7/9 wait 2s (1.20 s)»: the step frame `frame` falls in, among the
@@ -559,6 +563,9 @@ std::string describe_timeline_progress(const TimelineMaterial &material,
                         : material.fm_sidecar_present ? "present"
                                                       : "absent";
     record.fm_seeded = fm_seeded;
+    record.state_selector = material.state_selector;
+    record.state_family = material.state_family;
+    record.core_identity = material.core_identity;
     return record;
 }
 
@@ -959,9 +966,7 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
                 effective_fps = (*probe_session)->timing_fps();
             }
         }
-        if (timeline_material &&
-            timeline.parsed.format_version == qa::TimelineFormatVersion::v2_0 &&
-            timeline.parsed.start.kind == qa::TimelineStartKind::state) {
+        if (timeline_material) {
             std::string core_family;
             std::string declared_version;
             if (tessera_provider) {
@@ -982,14 +987,27 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
                 core_family = std::string(qa::resolve_core_family("libretro", info.library_name));
                 declared_version = info.library_version;
             }
-            const auto resolved = qa::resolve_timeline_state_for_core(
-                timeline.parsed, result.take_id, core_family, declared_version);
-            if (!resolved.ok) {
-                return fail_session("timeline_state_missing_for_core");
-            }
-            const auto state_err = load_timeline_state_file(resolved.state_path, timeline);
-            if (!state_err.empty()) {
-                return fail_session(state_err);
+            timeline.core_identity = std::string{tessera_provider ? "tessera" : "libretro"} + ":" +
+                                     (core_family.empty() ? "unknown" : core_family);
+            if (timeline.parsed.start.kind == qa::TimelineStartKind::state) {
+                if (timeline.parsed.format_version == qa::TimelineFormatVersion::v2_0) {
+                    const auto resolved = qa::resolve_timeline_state_for_core(
+                        timeline.parsed, result.take_id, core_family, declared_version);
+                    if (!resolved.ok) {
+                        return fail_session("timeline_state_missing_for_core");
+                    }
+                    timeline.state_selector = resolved.selector_text;
+                    const auto state_err = load_timeline_state_file(resolved.state_path, timeline);
+                    if (!state_err.empty()) {
+                        return fail_session(state_err);
+                    }
+                } else {
+                    timeline.state_selector = "any";
+                }
+                const auto state_insp =
+                    qa::inspect_state_bytes(std::as_bytes(std::span{timeline.state_bytes}));
+                timeline.state_family =
+                    state_insp.family.empty() ? std::string{"unknown"} : state_insp.family;
             }
         }
         if (timeline_material) {

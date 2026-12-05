@@ -266,6 +266,29 @@ if(NOT res_wrap EQUAL 0)
     message(FATAL_ERROR "T-STATE-1 wrapped AYTHSTAT v2 timeline failed (${res_wrap}):\n${out_wrap}\n${err_wrap}")
 endif()
 
+# T-SEL-5: request-summary.toml records state_selector, state_family, and core_identity.
+file(GLOB WRAP_SUMMARIES "${TEST_ROOT}/timeline-state-wrapped/requests/*/request-summary.toml")
+list(LENGTH WRAP_SUMMARIES wrap_summary_count)
+if(NOT wrap_summary_count EQUAL 1)
+    message(FATAL_ERROR "T-SEL-5 expected 1 request-summary.toml, found ${wrap_summary_count}")
+endif()
+list(GET WRAP_SUMMARIES 0 WRAP_SUMMARY_FILE)
+file(READ "${WRAP_SUMMARY_FILE}" wrap_summary_text)
+foreach(expected IN ITEMS
+        "state_selector = 'tessera'"
+        "state_family = 'tessera'"
+        "core_identity = 'tessera:tessera'")
+    string(FIND "${wrap_summary_text}" "${expected}" found_sel5)
+    if(found_sel5 EQUAL -1)
+        # Try double quotes in case toml++ formats with double quotes
+        string(REPLACE "'" "\"" expected_dq "${expected}")
+        string(FIND "${wrap_summary_text}" "${expected_dq}" found_sel5_dq)
+        if(found_sel5_dq EQUAL -1)
+            message(FATAL_ERROR "T-SEL-5 missing ${expected} in ${WRAP_SUMMARY_FILE}:\n${wrap_summary_text}")
+        endif()
+    endif()
+endforeach()
+
 # 7. T-STATE-7: raw libretro state on Tessera fails preflight with timeline_state_core_mismatch.
 set(RAW_STATE_FILE "${TEST_ROOT}/raw-libretro.state")
 file(WRITE "${RAW_STATE_FILE}" "RAW_LIBRETRO_BYTES_NOT_TESSERA")

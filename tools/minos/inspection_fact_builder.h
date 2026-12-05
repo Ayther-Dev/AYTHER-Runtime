@@ -80,6 +80,10 @@ struct TimelineCompiledRecord {
     // present | absent | not_applicable
     std::string fm_sidecar;
     bool fm_seeded{};
+    // Spec 012 (RF-4.12): normalized selector (or "any"), state family, and executed core identity.
+    std::string state_selector;
+    std::string state_family;
+    std::string core_identity;
     bool operator==(const TimelineCompiledRecord &) const = default;
 };
 

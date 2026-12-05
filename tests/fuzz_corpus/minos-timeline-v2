@@ -1,0 +1,5 @@
+timeline 2.0
+start state tessera "states/tessera-start.state"
+start state gpgx@1.7.4 "states/gpgx-start.state"
+wait 4f
+press a 2f

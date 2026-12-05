@@ -412,6 +412,24 @@ endif()
 add_test(NAME minos_state_inspection COMMAND minos_state_inspection_test)
 set_tests_properties(minos_state_inspection PROPERTIES
     LABELS "minos;domain;unit" TIMEOUT 30)
+add_executable(minos_grammar_state_fuzz_test grammar_state_fuzz_test.cpp)
+target_link_libraries(minos_grammar_state_fuzz_test PRIVATE minos_domain)
+target_compile_features(minos_grammar_state_fuzz_test PRIVATE cxx_std_20)
+set_target_properties(minos_grammar_state_fuzz_test PROPERTIES CXX_EXTENSIONS OFF)
+if(AYTHER_CLANG_TIDY_COMMAND)
+    set_target_properties(minos_grammar_state_fuzz_test PROPERTIES
+        CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
+endif()
+if(MSVC)
+    target_compile_options(minos_grammar_state_fuzz_test PRIVATE
+        /W4 /WX /permissive- /EHsc)
+else()
+    target_compile_options(minos_grammar_state_fuzz_test PRIVATE
+        -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME minos_grammar_state_fuzz COMMAND minos_grammar_state_fuzz_test)
+set_tests_properties(minos_grammar_state_fuzz PROPERTIES
+    LABELS "minos;domain;unit" TIMEOUT 30)
 add_executable(minos_request_summary_store_test request_summary_store_test.cpp)
 target_link_libraries(minos_request_summary_store_test PRIVATE minos_cli)
 target_compile_features(minos_request_summary_store_test PRIVATE cxx_std_20)

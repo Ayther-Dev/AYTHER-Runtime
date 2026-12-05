@@ -128,6 +128,12 @@ std::string format_request_summary(const RequestSummaryDocument &summary) {
         // Spec 006: only a pad timeline names its kind; a take row keeps the minor 1 shape.
         if (!take.kind.empty())
             row.insert("kind", take.kind);
+        if (!take.state_selector.empty())
+            row.insert("state_selector", take.state_selector);
+        if (!take.state_family.empty())
+            row.insert("state_family", take.state_family);
+        if (!take.core_identity.empty())
+            row.insert("core_identity", take.core_identity);
         takes.push_back(std::move(row));
     }
     document.insert("take", std::move(takes));
@@ -273,6 +279,12 @@ RequestSummaryReadResult parse_request_summary(std::string_view text) {
                     return RequestSummaryReadError::invalid;
                 take.kind = *row_kind;
             }
+            if (const auto sel = (*table)["state_selector"].value<std::string>())
+                take.state_selector = *sel;
+            if (const auto fam = (*table)["state_family"].value<std::string>())
+                take.state_family = *fam;
+            if (const auto cid = (*table)["core_identity"].value<std::string>())
+                take.core_identity = *cid;
             summary.takes.push_back(std::move(take));
         }
         return summary;
