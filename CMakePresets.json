@@ -55,6 +55,17 @@
       }
     },
     {
+      "name": "windows-qa-native",
+      "displayName": "Windows QA Native (RelWithDebInfo, Tessera + audio QA Engine)",
+      "description": "windows-qa against the native Engine lock (dependencies/ayther-engine.native-mvp.lock.json) and Tessera lock (dependencies/tessera.native-mvp.lock.json). Spec 012, MD-311.",
+      "inherits": "windows-qa",
+      "cacheVariables": {
+        "AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE": "ON",
+        "AYTHER_ENABLE_GPU_TESTS": "OFF",
+        "AYTHER_REQUIRE_TESSERA_PROVIDER": "ON"
+      }
+    },
+    {
       "name": "linux-ci",
       "displayName": "Linux CI (RelWithDebInfo)",
       "description": "Ninja build against the locked Linux Engine package.",
@@ -111,6 +122,11 @@
       "configuration": "RelWithDebInfo"
     },
     {
+      "name": "windows-qa-native",
+      "configurePreset": "windows-qa-native",
+      "configuration": "RelWithDebInfo"
+    },
+    {
       "name": "linux-ci",
       "configurePreset": "linux-ci"
     },
@@ -157,6 +173,22 @@
       "configuration": "RelWithDebInfo",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "windows-qa-native",
+      "configurePreset": "windows-qa-native",
+      "configuration": "RelWithDebInfo",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "gpu"
+        }
       },
       "execution": {
         "noTestsAction": "error"

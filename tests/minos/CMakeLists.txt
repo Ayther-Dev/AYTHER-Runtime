@@ -1252,7 +1252,7 @@ foreach(mode IN ITEMS request run reject)
 endforeach()
 
 set(minos_required_ctest_families
-    "minos,unit,contract,integration,limits,protocol,fixture")
+    "minos,unit,contract,integration,limits,protocol,fixture,minos-integration")
 add_test(NAME minos_required_ctest_families
     COMMAND ${CMAKE_COMMAND}
         "-DQA_BUILD_DIRECTORY=${CMAKE_BINARY_DIR}"
@@ -3248,7 +3248,7 @@ target_link_libraries(minos_tessera_qa_session_test PRIVATE minos_cli minos_mate
 set_target_properties(minos_tessera_qa_session_test PROPERTIES CXX_EXTENSIONS OFF)
 add_test(NAME minos_tessera_qa_session COMMAND minos_tessera_qa_session_test)
 set_tests_properties(minos_tessera_qa_session PROPERTIES
-    LABELS "minos;cli;unit" TIMEOUT 15)
+    LABELS "minos;cli;unit;minos-integration" TIMEOUT 15)
 
 add_executable(minos_provider_probe_test provider_probe_test.cpp)
 target_link_libraries(minos_provider_probe_test PRIVATE minos_cli minos_materials)
