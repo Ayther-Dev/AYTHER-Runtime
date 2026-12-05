@@ -293,4 +293,48 @@ if(res_raw_mis EQUAL 0 OR NOT rep_raw_mis MATCHES "timeline_state_core_mismatch"
     message(FATAL_ERROR "T-STATE-7 did not report timeline_state_core_mismatch:\n${rep_raw_mis}")
 endif()
 
-message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3, T-STATE-1, T-STATE-7) passed")
+# 8. T-TAKE-2: take with gpgx provenance on Tessera fails with take_state_core_mismatch: --take[0].
+set(TAKE_GPGX_PROV "${FIXTURE_DIR}/md004-gpgx-provenance.arp")
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --runtime "${RUNTIME_EXE}"
+        --provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --take "${TAKE_GPGX_PROV}"
+        --output "${TEST_ROOT}/take-gpgx-prov"
+        --request-id "md004-tessera-t-take-2-prov"
+        --language es
+    RESULT_VARIABLE res_take_prov
+    OUTPUT_VARIABLE out_take_prov
+    ERROR_VARIABLE err_take_prov
+    TIMEOUT 45)
+set(rep_take_prov "${out_take_prov}${err_take_prov}")
+if(res_take_prov EQUAL 0 OR NOT rep_take_prov MATCHES "take_state_core_mismatch" OR
+   NOT rep_take_prov MATCHES "--take\\[0\\]")
+    message(FATAL_ERROR "T-TAKE-2 did not report take_state_core_mismatch on --take[0]:\n${rep_take_prov}")
+endif()
+
+# 9. T-TAKE-2: take with damaged TSCHK001 checkpoint fails with take_state_version_unsupported.
+set(TAKE_BAD_CHK "${FIXTURE_DIR}/md004-tessera-corrupt-state.arp")
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --runtime "${RUNTIME_EXE}"
+        --provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --take "${TAKE_BAD_CHK}"
+        --output "${TEST_ROOT}/take-bad-chk"
+        --request-id "md004-tessera-t-take-2-chk"
+        --language es
+    RESULT_VARIABLE res_take_chk
+    OUTPUT_VARIABLE out_take_chk
+    ERROR_VARIABLE err_take_chk
+    TIMEOUT 45)
+set(rep_take_chk "${out_take_chk}${err_take_chk}")
+if(res_take_chk EQUAL 0 OR NOT rep_take_chk MATCHES "take_state_version_unsupported" OR
+   NOT rep_take_chk MATCHES "--take\\[0\\]")
+    message(FATAL_ERROR "T-TAKE-2 did not report take_state_version_unsupported on --take[0]:\n${rep_take_chk}")
+endif()
+
+message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3, T-STATE-1, T-STATE-7, T-TAKE-2) passed")

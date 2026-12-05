@@ -304,6 +304,20 @@ int main(const int argc, const char *const argv[]) {
         const auto take_path = out_dir / "md004-tessera.arp";
         require(rec.save(take_path.string()), "tessera_recording_save_failed");
 
+        // Emit T-TAKE-2 negative takes: gpgx provenance and damaged TSCHK001 initial state.
+        {
+            ayther::AytherRecording gpgx_rec = rec;
+            gpgx_rec.emulator_id = "gpgx";
+            gpgx_rec.emulator_version = "1.7.4";
+            require(gpgx_rec.save((out_dir / "md004-gpgx-provenance.arp").string()),
+                    "gpgx_provenance_save_failed");
+
+            ayther::AytherRecording bad_chk_rec = rec;
+            bad_chk_rec.initial_state[24U] ^= 0x01U;
+            require(bad_chk_rec.save((out_dir / "md004-tessera-corrupt-state.arp").string()),
+                    "corrupt_state_take_save_failed");
+        }
+
         // Emit a reference v9 take (no take_id/provenance) with the same initial state & FM shadow
         // for T-FM-1 anchor-sequence comparison (MD-315).
         {

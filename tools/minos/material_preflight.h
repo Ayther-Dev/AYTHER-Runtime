@@ -144,6 +144,10 @@ using TakeInspection = std::variant<TakeFacts, std::string>;
 // decompresses whole, as the Runtime will decompress it before restoring it
 // (`decompress_recording_state`). `take_initial_state_invalid` otherwise.
 [[nodiscard]] std::optional<std::string> take_state_issue(std::span<const std::byte> bytes);
+[[nodiscard]] std::optional<std::vector<std::uint8_t>>
+extract_take_initial_state(std::span<const std::byte> bytes);
+[[nodiscard]] std::optional<RecordingProvenance>
+extract_take_provenance(std::span<const std::byte> bytes);
 
 // .arp v9: the FM register shadow at the end of a take whose layout is valid is read whole, as
 // the Runtime will read it before seeding the detector (`decode_recording_fm_registers`).

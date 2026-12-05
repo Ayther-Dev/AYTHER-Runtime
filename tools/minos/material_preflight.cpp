@@ -506,6 +506,27 @@ std::optional<std::string> take_state_issue(std::span<const std::byte> bytes) {
     return std::string{"take_initial_state_invalid"};
 }
 
+std::optional<std::vector<std::uint8_t>>
+extract_take_initial_state(std::span<const std::byte> bytes) {
+    const auto decoded = decode_recording_layout(bytes);
+    if (decoded.error != RecordingLayoutError::none)
+        return std::nullopt;
+    std::vector<std::uint8_t> state;
+    if (decompress_recording_state(bytes, decoded.layout, state) != RecordingStateError::none)
+        return std::nullopt;
+    return state;
+}
+
+std::optional<RecordingProvenance> extract_take_provenance(std::span<const std::byte> bytes) {
+    const auto decoded = decode_recording_layout(bytes);
+    if (decoded.error != RecordingLayoutError::none)
+        return std::nullopt;
+    const auto fm = decode_recording_fm_registers(bytes, decoded.layout);
+    if (fm.error != RecordingFmRegistersError::none)
+        return std::nullopt;
+    return fm.provenance;
+}
+
 std::optional<std::string> take_fm_registers_issue(std::span<const std::byte> bytes) {
     const auto decoded = decode_recording_layout(bytes);
     if (decoded.error != RecordingLayoutError::none)

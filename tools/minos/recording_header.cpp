@@ -285,12 +285,15 @@ RecordingFmRegistersResult decode_recording_fm_registers(const std::span<const s
         }
         if (!cursor.has(id_len))
             return truncated();
+        std::string emulator_id;
+        emulator_id.reserve(id_len);
         for (std::uint32_t i = 0; i < id_len; ++i) {
             const unsigned char ch = std::to_integer<unsigned char>(recording[cursor.offset() + i]);
             if (ch < 0x20U || ch > 0x7EU) {
                 result.error = RecordingFmRegistersError::invalid_section;
                 return result;
             }
+            emulator_id.push_back(static_cast<char>(ch));
         }
         (void)cursor.skip(id_len);
         std::uint32_t ver_len{};
@@ -302,12 +305,15 @@ RecordingFmRegistersResult decode_recording_fm_registers(const std::span<const s
         }
         if (!cursor.has(ver_len))
             return truncated();
+        std::string emulator_version;
+        emulator_version.reserve(ver_len);
         for (std::uint32_t i = 0; i < ver_len; ++i) {
             const unsigned char ch = std::to_integer<unsigned char>(recording[cursor.offset() + i]);
             if (ch < 0x20U || ch > 0x7EU) {
                 result.error = RecordingFmRegistersError::invalid_section;
                 return result;
             }
+            emulator_version.push_back(static_cast<char>(ch));
         }
         (void)cursor.skip(ver_len);
         std::uint32_t contract{};
@@ -320,6 +326,8 @@ RecordingFmRegistersResult decode_recording_fm_registers(const std::span<const s
             result.error = RecordingFmRegistersError::invalid_section;
             return result;
         }
+        result.provenance =
+            RecordingProvenance{std::move(emulator_id), std::move(emulator_version), contract};
     }
     if (!cursor.at_end()) {
         result.error = RecordingFmRegistersError::trailing_content;

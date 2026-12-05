@@ -245,8 +245,14 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
         pack = pinned(issues, pin_material(MaterialPinRole::pack, "--pack", *request.pack));
 
     // Each take is validated from the bytes it was pinned with.
+    struct TakeStateFacts {
+        std::string field;
+        std::optional<RecordingProvenance> provenance;
+        std::optional<StateInspectionResult> state;
+    };
     std::vector<MaterialPin> takes;
     std::vector<TakeFacts> take_facts;
+    std::vector<TakeStateFacts> take_state_facts;
     for (std::size_t position = 0; position < request.takes.size(); ++position) {
         auto content = pin_material_content(MaterialPinRole::take, take_field(position),
                                             request.takes[position], position, max_recording_bytes);
@@ -271,6 +277,13 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
             add_issue(issues, {take_field(position), std::move(*registers)});
             continue;
         }
+        TakeStateFacts ts;
+        ts.field = take_field(position);
+        ts.provenance = extract_take_provenance(pinned_take.bytes);
+        if (const auto raw_state = extract_take_initial_state(pinned_take.bytes)) {
+            ts.state = inspect_state_bytes(std::as_bytes(std::span{*raw_state}));
+        }
+        take_state_facts.push_back(std::move(ts));
         takes.push_back(std::move(pinned_take.pin));
         take_facts.push_back(std::get<TakeFacts>(std::move(inspection)));
     }
@@ -507,6 +520,34 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                                              " state_family=" + compat.state_family +
                                              " target_family=" + compat.target_family + " " +
                                              compat.detail);
+            }
+        }
+        // Spec 012 (RF-3.7, T-TAKE-2): verify v11 provenance and initial state checkpoint per take
+        // before admission.
+        for (const auto &ts : take_state_facts) {
+            if (ts.provenance.has_value() &&
+                ts.provenance->emulator_id != pins_execution_identity->core.family) {
+                add_issue(issues, {ts.field, "take_state_core_mismatch"});
+                result.diagnostics.push_back(
+                    "minos_diagnostic: take_state_core_mismatch field=" + ts.field +
+                    " provenance_family=" + ts.provenance->emulator_id +
+                    " target_family=" + pins_execution_identity->core.family);
+                continue;
+            }
+            if (ts.state.has_value()) {
+                const auto compat = check_state_against_probe(
+                    *ts.state, pins_execution_identity->core.provider,
+                    pins_execution_identity->core.family,
+                    pins_execution_identity->core.binary_digest,
+                    pins_execution_identity->core.config_digest, tessera_content_digest);
+                if (compat.error != StateCompatibilityError::none) {
+                    const auto code = std::string{take_state_issue_code(compat.error)};
+                    add_issue(issues, {ts.field, code});
+                    result.diagnostics.push_back(
+                        "minos_diagnostic: " + code + " field=" + ts.field +
+                        " state_family=" + compat.state_family +
+                        " target_family=" + compat.target_family + " " + compat.detail);
+                }
             }
         }
     }

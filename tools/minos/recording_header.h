@@ -2,7 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -99,10 +101,17 @@ enum class RecordingFmRegistersError {
     trailing_content,
 };
 
+struct RecordingProvenance {
+    std::string emulator_id;
+    std::string emulator_version;
+    std::uint32_t determinism_contract{};
+};
+
 struct RecordingFmRegistersResult {
     RecordingFmRegistersError error{RecordingFmRegistersError::none};
     // Empty when the take carries no shadow: older than v9, or recorded without a detector.
     std::vector<std::uint8_t> registers;
+    std::optional<RecordingProvenance> provenance;
 };
 
 // The FM register shadow of a v9 take, read the way the Engine loader reads it: every section
