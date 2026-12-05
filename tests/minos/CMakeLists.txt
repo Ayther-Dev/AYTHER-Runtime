@@ -1058,7 +1058,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
             "$<TARGET_FILE:minos_public_recording_fixture>"
             "${CMAKE_CURRENT_BINARY_DIR}/runtime-inspection/$<CONFIG>")
     set_tests_properties(minos_runtime_inspection_session PROPERTIES
-        LABELS "minos;runtime;replay_inspection;integration" TIMEOUT 300)
+        LABELS "minos;runtime;replay_inspection;integration;minos-integration" TIMEOUT 300)
     # Spec 002 (BR-058): validation before admission with the real Runtime, no GPU.
     add_test(NAME minos_check_preflight_integration
         COMMAND ${CMAKE_COMMAND}
@@ -3342,6 +3342,39 @@ if(Ayther_HAS_TESSERA)
         TIMEOUT 90 FIXTURES_REQUIRED minos_tessera_md004
         ENVIRONMENT
             "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
+
+    add_test(NAME minos_tessera_inspection_close_integration
+        COMMAND ${CMAKE_COMMAND}
+            "-DCHECK_EXE=$<TARGET_FILE:minos>"
+            "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+            "-DROM_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
+            "-DTAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
+            "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/tessera-inspection-close/$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tessera_inspection_close_integration_test.cmake")
+    set_tests_properties(minos_tessera_inspection_close_integration PROPERTIES
+        LABELS "minos;cli;runtime;engine;integration;minos-integration"
+        TIMEOUT 90 FIXTURES_REQUIRED minos_tessera_md004
+        ENVIRONMENT
+            "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
+
+    if(AYTHER_ENABLE_GPU_TESTS)
+        add_test(NAME minos_tessera_visible_close_integration
+            COMMAND "${CMAKE_COMMAND}" -E env
+                "SDL_AUDIO_DRIVER=dummy"
+                "$<TARGET_FILE:minos>" check
+                --runtime "$<TARGET_FILE:ayther_runtime>"
+                --provider tessera
+                --rom "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
+                --take "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
+                --presentation window
+                --at-end close
+                --output "${CMAKE_CURRENT_BINARY_DIR}/tessera-visible-close/$<CONFIG>"
+                --request-id "md004-tessera-visible-close"
+                --language es)
+        set_tests_properties(minos_tessera_visible_close_integration PROPERTIES
+            LABELS "minos;gpu;integration"
+            TIMEOUT 90 RUN_SERIAL TRUE FIXTURES_REQUIRED minos_tessera_md004)
+    endif()
 endif()
 
 if(AYTHER_CLANG_TIDY_COMMAND)
