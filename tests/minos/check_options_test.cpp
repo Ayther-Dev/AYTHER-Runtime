@@ -1,4 +1,5 @@
 // Spec 002: RF-1.1, RF-1.2, RF-1.3, RF-1.4 and RF-1.5 (contracts.md C5).
+#include "check_execution.h"
 #include "check_option_descriptors.h"
 #include "check_options.h"
 #include "compare_model.h"
@@ -342,6 +343,25 @@ bool test_compare_options_and_form_validation() {
     const auto *blk = qa::find_effective_value(*eff_req, "blocking_axes");
     if (tol_hd == nullptr || tol_hd->value != "2" || tol_au == nullptr || tol_au->value != "2" ||
         blk == nullptr || blk->value != "inputs,hd,audio") {
+        return false;
+    }
+
+    // MD-513 (T-CMP-9): only the last execution receives --qa-last-take and --qa-close-at-end.
+    auto eff_close = *eff_req;
+    eff_close.at_end = "close";
+    const auto args_non_last =
+        qa::runtime_replay_arguments(eff_close, "ctrl", "data", "run-a", 0U, false);
+    const auto args_last =
+        qa::runtime_replay_arguments(eff_close, "ctrl", "data", "run-b", 0U, true);
+    const bool non_last_has_last = std::find(args_non_last.begin(), args_non_last.end(),
+                                             L"--qa-last-take") != args_non_last.end();
+    const bool non_last_has_close = std::find(args_non_last.begin(), args_non_last.end(),
+                                              L"--qa-close-at-end") != args_non_last.end();
+    const bool last_has_last =
+        std::find(args_last.begin(), args_last.end(), L"--qa-last-take") != args_last.end();
+    const bool last_has_close =
+        std::find(args_last.begin(), args_last.end(), L"--qa-close-at-end") != args_last.end();
+    if (non_last_has_last || non_last_has_close || !last_has_last || !last_has_close) {
         return false;
     }
     return true;

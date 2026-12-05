@@ -200,8 +200,9 @@ runtime_replay_arguments(const EffectiveRequest &request, const std::string_view
     arguments.push_back(std::to_wstring(take_position));
     if (last_take)
         arguments.emplace_back(L"--qa-last-take");
-    // Spec 006 (RF-7.3): the window closes itself after the confirmed natural end.
-    if (request.at_end == "close")
+    // Spec 006 (RF-7.3) & Spec 012 (RF-5.10, T-CMP-9): only the last execution receives
+    // --qa-last-take and --qa-close-at-end.
+    if (last_take && request.at_end == "close")
         arguments.emplace_back(L"--qa-close-at-end");
     if (!compiled_timeline_path.empty()) {
         arguments.emplace_back(L"--qa-compiled-timeline");

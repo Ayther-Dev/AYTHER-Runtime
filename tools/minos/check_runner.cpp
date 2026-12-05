@@ -218,7 +218,7 @@ class RequestRun final {
                         const Request &admitted_request, const TakeSlot &slot,
                         const std::string &run_id, RequestTerminalArbiter &arbiter,
                         bool &cessation_confirmed, std::optional<std::uint64_t> &last_frame,
-                        bool last_take);
+                        bool last_take, std::string_view side = {});
 
     const ReplayRequest &request_;
     CheckObserver &observer_;
@@ -309,7 +309,7 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
                                 const Request &admitted_request, const TakeSlot &slot,
                                 const std::string &run_id, RequestTerminalArbiter &arbiter,
                                 bool &cessation_confirmed, std::optional<std::uint64_t> &last_frame,
-                                const bool last_take) {
+                                const bool last_take, const std::string_view side) {
     TakeRecord record;
     auto &take = record.outcome;
     take.position = slot.position;
@@ -330,7 +330,39 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
 
     // RF-2.11: the materials of this take stay open for reading only while it runs; one
     // that changed since the validation stops the request before the Runtime receives it.
-    const auto held = hold_materials(slot_material_pins(pins, slot.position));
+    EffectiveRequest side_effective = effective;
+    std::vector<MaterialPin> held_pins;
+    if (side == "b") {
+        side_effective.runtime =
+            effective.b_runtime.empty() ? effective.runtime : effective.b_runtime;
+        side_effective.provider = effective.b_provider;
+        side_effective.core = effective.b_core;
+        side_effective.conditions.core_options = effective.b_core_options;
+        if (pins.b_runtime)
+            held_pins.push_back(*pins.b_runtime);
+        held_pins.push_back(pins.rom);
+        if (pins.b_core && !pins.b_core->path.empty())
+            held_pins.push_back(*pins.b_core);
+        for (const auto &p : pins.takes)
+            if (p.position == slot.position)
+                held_pins.push_back(p);
+        for (const auto &p : pins.timelines)
+            if (p.position == slot.position)
+                held_pins.push_back(p);
+        for (const auto &p : pins.b_timeline_states)
+            if (p.position == slot.position)
+                held_pins.push_back(p);
+        for (const auto &p : pins.b_timeline_fm_sidecars)
+            if (p.position == slot.position)
+                held_pins.push_back(p);
+        if (pins.pack)
+            held_pins.push_back(*pins.pack);
+        if (pins.trust_registry)
+            held_pins.push_back(*pins.trust_registry);
+    } else {
+        held_pins = slot_material_pins(pins, slot.position);
+    }
+    const auto held = hold_materials(held_pins);
     if (const auto *changed = std::get_if<FieldIssue>(&held)) {
         error(changed->code, changed->field);
         diagnostic = changed->code;
@@ -369,7 +401,7 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
         }
         ReplayCessation cessation;
         const auto executed =
-            execute_check_replay(effective, take_request, run_id, control, cessation);
+            execute_check_replay(side_effective, take_request, run_id, control, cessation);
         launched = cessation.launched;
         cessation_confirmed = cessation_confirmed && cessation.confirmed();
         if (const auto *evidence = std::get_if<CheckExecutionEvidence>(&executed)) {
@@ -378,13 +410,17 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
             if (replay.inputs_consumed > 0U)
                 last_frame = replay.inputs_consumed - 1U;
             std::ostringstream line;
+            const auto &side_eid =
+                side == "b" ? pins.b_execution_identity : pins.execution_identity;
             const std::string_view replay_family =
-                pins.execution_identity ? std::string_view{pins.execution_identity->core.family}
-                                        : resolve_core_family(effective.provider, "");
+                side_eid ? std::string_view{side_eid->core.family}
+                         : resolve_core_family(side_effective.provider, "");
             line << "minos_replay: run_id=" << replay.run_id << " take=" << replay.take_id
-                 << " provider=" << effective.provider << " family=" << replay_family
-                 << " material=" << material_kind_code(slot.kind) << " position=" << slot.position
-                 << " recording_frames=" << replay.recording_frames
+                 << " provider=" << side_effective.provider << " family=" << replay_family
+                 << " material=" << material_kind_code(slot.kind) << " position=" << slot.position;
+            if (!side.empty())
+                line << " side=" << side;
+            line << " recording_frames=" << replay.recording_frames
                  << " inputs_consumed=" << replay.inputs_consumed
                  << " assignments=" << replay.assignment_count
                  << " initial_state_sha256=" << digest(replay.initial_game_state)
@@ -521,6 +557,8 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
     auto &stored = record.stored;
     stored.position = slot.position;
     stored.take = slot.path;
+    if (!side.empty())
+        stored.side = std::string{side};
     if (slot.kind == MaterialKind::timeline) {
         stored.kind = std::string{material_kind_code(slot.kind)};
         if (timeline_evidence) {
@@ -634,43 +672,53 @@ RequestOutcome RequestRun::run() {
     bool cessation_confirmed = true;
     std::optional<std::uint64_t> last_frame;
     for (const auto &slot : slots) {
-        if (cancel_.requested())
-            (void)arbiter.cancel();
-        if (arbiter.stop_requested()) {
-            const std::string reason{arbiter.not_started_reason()};
-            NotStartedTake pending{slot.position, slot.path, reason, slot.kind};
-            outcome_.per_take.emplace_back(pending);
-            TakeTechnicalResult technical;
-            technical.take_id = slot.path;
-            technical.outcome = CheckTechnicalOutcome::incomplete;
-            technical.diagnostic_code = reason;
-            technical.position = slot.position;
-            technical.playback = "not_started";
-            technical.traversal = "none";
-            technical.evidence = "incomplete";
-            results.push_back(technical);
-            StoredTakeSummary summary;
-            summary.position = slot.position;
-            summary.take = slot.path;
-            if (slot.kind == MaterialKind::timeline)
-                summary.kind = std::string{material_kind_code(slot.kind)};
-            summary.outcome = "incomplete";
-            summary.diagnostic = reason;
-            summary.playback = "not_started";
-            summary.traversal = "none";
-            summary.evidence = "incomplete";
-            stored.push_back(std::move(summary));
-            continue;
+        const std::vector<std::string_view> sides = effective.compare
+                                                        ? std::vector<std::string_view>{"a", "b"}
+                                                        : std::vector<std::string_view>{""};
+        for (const std::string_view side : sides) {
+            if (cancel_.requested())
+                (void)arbiter.cancel();
+            if (arbiter.stop_requested()) {
+                const std::string reason{arbiter.not_started_reason()};
+                NotStartedTake pending{slot.position, slot.path, reason, slot.kind};
+                outcome_.per_take.emplace_back(pending);
+                TakeTechnicalResult technical;
+                technical.take_id = slot.path;
+                technical.outcome = CheckTechnicalOutcome::incomplete;
+                technical.diagnostic_code = reason;
+                technical.position = slot.position;
+                technical.playback = "not_started";
+                technical.traversal = "none";
+                technical.evidence = "incomplete";
+                results.push_back(technical);
+                StoredTakeSummary summary;
+                summary.position = slot.position;
+                summary.take = slot.path;
+                if (!side.empty())
+                    summary.side = std::string{side};
+                if (slot.kind == MaterialKind::timeline)
+                    summary.kind = std::string{material_kind_code(slot.kind)};
+                summary.outcome = "incomplete";
+                summary.diagnostic = reason;
+                summary.playback = "not_started";
+                summary.traversal = "none";
+                summary.evidence = "incomplete";
+                stored.push_back(std::move(summary));
+                continue;
+            }
+            observer_.on_phase({RequestPhaseKind::preparing, slot.position});
+            arbiter.begin_take(slot.position);
+            const std::string run_id =
+                side.empty() ? run_id_for_slot(admitted.run.run_id, slot)
+                             : run_id_for_slot(admitted.run.run_id, slot) + "-" + std::string{side};
+            const bool is_last = (&slot == &slots.back()) && (side.empty() || side == "b");
+            auto record = run_take(effective, pins, admitted_request, slot, run_id, arbiter,
+                                   cessation_confirmed, last_frame, is_last, side);
+            observer_.on_take_outcome(record.outcome);
+            outcome_.per_take.emplace_back(record.outcome);
+            results.push_back(std::move(record.technical));
+            stored.push_back(std::move(record.stored));
         }
-        observer_.on_phase({RequestPhaseKind::preparing, slot.position});
-        arbiter.begin_take(slot.position);
-        const auto run_id = run_id_for_slot(admitted.run.run_id, slot);
-        auto record = run_take(effective, pins, admitted_request, slot, run_id, arbiter,
-                               cessation_confirmed, last_frame, &slot == &slots.back());
-        observer_.on_take_outcome(record.outcome);
-        outcome_.per_take.emplace_back(record.outcome);
-        results.push_back(std::move(record.technical));
-        stored.push_back(std::move(record.stored));
     }
 
     observer_.on_phase({RequestPhaseKind::closing, 0});

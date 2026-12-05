@@ -42,6 +42,7 @@ struct StoredTakeSummary {
     std::string state_selector{};
     std::string state_family{};
     std::string core_identity{};
+    std::string side{};
     bool operator==(const StoredTakeSummary &) const = default;
 };
 

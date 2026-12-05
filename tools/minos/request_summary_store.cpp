@@ -134,6 +134,8 @@ std::string format_request_summary(const RequestSummaryDocument &summary) {
             row.insert("state_family", take.state_family);
         if (!take.core_identity.empty())
             row.insert("core_identity", take.core_identity);
+        if (!take.side.empty())
+            row.insert("side", take.side);
         takes.push_back(std::move(row));
     }
     document.insert("take", std::move(takes));
@@ -285,6 +287,8 @@ RequestSummaryReadResult parse_request_summary(std::string_view text) {
                 take.state_family = *fam;
             if (const auto cid = (*table)["core_identity"].value<std::string>())
                 take.core_identity = *cid;
+            if (const auto sd = (*table)["side"].value<std::string>())
+                take.side = *sd;
             summary.takes.push_back(std::move(take));
         }
         return summary;
