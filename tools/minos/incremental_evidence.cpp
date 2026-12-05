@@ -6,6 +6,7 @@
 #include "pcm_block_store.h"
 
 #include <deque>
+#include <fstream>
 #include <future>
 #include <limits>
 #include <string>
@@ -63,6 +64,7 @@ struct IncrementalEvidenceWriter::Impl {
     std::uint64_t facts{};
     std::uint64_t pcm_blocks{};
     std::uint64_t pcm_bytes{};
+    std::vector<FrameDigestRecord> frame_digests;
     bool valid{true};
     bool finished{};
 
@@ -266,6 +268,44 @@ IncrementalEvidenceWriter::finish(const ReplayTraceSummary &transport_trace,
     if (impl_->pcm_artifacts.size() != impl_->pcm_blocks || reopened_pcm_bytes != impl_->pcm_bytes)
         return IntegratedEvidenceError::pcm_reopen_failed;
 
+    // Spec 012 (RF-5.8, RNF-3): persist `minos.digests 1.0` (`frame-digests.bin`) for every run.
+    {
+        const auto digests_path = frame_digests_stream_path(impl_->directory.path());
+        std::ofstream out(digests_path, std::ios::binary | std::ios::trunc);
+        if (!out)
+            return IntegratedEvidenceError::fact_publication_failed;
+        static constexpr std::array<std::uint8_t, 8> magic{'M', 'N', 'D', 'S', 'G', '1', '0', '\0'};
+        out.write(reinterpret_cast<const char *>(magic.data()), magic.size());
+        auto write_u32 = [&out](std::uint32_t v) {
+            const std::array<char, 4> b{
+                static_cast<char>(v & 0xffU),
+                static_cast<char>((v >> 8U) & 0xffU),
+                static_cast<char>((v >> 16U) & 0xffU),
+                static_cast<char>((v >> 24U) & 0xffU),
+            };
+            out.write(b.data(), 4);
+        };
+        write_u32(1U);
+        write_u32(static_cast<std::uint32_t>(frame_digest_record_bytes));
+        for (const auto &rec : impl_->frame_digests) {
+            std::array<char, frame_digest_record_bytes> buf{};
+            buf[0] = static_cast<char>(rec.frame & 0xffU);
+            buf[1] = static_cast<char>((rec.frame >> 8U) & 0xffU);
+            buf[2] = static_cast<char>((rec.frame >> 16U) & 0xffU);
+            buf[3] = static_cast<char>((rec.frame >> 24U) & 0xffU);
+            buf[4] = static_cast<char>(rec.inputs_mask & 0xffU);
+            buf[5] = static_cast<char>((rec.inputs_mask >> 8U) & 0xffU);
+            buf[6] = static_cast<char>(rec.presence);
+            for (std::size_t i = 0; i < 32U; ++i) {
+                buf[7U + i] = static_cast<char>(rec.video_sha256[i]);
+                buf[39U + i] = static_cast<char>(rec.ram_sha256[i]);
+            }
+            out.write(buf.data(), static_cast<std::streamsize>(buf.size()));
+        }
+        if (!out.good())
+            return IntegratedEvidenceError::fact_publication_failed;
+    }
+
     // DI-15 (D-11): the reopened fragments carry the exclusions each silent recovery declared;
     // a declared gap is not a loss, an undeclared one is, for every traversal.
     impl_->final_trace = reopened_trace.summarize(transport_trace.loss_free);
@@ -278,6 +318,19 @@ IncrementalEvidenceWriter::finish(const ReplayTraceSummary &transport_trace,
                                      impl_->pcm_bytes,
                                      impl_->final_trace.loss_free,
                                      impl_->final_trace.causally_connected};
+}
+
+std::optional<IntegratedEvidenceError>
+IncrementalEvidenceWriter::append_frame_digest(const FrameDigestRecord &record) noexcept {
+    if (!impl_ || !impl_->valid || impl_->finished)
+        return IntegratedEvidenceError::invalid_input;
+    try {
+        impl_->frame_digests.push_back(record);
+        return std::nullopt;
+    } catch (...) {
+        impl_->valid = false;
+        return IntegratedEvidenceError::fact_publication_failed;
+    }
 }
 
 ReplayTraceSummary IncrementalEvidenceWriter::trace() const noexcept {

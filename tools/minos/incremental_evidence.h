@@ -3,6 +3,7 @@
 #include "audio_chunk.h"
 #include "audio_integrity.h"
 #include "fact_model.h"
+#include "frame_digest.h"
 #include "inspection_fact_builder.h"
 #include "integrated_evidence.h"
 
@@ -34,6 +35,8 @@ class IncrementalEvidenceWriter final {
     // decided at `finish`, once the traversal is known.
     [[nodiscard]] std::optional<IntegratedEvidenceError>
     append_pcm(const AudioChunk &chunk) noexcept;
+    [[nodiscard]] std::optional<IntegratedEvidenceError>
+    append_frame_digest(const FrameDigestRecord &record) noexcept;
     // The intervals kept so far, one per segment.
     [[nodiscard]] std::vector<PcmSegmentInterval> pcm_segments() const;
     [[nodiscard]] IntegratedEvidenceResult

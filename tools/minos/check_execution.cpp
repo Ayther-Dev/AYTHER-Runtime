@@ -8,6 +8,7 @@
 #include "control_message.h"
 #include "durable_file.h"
 #include "fact_batch.h"
+#include "frame_digest.h"
 #include "incremental_evidence.h"
 #include "inherited_channel.h"
 #include "inspection_evidence.h"
@@ -418,6 +419,14 @@ CheckExecutionResult execute_check_replay(const EffectiveRequest &effective, con
                     return evidence_stream_invalid(__LINE__);
                 if (!evidence.preservation_error) {
                     if (const auto error = evidence_writer->append_pcm(*chunk))
+                        evidence.preservation_error = *error;
+                }
+            } else if (header.header.type == MessageType::frame_digest) {
+                const auto rec = decode_frame_digest_message(*bytes);
+                if (!rec)
+                    return evidence_stream_invalid(__LINE__);
+                if (!evidence.preservation_error) {
+                    if (const auto error = evidence_writer->append_frame_digest(*rec))
                         evidence.preservation_error = *error;
                 }
             } else if (header.header.type == MessageType::session_status) {

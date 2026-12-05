@@ -25,7 +25,7 @@ void write_le(std::span<std::byte> bytes, const std::size_t offset, const UInt v
 
 [[nodiscard]] bool known_type(const std::uint16_t type) noexcept {
     return type >= static_cast<std::uint16_t>(MessageType::capabilities) &&
-           type <= static_cast<std::uint16_t>(MessageType::acknowledgement);
+           type <= static_cast<std::uint16_t>(MessageType::frame_digest);
 }
 
 [[nodiscard]] std::uint32_t channel_for(const MessageType type) noexcept {

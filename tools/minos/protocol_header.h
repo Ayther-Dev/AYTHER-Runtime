@@ -20,6 +20,7 @@ enum class MessageType : std::uint16_t {
     terminal = 7,
     diagnostic = 8,
     acknowledgement = 9,
+    frame_digest = 10,
 };
 
 struct ProtocolHeader {

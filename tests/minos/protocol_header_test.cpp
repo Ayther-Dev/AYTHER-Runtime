@@ -77,7 +77,7 @@ int main() {
         write_le<std::uint16_t>(changed, 8, 39);
         expect_error(changed, 1, qa::HeaderError::invalid_header_size,
                      "invalid_header_size_accepted");
-        for (const auto type : {std::uint16_t{0}, std::uint16_t{10}}) {
+        for (const auto type : {std::uint16_t{0}, std::uint16_t{11}}) {
             changed = valid;
             write_le(changed, 10, type);
             expect_error(changed, 1, qa::HeaderError::unknown_message_type,

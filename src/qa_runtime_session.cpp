@@ -16,6 +16,7 @@
 #include "engine_recording_replay.h"
 #include "engine_replay_production_close.h"
 #include "fact_batch.h"
+#include "frame_digest.h"
 #include "inherited_channel.h"
 #include "initial_state_publication.h"
 #include "inspection_fact_builder.h"
@@ -1227,17 +1228,85 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
         struct Stepper {
             AytherSession *session;
             const FrameView *view{};
-        } stepper{session.get()};
+            DataChannelSink *sink{};
+            std::string system_name;
+            std::string provider_name;
+            std::string family_name;
+            std::string region_name;
+            std::uint16_t last_buttons{};
+            std::uint32_t linear_frame{};
+            std::optional<std::array<std::uint8_t, 32>> last_video_sha{};
+        } stepper{session.get(),
+                  nullptr,
+                  &sink,
+                  session->system_info().ok ? std::string{session->system_info().system_name}
+                                            : std::string{},
+                  options.provider,
+                  tessera_provider ? std::string{"tessera"} : std::string{"gpgx"},
+                  effective_fps > 0.0 && effective_fps <= 52.0 ? std::string{"pal"}
+                                                               : std::string{"ntsc"}};
         const qa::ReplayFrameOperations operations{
             &stepper,
             [](void *context, const std::uint32_t, const std::uint16_t buttons) noexcept {
-                static_cast<Stepper *>(context)->session->set_input(0, buttons);
+                auto &value = *static_cast<Stepper *>(context);
+                value.last_buttons = buttons;
+                value.session->set_input(0, buttons);
                 return qa::ReplayFrameOperationResult{true, 0U, "ok", {}};
             },
             [](void *context) noexcept -> qa::ReplayFrameOperationResult {
                 auto &value = *static_cast<Stepper *>(context);
                 try {
                     value.view = &value.session->step();
+                    qa::FrameDigestRecord rec;
+                    rec.frame = value.linear_frame++;
+                    rec.inputs_mask = value.last_buttons;
+                    std::size_t ram_size{};
+                    const auto *ram_ptr = value.session->work_ram(&ram_size);
+                    if (ram_ptr != nullptr && ram_size > 0U) {
+                        const auto ram_span = std::as_bytes(std::span{ram_ptr, ram_size});
+                        if (const auto ram_sha = qa::compute_ram_digest(
+                                value.system_name, value.provider_name, value.family_name, ram_span,
+                                qa::RamLayout::swapped16_le)) {
+                            rec.presence |= qa::frame_digest_has_ram;
+                            rec.ram_sha256 = *ram_sha;
+                        }
+                    }
+                    if (value.view->fb_pixels != nullptr && value.view->fb_width > 0U &&
+                        value.view->fb_height > 0U && value.view->fb_pitch > 0U) {
+                        qa::VideoPixelFormat fmt = qa::VideoPixelFormat::rgb565;
+                        bool known_fmt = true;
+                        if (value.view->pixel_encoding == ayther::FramePixelEncoding::rgba8) {
+                            fmt = qa::VideoPixelFormat::rgba8;
+                        } else if (value.view->fb_format == 1) {
+                            fmt = qa::VideoPixelFormat::xrgb8888;
+                        } else if (value.view->fb_format == 2) {
+                            fmt = qa::VideoPixelFormat::rgb565;
+                        } else if (value.view->fb_format == 0) {
+                            fmt = qa::VideoPixelFormat::rgb1555;
+                        } else {
+                            known_fmt = false;
+                        }
+                        if (known_fmt) {
+                            const auto px_bytes = std::as_bytes(
+                                std::span{static_cast<const std::uint8_t *>(value.view->fb_pixels),
+                                          static_cast<std::size_t>(value.view->fb_pitch) *
+                                              value.view->fb_height});
+                            if (const auto vsha = qa::compute_video_digest(
+                                    value.system_name, value.region_name, value.view->fb_width,
+                                    value.view->fb_height, value.view->fb_pitch, fmt, px_bytes)) {
+                                value.last_video_sha = *vsha;
+                            }
+                        }
+                    }
+                    if (value.last_video_sha) {
+                        rec.presence |= qa::frame_digest_has_video;
+                        rec.video_sha256 = *value.last_video_sha;
+                    }
+                    if (value.sink != nullptr) {
+                        (void)value.sink->send_status([&rec](std::uint64_t seq) {
+                            return qa::encode_frame_digest_message(rec, seq);
+                        });
+                    }
                     return {true, value.view->frame_index, "ok", {}};
                 } catch (...) {
                     return {false, 0U, "replay_step_failed", {}};
