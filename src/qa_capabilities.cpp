@@ -4,7 +4,10 @@
 
 #if defined(AYTHER_AUDIO_QA_ENGINE_PACKAGE)
 #include <ayther/engine/audio_observer.hpp>
+#endif
+#if defined(AYTHER_TESSERA_NATIVE_PROVIDER) && AYTHER_TESSERA_NATIVE_PROVIDER
 #include <ayther/engine/native_emulation.hpp>
+#include <vector>
 #endif
 
 #if defined(AYTHER_RUNTIME_QA)

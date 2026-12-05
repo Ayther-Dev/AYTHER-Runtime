@@ -284,6 +284,12 @@ ProviderProbeReport probe_provider(const RuntimeOptions &options) {
         }
         report.timing_fps = (*created)->timing_fps();
         if (report.timing_fps <= 0.0) {
+            // Tessera populates effective timing after advancing one probe frame in the isolated
+            // probe session (MD-006 / D-12: probe frame stays outside audited replay).
+            (void)(*created)->step();
+            report.timing_fps = (*created)->timing_fps();
+        }
+        if (report.timing_fps <= 0.0) {
             report.error_code = "provider_timing_unavailable";
             return report;
         }

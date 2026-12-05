@@ -934,9 +934,22 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
         if (!created)
             return fail_session("engine_session_create_failed");
         session = std::move(*created);
+        double effective_fps = session->timing_fps();
+        if (effective_fps <= 0.0) {
+            // MD-006 / D-12: Tessera populates effective timing after advancing one frame; probe
+            // in an isolated observer-free session so the probe frame never enters audited facts.
+            AytherSession::Config probe_cfg = config;
+            probe_cfg.enable_audio = false;
+            probe_cfg.audio_observer = {};
+            probe_cfg.render_observer = nullptr;
+            if (auto probe_session = AytherSession::create(probe_cfg)) {
+                (void)(*probe_session)->step();
+                effective_fps = (*probe_session)->timing_fps();
+            }
+        }
         if (timeline_material) {
             // Spec 006 (RF-4.1): seconds become frames with the timing this core reports.
-            auto compiled = qa::compile_pad_timeline(timeline.parsed, session->timing_fps());
+            auto compiled = qa::compile_pad_timeline(timeline.parsed, effective_fps);
             if (compiled.error != qa::TimelineCompileError::none)
                 return fail_session("timeline_compile_failed");
             timeline.compiled = std::move(compiled.compiled);
@@ -945,12 +958,12 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
             controller = ri::InspectionController{frames, false};
             report_state(true);
         }
-        const auto duration = qa::validate_replay_duration(frames, session->timing_fps());
+        const auto duration = qa::validate_replay_duration(frames, effective_fps);
         if (duration.error != qa::ReplayDurationError::none)
             return fail_session(qa::replay_duration_error_code(duration.error));
-        const ri::TakeClock clock{frames, session->timing_fps()};
+        const ri::TakeClock clock{frames, effective_fps};
         const auto frame_period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-            std::chrono::duration<double>{1.0 / session->timing_fps()});
+            std::chrono::duration<double>{1.0 / effective_fps});
         // Spec 006 (RF-3): a take restores its initial state; a timeline starts from power-on
         // (the fresh session as created) or from its bookmark. The same preparation re-arms a
         // post-end inspection.

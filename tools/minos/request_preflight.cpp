@@ -141,7 +141,9 @@ std::vector<MaterialPin> material_pins(const PreflightPins &pins) {
 }
 
 std::vector<MaterialPin> slot_material_pins(const PreflightPins &pins, std::size_t position) {
-    std::vector<MaterialPin> materials{pins.runtime, pins.rom, pins.core};
+    std::vector<MaterialPin> materials{pins.runtime, pins.rom};
+    if (!pins.core.path.empty())
+        materials.push_back(pins.core);
     append_at_position(materials, pins.takes, position);
     append_at_position(materials, pins.timelines, position);
     append_at_position(materials, pins.timeline_states, position);
@@ -353,7 +355,8 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                                  : CapabilityReportResult{CapabilityReportError::malformed_report};
         const auto *offer = std::get_if<CapabilitySet>(&decoded);
         CapabilityGate gate;
-        if (offer != nullptr && !gate.negotiate(*offer) &&
+        const bool negotiated = offer != nullptr && gate.negotiate(*offer);
+        if (offer != nullptr && !negotiated &&
             gate.check().error == CapabilityError::incompatible_version &&
             gate.check().contract == ContractKind::runtime) {
             add_issue(issues, {"--runtime", "runtime_protocol_incompatible"});
@@ -370,7 +373,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
             result.diagnostics.push_back(
                 "minos_diagnostic: runtime_protocol_incompatible expected=2.0 found=" +
                 found_versions);
-        } else if (offer == nullptr || !gate.negotiate(*offer)) {
+        } else if (!negotiated) {
             add_issue(issues, {"--runtime", "runtime_incompatible"});
         } else {
             std::uint32_t newest_take = 0;

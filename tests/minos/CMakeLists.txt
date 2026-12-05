@@ -1125,7 +1125,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
             "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/real-replay/$<CONFIG>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/real_replay_integration_test.cmake")
     set_tests_properties(minos_real_replay_integration PROPERTIES
-        LABELS "minos;cli;runtime;engine;integration"
+        LABELS "minos;cli;runtime;engine;integration;minos-integration"
         TIMEOUT 45 FIXTURES_REQUIRED minos_public_recording
         ENVIRONMENT
             "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
@@ -3284,6 +3284,47 @@ set_target_properties(minos_recording_v11_test PROPERTIES CXX_EXTENSIONS OFF)
 add_test(NAME minos_recording_v11 COMMAND minos_recording_v11_test)
 set_tests_properties(minos_recording_v11 PROPERTIES
     LABELS "minos;unit" TIMEOUT 15)
+
+if(Ayther_HAS_TESSERA)
+    add_executable(minos_tessera_md004_fixture
+        tessera_md004_fixture.cpp
+        "${CMAKE_SOURCE_DIR}/src/native_session_config.cpp")
+    target_include_directories(minos_tessera_md004_fixture PRIVATE "${CMAKE_SOURCE_DIR}/src")
+    target_link_libraries(minos_tessera_md004_fixture PRIVATE
+        minos_domain Ayther::engine zstd::libzstd)
+    target_compile_features(minos_tessera_md004_fixture PRIVATE cxx_std_20)
+    set_target_properties(minos_tessera_md004_fixture PROPERTIES CXX_EXTENSIONS OFF)
+    if(AYTHER_CLANG_TIDY_COMMAND)
+        set_target_properties(minos_tessera_md004_fixture PROPERTIES
+            CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
+    endif()
+    if(MSVC)
+        target_compile_options(minos_tessera_md004_fixture PRIVATE /W4 /WX /permissive- /EHsc)
+    else()
+        target_compile_options(minos_tessera_md004_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    add_test(NAME minos_tessera_md004_fixture
+        COMMAND minos_tessera_md004_fixture
+            "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004")
+    set_tests_properties(minos_tessera_md004_fixture PROPERTIES
+        LABELS "minos;fixture" TIMEOUT 30
+        FIXTURES_SETUP minos_tessera_md004)
+
+    add_test(NAME minos_tessera_replay_integration
+        COMMAND ${CMAKE_COMMAND}
+            "-DCHECK_EXE=$<TARGET_FILE:minos>"
+            "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+            "-DROM_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
+            "-DTAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
+            "-DBROKEN_TAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera-rejected-state.arp"
+            "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/tessera-replay/$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tessera_replay_integration_test.cmake")
+    set_tests_properties(minos_tessera_replay_integration PROPERTIES
+        LABELS "minos;cli;runtime;engine;integration;minos-integration"
+        TIMEOUT 60 FIXTURES_REQUIRED minos_tessera_md004
+        ENVIRONMENT
+            "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
+endif()
 
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

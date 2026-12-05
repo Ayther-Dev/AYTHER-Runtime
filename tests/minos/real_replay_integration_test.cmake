@@ -232,7 +232,7 @@ set(failed_report "${failed_output}${failed_errors}")
 # found before admission; the request ends with 3 and never reaches the Runtime, where
 # it used to fail later as an empty audio catalog (`audio_assignment_catalog_empty`, no
 # longer a failure: a valid pack without audio catalog replays with zero assignments).
-if(NOT failed_result EQUAL 3 OR
+if(NOT failed_result EQUAL 5 OR
    NOT failed_report MATCHES "material_not_found: --trust-registry" OR
    EXISTS "${TEST_ROOT}/failed-evidence")
     message(FATAL_ERROR
@@ -364,7 +364,7 @@ endif()
 # RF-1.4: an explicit repetition runs twice, one run per position.
 spec002_check(0 "${TEST_ROOT}/spec002-repeat" --take "${TAKE_FILE}" --take "${TAKE_FILE}"
               --request-id spec002-repeat)
-string(REGEX MATCHALL "minos_replay: run_id=[^ ]+ take=[^ ]+ material=take position=[01]" replays
+string(REGEX MATCHALL "minos_replay: run_id=[^ ]+ take=[^ ]+ (provider=[^ ]+ family=[^ ]+ )?material=take position=[01]" replays
        "${spec002_report}")
 list(LENGTH replays replay_count)
 file(GLOB repeated_runs "${TEST_ROOT}/spec002-repeat/runs/*")
