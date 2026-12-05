@@ -146,6 +146,18 @@ void negotiation() {
     expect(std::holds_alternative<qa::ContractVersion>(with_tessera) &&
                std::get<qa::ContractVersion>(with_tessera) == v20,
            "T-PROTO-4: provider_tessera_v1 negotiates 2.0 for tessera");
+    const auto missing_v11 = qa::negotiate_runtime_protocol(
+        offer({v20}, {"take_format_v10"}), qa::ProtocolNeeds{"none", false, false, 11, "libretro"});
+    expect(std::holds_alternative<qa::FieldIssue>(missing_v11) &&
+               std::get<qa::FieldIssue>(missing_v11) ==
+                   qa::FieldIssue{"--take", "runtime_missing_take_format_v11"},
+           "T-PROTO-4: missing take_format_v11 reports runtime_missing_take_format_v11");
+    const auto with_v11 =
+        qa::negotiate_runtime_protocol(offer({v20}, {"take_format_v10", "take_format_v11"}),
+                                       qa::ProtocolNeeds{"none", false, false, 11, "libretro"});
+    expect(std::holds_alternative<qa::ContractVersion>(with_v11) &&
+               std::get<qa::ContractVersion>(with_v11) == v20,
+           "T-PROTO-4: take_format_v11 negotiates 2.0");
 }
 
 void replay_state() {

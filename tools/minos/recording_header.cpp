@@ -273,6 +273,54 @@ RecordingFmRegistersResult decode_recording_fm_registers(const std::span<const s
     // v10 (Engine spec 007): the take id follows the shadow.
     if (layout.header.version >= take_id_recording_version && !cursor.skip(take_id_bytes))
         return truncated();
+    // v11 (Engine spec 008 / Spec 012 RF-3.7): emulator provenance block follows take_id:
+    // u32 id_len (<= 32) + id + u32 version_len (<= 64) + version + u32 determinism_contract.
+    if (layout.header.version >= provenance_recording_version) {
+        std::uint32_t id_len{};
+        if (!cursor.read_u32(id_len))
+            return truncated();
+        if (id_len == 0U || id_len > max_provenance_id_bytes) {
+            result.error = RecordingFmRegistersError::invalid_section;
+            return result;
+        }
+        if (!cursor.has(id_len))
+            return truncated();
+        for (std::uint32_t i = 0; i < id_len; ++i) {
+            const unsigned char ch = std::to_integer<unsigned char>(recording[cursor.offset() + i]);
+            if (ch < 0x20U || ch > 0x7EU) {
+                result.error = RecordingFmRegistersError::invalid_section;
+                return result;
+            }
+        }
+        (void)cursor.skip(id_len);
+        std::uint32_t ver_len{};
+        if (!cursor.read_u32(ver_len))
+            return truncated();
+        if (ver_len > max_provenance_version_bytes) {
+            result.error = RecordingFmRegistersError::invalid_section;
+            return result;
+        }
+        if (!cursor.has(ver_len))
+            return truncated();
+        for (std::uint32_t i = 0; i < ver_len; ++i) {
+            const unsigned char ch = std::to_integer<unsigned char>(recording[cursor.offset() + i]);
+            if (ch < 0x20U || ch > 0x7EU) {
+                result.error = RecordingFmRegistersError::invalid_section;
+                return result;
+            }
+        }
+        (void)cursor.skip(ver_len);
+        std::uint32_t contract{};
+        if (!cursor.read_u32(contract))
+            return truncated();
+        std::uint32_t block_size{};
+        if (!cursor.read_u32(block_size))
+            return truncated();
+        if (block_size != 4U + id_len + 4U + ver_len + 4U) {
+            result.error = RecordingFmRegistersError::invalid_section;
+            return result;
+        }
+    }
     if (!cursor.at_end()) {
         result.error = RecordingFmRegistersError::trailing_content;
         return result;

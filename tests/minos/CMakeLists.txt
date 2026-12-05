@@ -3278,6 +3278,13 @@ add_test(NAME minos_provider_timing COMMAND minos_provider_timing_test)
 set_tests_properties(minos_provider_timing PROPERTIES
     LABELS "minos;cli;unit" TIMEOUT 15)
 
+add_executable(minos_recording_v11_test recording_v11_test.cpp)
+target_link_libraries(minos_recording_v11_test PRIVATE minos_domain Ayther::engine)
+set_target_properties(minos_recording_v11_test PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME minos_recording_v11 COMMAND minos_recording_v11_test)
+set_tests_properties(minos_recording_v11 PROPERTIES
+    LABELS "minos;unit" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)

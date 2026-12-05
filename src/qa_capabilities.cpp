@@ -87,6 +87,10 @@ std::string qa_capabilities_report() {
     // Engine spec 007: this Runtime's Engine loads takes of format 10 (embedded take id).
     report.append(R"(,"take_format_v10")");
 #endif
+#if defined(AYTHER_RECORDING_PROVENANCE)
+    // Engine spec 008 / Spec 012 (RF-3.7): this Runtime's Engine loads v11 provenance takes.
+    report.append(R"(,"take_format_v11")");
+#endif
     report.append(R"(],"limits":{"fact_bytes":)");
     report.append(std::to_string(limits.fact_bytes));
     report.append(R"(,"batch_bytes":)");

@@ -15,11 +15,14 @@ inline constexpr std::uint32_t oldest_supported_recording_version = 2;
 // .arp v10 (Engine spec 007) appends the take id (u64) after it. Whether the
 // Runtime's Engine can LOAD a v10 take is negotiated: a request with one needs
 // `take_format_v10`.
-inline constexpr std::uint32_t current_recording_version = 10;
+inline constexpr std::uint32_t current_recording_version = 11;
 inline constexpr std::uint32_t recording_fm_registers_version = 9;
 inline constexpr std::uint32_t recording_fm_register_bytes = 0x200;
 inline constexpr std::uint32_t take_id_recording_version = 10;
 inline constexpr std::uint32_t take_id_bytes = 8;
+inline constexpr std::uint32_t provenance_recording_version = 11;
+inline constexpr std::uint32_t max_provenance_id_bytes = 32;
+inline constexpr std::uint32_t max_provenance_version_bytes = 64;
 inline constexpr std::uint64_t max_recording_bytes = 64ULL * 1024ULL * 1024ULL;
 inline constexpr std::uint32_t max_recording_state_bytes = 64U * 1024U * 1024U;
 inline constexpr std::uint32_t min_recording_frames = 1;

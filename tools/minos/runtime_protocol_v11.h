@@ -49,6 +49,7 @@ struct ProtocolNeeds {
     std::string_view provider{"libretro"};
 };
 inline constexpr std::string_view take_format_v10_capability = "take_format_v10";
+inline constexpr std::string_view take_format_v11_capability = "take_format_v11";
 inline constexpr std::string_view close_at_end_capability = "close_at_end_v1";
 inline constexpr std::string_view provider_libretro_v1_capability = "provider_libretro_v1";
 inline constexpr std::string_view provider_tessera_v1_capability = "provider_tessera_v1";
