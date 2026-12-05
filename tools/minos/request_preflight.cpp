@@ -486,6 +486,13 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                 pins_execution_identity = build_execution_identity(
                     *probed, runtime ? sha256_hex(runtime->content.sha256) : std::string{},
                     runtime_version);
+                if (!request.conditions.core_options.empty()) {
+                    pins_execution_identity->core.config_digest = compute_core_config_digest(
+                        request.conditions.core_options, request.conditions.patch,
+                        request.conditions.subsystems, request.conditions.mute_buses,
+                        request.conditions.video_output, request.conditions.shaders,
+                        request.conditions.profile);
+                }
                 tessera_content_digest = probed->tessera_content_digest;
             }
             a_provider_probe = *probed;
@@ -568,6 +575,13 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                     b_execution_identity = build_execution_identity(
                         *probed, b_runtime ? sha256_hex(b_runtime->content.sha256) : std::string{},
                         b_runtime_version);
+                    if (!request.b_core_options.empty()) {
+                        b_execution_identity->core.config_digest = compute_core_config_digest(
+                            request.b_core_options, request.conditions.patch,
+                            request.conditions.subsystems, request.conditions.mute_buses,
+                            request.conditions.video_output, request.conditions.shaders,
+                            request.conditions.profile);
+                    }
                     b_tessera_content_digest = probed->tessera_content_digest;
                 }
                 b_provider_probe = *probed;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "compare_model.h"
+#include "durable_file.h"
 #include "execution_identity.h"
 #include "fact_model.h"
 #include "frame_digest.h"
@@ -13,6 +14,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace ayther::minos {
@@ -124,5 +126,25 @@ extract_axes_from_run_dir(const std::filesystem::path &run_dir);
 
 [[nodiscard]] Verdict
 aggregate_comparison_verdict(std::span<const PositionResult> positions) noexcept;
+
+// MD-518 (RNF-5, RNF-3): atomic `minos.comparison 1.0` report persistence and reader.
+inline constexpr std::size_t max_comparison_report_bytes = 16U * 1024U * 1024U;
+
+enum class ComparisonReportReadError { missing, unreadable, unsupported_version, invalid };
+using ComparisonReportReadResult = std::variant<ComparisonReport, ComparisonReportReadError>;
+
+[[nodiscard]] std::filesystem::path comparison_report_path(const std::filesystem::path &output,
+                                                           std::string_view run_id);
+[[nodiscard]] std::string format_comparison_report(const ComparisonReport &report);
+[[nodiscard]] ComparisonReportReadResult parse_comparison_report(std::string_view text);
+[[nodiscard]] ComparisonReportReadResult read_comparison_report(const std::filesystem::path &path);
+[[nodiscard]] DurablePublishResult write_comparison_report(const std::filesystem::path &path,
+                                                           const ComparisonReport &report,
+                                                           DurablePublicationLimits limits = {});
+
+// MD-520 (RF-5.9, plan §4.5, §4.8): `minos_compare` lines and exit codes (0, 6, 2).
+[[nodiscard]] std::string format_minos_compare_position(const PositionResult &position);
+[[nodiscard]] std::string format_minos_compare_request(const ComparisonReport &report);
+[[nodiscard]] int comparison_exit_code(Verdict verdict) noexcept;
 
 } // namespace ayther::minos

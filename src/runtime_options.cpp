@@ -470,6 +470,8 @@ RuntimeOptionsParseResult RuntimeOptions::parse(const int argc, char *const argv
                 return RuntimeOptionsParseResult{*error};
             }
             options.qa_compiled_timeline_sha256 = std::string{std::get<std::string_view>(value)};
+        } else if (argument == "--qa-frame-digests") {
+            options.qa_frame_digests = true;
         } else if (argument.starts_with("--")) {
             return RuntimeOptionsParseResult{make_error(RuntimeOptionErrorCode::unknown_option,
                                                         argument, {},

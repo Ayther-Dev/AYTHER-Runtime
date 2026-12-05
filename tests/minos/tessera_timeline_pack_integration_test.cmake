@@ -360,4 +360,52 @@ if(res_take_chk EQUAL 0 OR NOT rep_take_chk MATCHES "take_state_version_unsuppor
     message(FATAL_ERROR "T-TAKE-2 did not report take_state_version_unsupported on --take[0]:\n${rep_take_chk}")
 endif()
 
-message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3, T-STATE-1, T-STATE-7, T-TAKE-2) passed")
+# 10. F5 (--compare) end-to-end: dual-side execution, comparison-report.toml, summary link, and minos_compare output.
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --compare
+        --runtime "${RUNTIME_EXE}"
+        --provider tessera
+        --b-provider tessera
+        --b-core-option region=ntsc
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_POWERON}"
+        --output "${TEST_ROOT}/compare-poweron"
+        --request-id "md520-tessera-compare"
+        --language es
+    RESULT_VARIABLE res_cmp
+    OUTPUT_VARIABLE out_cmp
+    ERROR_VARIABLE err_cmp
+    TIMEOUT 60)
+set(rep_cmp "${out_cmp}${err_cmp}")
+if(NOT res_cmp EQUAL 0)
+    message(FATAL_ERROR "F5 compare run failed (${res_cmp}):\n${rep_cmp}")
+endif()
+foreach(expected IN ITEMS
+        "side=a"
+        "side=b"
+        "minos_compare position=0 verdict="
+        "minos_compare request verdict=")
+    string(FIND "${rep_cmp}" "${expected}" found)
+    if(found EQUAL -1)
+        message(FATAL_ERROR "F5 compare run omitted ${expected}:\n${rep_cmp}")
+    endif()
+endforeach()
+file(GLOB cmp_reports "${TEST_ROOT}/compare-poweron/requests/*/comparison-report.toml")
+list(LENGTH cmp_reports cmp_report_count)
+if(NOT cmp_report_count EQUAL 1)
+    message(FATAL_ERROR "Expected 1 comparison-report.toml, found ${cmp_report_count}")
+endif()
+file(GLOB cmp_summaries "${TEST_ROOT}/compare-poweron/requests/*/request-summary.toml")
+list(LENGTH cmp_summaries cmp_summary_count)
+if(NOT cmp_summary_count EQUAL 1)
+    message(FATAL_ERROR "Expected 1 request-summary.toml, found ${cmp_summary_count}")
+endif()
+list(GET cmp_summaries 0 cmp_summary_file)
+file(READ "${cmp_summary_file}" cmp_summary_text)
+if(NOT cmp_summary_text MATCHES "\\[comparison\\]" OR NOT cmp_summary_text MATCHES "report_sha256")
+    message(FATAL_ERROR "request-summary.toml missing [comparison] link:\n${cmp_summary_text}")
+endif()
+
+message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3, T-STATE-1, T-STATE-7, T-TAKE-2, F5-COMPARE) passed")

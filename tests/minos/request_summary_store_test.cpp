@@ -126,6 +126,21 @@ int main() {
                qa::RequestSummaryReadError::invalid,
            "RNF-5: a malformed summary is invalid");
 
+    // MD-519 (RF-5.8): comparison side linking and report SHA-256 reference.
+    auto cmp_doc = document();
+    cmp_doc.takes[0].side = "a";
+    cmp_doc.takes[1].side = "b";
+    cmp_doc.comparison_report_path = "comparison-report.toml";
+    cmp_doc.comparison_report_sha256 = "sha256:0123456789abcdef";
+    const auto cmp_path = qa::request_summary_path(root, "run-cmp");
+    expect(std::holds_alternative<qa::DurablePublishedFile>(
+               qa::write_request_summary(cmp_path, cmp_doc)),
+           "RF-5.8: comparison summary publishes durably");
+    const auto cmp_read = qa::read_request_summary(cmp_path);
+    const auto *cmp_stored = std::get_if<qa::RequestSummaryDocument>(&cmp_read);
+    expect(cmp_stored != nullptr && *cmp_stored == cmp_doc,
+           "RF-5.8: comparison summary roundtrips side and report sha256");
+
     std::filesystem::remove_all(root, ignored);
     if (failures != 0)
         return 1;

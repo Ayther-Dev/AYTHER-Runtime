@@ -1,9 +1,12 @@
 #include "compare_analysis.h"
 
+#include <filesystem>
 #include <iostream>
 #include <vector>
 
 namespace {
+
+using namespace ayther::minos;
 
 int failures = 0;
 
@@ -164,6 +167,138 @@ void test_t_ver_1_to_3() {
           "T-VER-1: aggregate worst verdict");
 }
 
+ComparisonReport make_sample_report() {
+    ComparisonReport r;
+    r.request_identity = "cond-4f1c";
+    r.verdict = Verdict::equivalent_with_offset;
+    r.tolerances = {2, 2, {CompareAxis::inputs, CompareAxis::hd, CompareAxis::audio}};
+    r.sides[0].core = {"libretro", "gpgx", "1.7.4", "sha256:aaa", "sha256:111", std::nullopt};
+    r.sides[0].runtime_digest = "sha256:r1";
+    r.sides[0].runtime_version = "0.1.0-beta.21";
+    r.sides[1].core = {"tessera", "tessera", "0.2.0", "sha256:bbb", "sha256:222", "megadrive"};
+    r.sides[1].runtime_digest = "sha256:r1";
+    r.sides[1].runtime_version = "0.1.0-beta.21";
+
+    PositionResult p1;
+    p1.position = 1;
+    p1.material = "timeline";
+    p1.verdict = Verdict::equivalent_with_offset;
+    p1.axes = {{
+        {CompareAxis::inputs, true, AxisOutcome::match, std::nullopt, 0, 0, {}},
+        {CompareAxis::hd, true, AxisOutcome::offset, 812U, 0, 1, {0, 0, 1, 0}},
+        {CompareAxis::audio, true, AxisOutcome::match, std::nullopt, 0, 0, {}},
+        {CompareAxis::video, false, AxisOutcome::mismatch, 3U, 214, 0, {}},
+        {CompareAxis::game_state, false, AxisOutcome::mismatch, 40U, 2471, 0, {}},
+    }};
+    PositionResult p2;
+    p2.position = 2;
+    p2.material = "timeline";
+    p2.verdict = Verdict::equivalent;
+    p2.state_selectors = std::make_pair(std::string{"gpgx"}, std::string{"tessera@0.2"});
+    p2.axes = {{
+        {CompareAxis::inputs, true, AxisOutcome::match, std::nullopt, 0, 0, {}},
+        {CompareAxis::hd, true, AxisOutcome::match, std::nullopt, 0, 0, {0}},
+        {CompareAxis::audio, true, AxisOutcome::match, std::nullopt, 0, 0, {0}},
+        {CompareAxis::video, false, AxisOutcome::match, std::nullopt, 0, 0, {}},
+        {CompareAxis::game_state, false, AxisOutcome::match, std::nullopt, 0, 0, {}},
+    }};
+    r.positions = {std::move(p1), std::move(p2)};
+    return r;
+}
+
+void test_t_atom_1_and_schema() {
+    const auto dir = std::filesystem::temp_directory_path() / "minos_compare_atom_test";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::filesystem::create_directories(dir, ec);
+    const auto path = comparison_report_path(dir, "run-atom");
+
+    const auto report = make_sample_report();
+    const std::string text = format_comparison_report(report);
+    check(text.find("format = \"minos.comparison\"") != std::string::npos ||
+              text.find("format = 'minos.comparison'") != std::string::npos,
+          "schema 2.7: format header present");
+    check(text.find("version = \"1.0\"") != std::string::npos ||
+              text.find("version = '1.0'") != std::string::npos,
+          "schema 2.7: version 1.0 present");
+
+    // Fail before publishing complete report -> file does not exist
+    const auto fail_before =
+        write_comparison_report(path, report, {std::nullopt, DurablePublicationStop::before_flush});
+    check(std::holds_alternative<DurablePublishError>(fail_before),
+          "T-ATOM-1: interrupted before flush fails");
+    check(!std::filesystem::exists(path), "T-ATOM-1: no partial report left on disk");
+
+    // Publish complete report
+    const auto ok = write_comparison_report(path, report);
+    check(std::holds_alternative<DurablePublishedFile>(ok), "T-ATOM-1: complete publish succeeds");
+    const auto loaded = read_comparison_report(path);
+    const auto *parsed = std::get_if<ComparisonReport>(&loaded);
+    check(parsed != nullptr && *parsed == report, "schema 2.7: roundtrip matches");
+
+    // Fail after complete report is already published -> original report stays intact
+    auto updated = report;
+    updated.verdict = Verdict::divergent;
+    const auto fail_after =
+        write_comparison_report(path, updated, {std::nullopt, DurablePublicationStop::after_flush});
+    check(std::holds_alternative<DurablePublishError>(fail_after),
+          "T-ATOM-1: interrupted after flush fails");
+    const auto reloaded = read_comparison_report(path);
+    const auto *reloaded_ptr = std::get_if<ComparisonReport>(&reloaded);
+    check(reloaded_ptr != nullptr && *reloaded_ptr == report,
+          "T-ATOM-1: previously published report preserved intact");
+
+    std::filesystem::remove_all(dir, ec);
+}
+
+void test_t_lim_2_large_report() {
+    auto report = make_sample_report();
+    report.positions.clear();
+    // 10 positions totaling 54,000 frames with dense sequence offsets
+    for (std::size_t p = 1; p <= 10; ++p) {
+        PositionResult pos;
+        pos.position = p;
+        pos.material = "timeline";
+        pos.verdict = Verdict::equivalent_with_offset;
+        std::vector<std::uint32_t> offs(5400U, 0U);
+        offs[100] = 1U;
+        pos.axes = {{
+            {CompareAxis::inputs, true, AxisOutcome::match, std::nullopt, 0, 0, {}},
+            {CompareAxis::hd, true, AxisOutcome::offset, 100U, 0, 1, offs},
+            {CompareAxis::audio, true, AxisOutcome::match, std::nullopt, 0, 0, offs},
+            {CompareAxis::video, false, AxisOutcome::match, std::nullopt, 0, 0, {}},
+            {CompareAxis::game_state, false, AxisOutcome::match, std::nullopt, 0, 0, {}},
+        }};
+        report.positions.push_back(std::move(pos));
+    }
+    const std::string text = format_comparison_report(report);
+    check(text.size() <= max_comparison_report_bytes,
+          "T-LIM-2: 54k-frame comparison report <= 16 MiB");
+    const auto parsed = parse_comparison_report(text);
+    const auto *parsed_ptr = std::get_if<ComparisonReport>(&parsed);
+    check(parsed_ptr != nullptr && parsed_ptr->positions.size() == 10,
+          "T-LIM-2: large report parses cleanly");
+}
+
+void test_t_exit_1_and_minos_compare_lines() {
+    const auto report = make_sample_report();
+    const std::string pos1 = format_minos_compare_position(report.positions[0]);
+    check(pos1 == "minos_compare position=1 verdict=equivalent_with_offset inputs=match:none "
+                  "hd=offset:812 audio=match:none video=mismatch:3 game_state=mismatch:40",
+          "plan §4.5: minos_compare position line format");
+    const std::string req = format_minos_compare_request(report);
+    check(req == "minos_compare request verdict=equivalent_with_offset positions=2 "
+                 "inputs=match:none hd=offset:1/812 audio=match:none video=mismatch:1/3 "
+                 "game_state=mismatch:1/40",
+          "plan §4.5: minos_compare request line format");
+
+    check(comparison_exit_code(Verdict::equivalent) == 0, "T-EXIT-1: equivalent -> 0");
+    check(comparison_exit_code(Verdict::equivalent_with_offset) == 0,
+          "T-EXIT-1: equivalent_with_offset -> 0");
+    check(comparison_exit_code(Verdict::divergent) == 6, "T-EXIT-1: divergent -> 6");
+    check(comparison_exit_code(Verdict::incomplete) == 2, "T-EXIT-1: incomplete -> 2");
+}
+
 } // namespace
 
 int main() {
@@ -171,6 +306,9 @@ int main() {
     test_t_ax_5_frame_alignment();
     test_t_ax_6_to_8_sequence_alignment();
     test_t_ver_1_to_3();
+    test_t_atom_1_and_schema();
+    test_t_lim_2_large_report();
+    test_t_exit_1_and_minos_compare_lines();
     if (failures != 0)
         return 1;
     std::cout << "minos_compare_analysis_test passed\n";

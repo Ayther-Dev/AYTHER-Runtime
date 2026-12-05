@@ -131,7 +131,12 @@ class StreamingObservationWriter final {
             return false;
         try {
             const auto encoded = encode(sequence_);
-            const auto *message = std::get_if<std::vector<std::byte>>(&encoded);
+            const std::vector<std::byte> *message = nullptr;
+            if constexpr (std::is_same_v<std::decay_t<decltype(encoded)>, std::vector<std::byte>>) {
+                message = &encoded;
+            } else {
+                message = std::get_if<std::vector<std::byte>>(&encoded);
+            }
             if (message == nullptr || !qa::write_channel(channel_, *message))
                 return false;
             ++sequence_;
@@ -1035,10 +1040,10 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
                     sha_hex != options.qa_compiled_timeline_sha256) {
                     return fail_session("compiled_timeline_contract_failed");
                 }
-                const auto decoded = qa::decode_compiled_timeline(compiled_bytes);
-                if (!decoded)
+                const auto compiled_decoded = qa::decode_compiled_timeline(compiled_bytes);
+                if (!compiled_decoded)
                     return fail_session("compiled_timeline_contract_failed");
-                timeline.compiled = *decoded;
+                timeline.compiled = *compiled_decoded;
             } else {
                 const double compile_fps =
                     options.qa_compile_fps > 0.0 ? options.qa_compile_fps : effective_fps;
@@ -1225,10 +1230,11 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
 
         // One frame of the take: the next linear input, or a recorded one again after
         // navigation. The view stays valid until the next step.
+        using SinkPtr = decltype(&writer);
         struct Stepper {
             AytherSession *session;
             const FrameView *view{};
-            DataChannelSink *sink{};
+            SinkPtr sink{};
             std::string system_name;
             std::string provider_name;
             std::string family_name;
@@ -1236,15 +1242,22 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
             std::uint16_t last_buttons{};
             std::uint32_t linear_frame{};
             std::optional<std::array<std::uint8_t, 32>> last_video_sha{};
+            bool emit_frame_digests{};
         } stepper{session.get(),
                   nullptr,
-                  &sink,
-                  session->system_info().ok ? std::string{session->system_info().system_name}
-                                            : std::string{},
+                  &writer,
+                  session->system_info().ok ? std::string{"megadrive"} : std::string{},
                   options.provider,
                   tessera_provider ? std::string{"tessera"} : std::string{"gpgx"},
-                  effective_fps > 0.0 && effective_fps <= 52.0 ? std::string{"pal"}
-                                                               : std::string{"ntsc"}};
+                  session->system_info().ok
+                      ? (session->system_info().region_pal != 0 ? std::string{"pal"}
+                                                                : std::string{"ntsc"})
+                      : (effective_fps > 0.0 && effective_fps <= 52.0 ? std::string{"pal"}
+                                                                      : std::string{"ntsc"}),
+                  0U,
+                  0U,
+                  std::nullopt,
+                  options.qa_frame_digests};
         const qa::ReplayFrameOperations operations{
             &stepper,
             [](void *context, const std::uint32_t, const std::uint16_t buttons) noexcept {
@@ -1302,7 +1315,7 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
                         rec.presence |= qa::frame_digest_has_video;
                         rec.video_sha256 = *value.last_video_sha;
                     }
-                    if (value.sink != nullptr) {
+                    if (value.emit_frame_digests && value.sink != nullptr) {
                         (void)value.sink->send_status([&rec](std::uint64_t seq) {
                             return qa::encode_frame_digest_message(rec, seq);
                         });

@@ -17,6 +17,7 @@ struct InterruptedRunRecovery {
     RecoveredCheckpointState checkpoint_state{RecoveredCheckpointState::absent};
     std::optional<EvidenceCheckpoint> checkpoint;
     bool automatic_resume_allowed{};
+    bool comparison_report_orphan{};
 };
 
 enum class RunRecoveryError {
@@ -30,6 +31,8 @@ using RunRecoveryResult = std::variant<InterruptedRunRecovery, RunRecoveryError>
 
 [[nodiscard]] RunRecoveryResult
 recover_interrupted_run(RequestLedger &ledger, std::string_view request_id,
-                        const std::filesystem::path &checkpoint_path) noexcept;
+                        const std::filesystem::path &checkpoint_path,
+                        const std::filesystem::path &comparison_report_path = {},
+                        const std::filesystem::path &request_summary_path = {}) noexcept;
 
 } // namespace ayther::minos

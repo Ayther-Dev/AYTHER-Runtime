@@ -154,6 +154,13 @@ std::string format_request_summary(const RequestSummaryDocument &summary) {
         }
         document.insert("execution_identity", std::move(exec));
     }
+    if (!summary.comparison_report_path.empty() || !summary.comparison_report_sha256.empty()) {
+        toml::table cmp{
+            {"report", summary.comparison_report_path},
+            {"report_sha256", summary.comparison_report_sha256},
+        };
+        document.insert("comparison", std::move(cmp));
+    }
     std::ostringstream output;
     output << document << '\n';
     return output.str();
@@ -201,6 +208,12 @@ RequestSummaryReadResult parse_request_summary(std::string_view text) {
                 eid.runtime_digest = (*exec)["runtime_digest"].value_or(std::string{});
                 eid.runtime_version = (*exec)["runtime_version"].value_or(std::string{});
                 summary.execution_identity = std::move(eid);
+            }
+            if (const auto *cmp = document["comparison"].as_table()) {
+                if (const auto rpath = (*cmp)["report"].value<std::string>())
+                    summary.comparison_report_path = *rpath;
+                if (const auto rsha = (*cmp)["report_sha256"].value<std::string>())
+                    summary.comparison_report_sha256 = *rsha;
             }
         }
         if (const auto *materials = document["material"].as_array()) {
@@ -338,6 +351,7 @@ std::optional<CheckTechnicalSummary> technical_summary(const RequestSummaryDocum
         result.outcome = *outcome;
         result.diagnostic_code = take.diagnostic;
         result.position = take.position;
+        result.side = take.side;
         result.playback = take.playback;
         result.traversal = take.traversal;
         result.evidence = take.evidence;

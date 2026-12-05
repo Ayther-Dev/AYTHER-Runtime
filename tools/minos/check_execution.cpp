@@ -286,10 +286,14 @@ CheckExecutionResult execute_check_replay(const EffectiveRequest &effective, con
         if (message == nullptr)
             return CheckExecutionError::request_encoding_failed;
 
-        const auto arguments = runtime_replay_arguments(
+        auto arguments = runtime_replay_arguments(
             effective, inherited_data_channel_token(channels->runtime_read.get()),
             inherited_data_channel_token(data->runtime_write.get()), run_id, control.take_position,
             control.last_take, control.compiled_timeline_path, control.compiled_timeline_sha256);
+        if (std::find(offer->capabilities.begin(), offer->capabilities.end(),
+                      frame_digests_v1_capability) != offer->capabilities.end()) {
+            arguments.emplace_back(L"--qa-frame-digests");
+        }
         const std::array<NativeChannelHandle, 2> inherited{channels->runtime_read.get(),
                                                            data->runtime_write.get()};
         if (effective.presentation == "none")

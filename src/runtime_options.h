@@ -104,6 +104,7 @@ struct RuntimeOptions {
     double qa_compile_fps{};
     std::string qa_compiled_timeline;
     std::string qa_compiled_timeline_sha256;
+    bool qa_frame_digests{};
 
     [[nodiscard]] static RuntimeOptionsParseResult parse(int argc, char *const argv[]);
 };

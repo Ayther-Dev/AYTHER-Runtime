@@ -5,6 +5,7 @@
 #include "check_admission.h"
 #include "check_execution.h"
 #include "check_summary.h"
+#include "compare_analysis.h"
 #include "evidence_completeness.h"
 #include "inspection_evidence.h"
 #include "inspection_facts.h"
@@ -236,7 +237,8 @@ void RequestRun::recover_open_runs(RequestLedger &ledger) {
             open.push_back(entry.run);
     for (auto run : open) {
         const auto recovered = recover_interrupted_run(
-            ledger, run.request_id, output_ / "runs" / run.run_id / "checkpoints" / "latest");
+            ledger, run.request_id, output_ / "runs" / run.run_id / "checkpoints" / "latest",
+            comparison_report_path(output_, run.run_id), request_summary_path(output_, run.run_id));
         if (const auto *interrupted = std::get_if<InterruptedRunRecovery>(&recovered))
             run = interrupted->run;
         run.phase = Phase::closed;
@@ -291,6 +293,15 @@ RequestOutcome &RequestRun::known(const Run &run) {
         }
         outcome_.confirmed = document->confirmed;
         outcome_.linear_complete = document->linear_complete;
+        if (!document->comparison_report_sha256.empty()) {
+            const auto cmp_loaded =
+                read_comparison_report(comparison_report_path(output_, run.run_id));
+            if (const auto *cmp_doc = std::get_if<ComparisonReport>(&cmp_loaded)) {
+                for (const auto &pos : cmp_doc->positions)
+                    report(format_minos_compare_position(pos));
+                report(format_minos_compare_request(*cmp_doc));
+            }
+        }
         report(format_check_summary(*summary));
         return finish(document->exit_code, CheckMessage::request_known);
     }
@@ -550,6 +561,8 @@ TakeRecord RequestRun::run_take(const EffectiveRequest &effective, const Preflig
     technical.diagnostic_code =
         diagnostic.empty() ? std::string{"replay_evidence_complete"} : diagnostic;
     technical.position = slot.position;
+    if (!side.empty())
+        technical.side = std::string{side};
     technical.playback = playback_kind_code(take.playback.kind);
     technical.traversal = take.traversal ? std::string{traversal_kind_code(*take.traversal)}
                                          : std::string{launched ? "unknown" : "none"};
@@ -687,6 +700,8 @@ RequestOutcome RequestRun::run() {
                 technical.outcome = CheckTechnicalOutcome::incomplete;
                 technical.diagnostic_code = reason;
                 technical.position = slot.position;
+                if (!side.empty())
+                    technical.side = std::string{side};
                 technical.playback = "not_started";
                 technical.traversal = "none";
                 technical.evidence = "incomplete";
@@ -756,7 +771,81 @@ RequestOutcome RequestRun::run() {
     document.request_id = outcome_.request_id;
     document.conditions_id = admitted_request.conditions_id;
     document.run_id = admitted.run.run_id;
-    document.exit_code = summary->exit_code;
+    int final_exit_code = summary->exit_code;
+    std::optional<ComparisonReport> comparison_report;
+    if (effective.compare) {
+        ComparisonReport cmp_report;
+        cmp_report.request_identity = admitted_request.conditions_id;
+        cmp_report.tolerances = effective.tolerances;
+        cmp_report.sides[0] = pins.execution_identity.value_or(ExecutionIdentity{});
+        cmp_report.sides[1] = pins.b_execution_identity.value_or(ExecutionIdentity{});
+
+        for (const auto &slot : slots) {
+            const std::string run_id_a = run_id_for_slot(admitted.run.run_id, slot) + "-a";
+            const std::string run_id_b = run_id_for_slot(admitted.run.run_id, slot) + "-b";
+            auto find_stored = [&](const std::string &rid) -> const StoredTakeSummary * {
+                for (const auto &s : stored) {
+                    if (s.position == slot.position && s.run_id == rid)
+                        return &s;
+                }
+                return nullptr;
+            };
+            const StoredTakeSummary *sa = find_stored(run_id_a);
+            const StoredTakeSummary *sb = find_stored(run_id_b);
+
+            bool exec_incomplete = sa == nullptr || sb == nullptr ||
+                                   sa->playback != "natural_end" || sb->playback != "natural_end" ||
+                                   sa->evidence != "complete" || sb->evidence != "complete";
+            std::optional<std::string> incomplete_reason;
+            if (exec_incomplete)
+                incomplete_reason = "side_execution_incomplete";
+
+            std::optional<ExtractedRunAxes> axes_a;
+            std::optional<ExtractedRunAxes> axes_b;
+            if (!exec_incomplete) {
+                axes_a = extract_axes_from_run_dir(output_ / "runs" / run_id_a);
+                axes_b = extract_axes_from_run_dir(output_ / "runs" / run_id_b);
+                if (!axes_a || !axes_b) {
+                    exec_incomplete = true;
+                    incomplete_reason = "evidence_extraction_failed";
+                }
+            }
+
+            std::optional<std::pair<std::string, std::string>> state_selectors;
+            if (sa != nullptr && sb != nullptr &&
+                (!sa->state_selector.empty() || !sb->state_selector.empty())) {
+                state_selectors = std::make_pair(sa->state_selector, sb->state_selector);
+            }
+
+            cmp_report.positions.push_back(evaluate_position_comparison(
+                slot.position, std::string{material_kind_code(slot.kind)}, exec_incomplete,
+                incomplete_reason, cmp_report.tolerances, axes_a.value_or(ExtractedRunAxes{}),
+                axes_b.value_or(ExtractedRunAxes{}), state_selectors));
+        }
+
+        cmp_report.verdict = aggregate_comparison_verdict(cmp_report.positions);
+        const auto cmp_path = comparison_report_path(output_, admitted.run.run_id);
+        const auto cmp_publish = write_comparison_report(cmp_path, cmp_report);
+        const auto *cmp_file = std::get_if<DurablePublishedFile>(&cmp_publish);
+        if (cmp_file == nullptr) {
+            error("comparison_report_publish_failed");
+            return finish(evidence_failure_exit_code, CheckMessage::request_ledger_publish_failed);
+        }
+
+        constexpr std::string_view kHexDigits = "0123456789abcdef";
+        std::string sha_hex = "sha256:";
+        sha_hex.reserve(7U + 64U);
+        for (const std::uint8_t byte : cmp_file->identity().sha256) {
+            sha_hex.push_back(kHexDigits[byte >> 4U]);
+            sha_hex.push_back(kHexDigits[byte & 0x0fU]);
+        }
+        document.comparison_report_path = "comparison-report.toml";
+        document.comparison_report_sha256 = std::move(sha_hex);
+        final_exit_code =
+            merge_exit_code(summary->exit_code, comparison_exit_code(cmp_report.verdict));
+        comparison_report = std::move(cmp_report);
+    }
+    document.exit_code = final_exit_code;
     document.linear_complete = summary->linear_complete;
     document.values = effective.values;
     for (const auto &pin : materials)
@@ -770,14 +859,19 @@ RequestOutcome RequestRun::run() {
     }
     outcome_.confirmed = true;
     outcome_.linear_complete = summary->linear_complete;
+    if (comparison_report) {
+        for (const auto &pos : comparison_report->positions)
+            report(format_minos_compare_position(pos));
+        report(format_minos_compare_request(*comparison_report));
+    }
     report(format_check_summary(*summary));
     for (const auto &take : summary->takes)
         localized(take.diagnostic_code, "take[" + std::to_string(take.position) + "]");
-    return finish(summary->exit_code, summary->exit_code == 0 ? CheckMessage::summary_complete
-                                      : summary->exit_code == evidence_failure_exit_code
-                                          ? CheckMessage::summary_preservation_failure
-                                      : summary->cancelled > 0U ? CheckMessage::summary_cancelled
-                                                                : CheckMessage::summary_incomplete);
+    return finish(final_exit_code, final_exit_code == 0 ? CheckMessage::summary_complete
+                                   : final_exit_code == evidence_failure_exit_code
+                                       ? CheckMessage::summary_preservation_failure
+                                   : summary->cancelled > 0U ? CheckMessage::summary_cancelled
+                                                             : CheckMessage::summary_incomplete);
 }
 
 } // namespace

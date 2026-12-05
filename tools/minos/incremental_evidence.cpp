@@ -3,6 +3,7 @@
 #include "exclusive_evidence_directory.h"
 #include "fact_fragment_store.h"
 #include "fact_trace_summary.h"
+#include "long_path.h"
 #include "pcm_block_store.h"
 
 #include <deque>
@@ -270,7 +271,7 @@ IncrementalEvidenceWriter::finish(const ReplayTraceSummary &transport_trace,
 
     // Spec 012 (RF-5.8, RNF-3): persist `minos.digests 1.0` (`frame-digests.bin`) for every run.
     {
-        const auto digests_path = frame_digests_stream_path(impl_->directory.path());
+        const auto digests_path = long_path(frame_digests_stream_path(impl_->directory.path()));
         std::ofstream out(digests_path, std::ios::binary | std::ios::trunc);
         if (!out)
             return IntegratedEvidenceError::fact_publication_failed;

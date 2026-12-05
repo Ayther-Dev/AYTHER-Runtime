@@ -38,13 +38,22 @@ std::string_view or_unknown(const std::string &value) noexcept {
 
 std::optional<CheckTechnicalSummary>
 summarize_check_results(std::span<const TakeTechnicalResult> results) {
-    if (results.empty() || results.size() > max_request_takes)
+    if (results.empty())
+        return std::nullopt;
+    const bool is_compare = !results[0].side.empty();
+    if (results.size() > (is_compare ? max_request_takes * 2U : max_request_takes))
+        return std::nullopt;
+    if (is_compare && (results.size() % 2U) != 0U)
         return std::nullopt;
     CheckTechnicalSummary summary;
     summary.takes.assign(results.begin(), results.end());
     for (std::size_t index = 0; index < results.size(); ++index) {
-        // Results arrive in request order: position N is the N-th result (RF-1.4).
-        if (!valid(results[index]) || results[index].position != index)
+        // Results arrive in request order: position N is the N-th result (RF-1.4),
+        // or (position N, side a), (position N, side b) in comparison mode (RF-5.1).
+        const std::size_t expected_pos = is_compare ? (index / 2U) : index;
+        const std::string_view expected_side = is_compare ? ((index % 2U) == 0U ? "a" : "b") : "";
+        if (!valid(results[index]) || results[index].position != expected_pos ||
+            results[index].side != expected_side)
             return std::nullopt;
         summary.exit_code = merge_exit_code(summary.exit_code, exit_code(results[index].outcome));
         const auto &take = results[index];

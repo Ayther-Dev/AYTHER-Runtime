@@ -1,6 +1,7 @@
 #include "frame_digest.h"
 
 #include "content_hash.h"
+#include "long_path.h"
 #include "protocol_header.h"
 
 #include <algorithm>
@@ -194,7 +195,8 @@ std::filesystem::path frame_digests_stream_path(const std::filesystem::path &run
 }
 
 std::optional<std::vector<FrameDigestRecord>>
-read_frame_digest_stream(const std::filesystem::path &path) {
+read_frame_digest_stream(const std::filesystem::path &document_path) {
+    const auto path = long_path(document_path);
     std::error_code ec;
     const auto size = std::filesystem::file_size(path, ec);
     if (ec || size < frame_digest_stream_header_bytes ||

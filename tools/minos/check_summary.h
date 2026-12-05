@@ -39,6 +39,7 @@ struct TakeTechnicalResult {
     std::string playback;
     std::string traversal;
     std::string evidence;
+    std::string side;
 };
 
 struct CheckTechnicalSummary {

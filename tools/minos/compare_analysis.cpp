@@ -1,10 +1,17 @@
 #include "compare_analysis.h"
 
 #include "fact_fragment_store.h"
+#include "long_path.h"
+
+#include <toml++/toml.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <sstream>
+#include <system_error>
 
 namespace ayther::minos {
 namespace {
@@ -457,6 +464,350 @@ Verdict aggregate_comparison_verdict(std::span<const PositionResult> positions) 
             worst = p.verdict;
     }
     return worst;
+}
+
+std::filesystem::path comparison_report_path(const std::filesystem::path &output,
+                                             std::string_view run_id) {
+    return output / "requests" / run_id / "comparison-report.toml";
+}
+
+std::string format_comparison_report(const ComparisonReport &report) {
+    toml::table root;
+    root.insert("format", "minos.comparison");
+    root.insert("version", "1.0");
+    root.insert("request_identity", report.request_identity);
+    root.insert("verdict", std::string{verdict_code(report.verdict)});
+
+    toml::table tolerances;
+    tolerances.insert("hd_max_offset", static_cast<std::int64_t>(report.tolerances.hd_max_offset));
+    tolerances.insert("audio_max_offset",
+                      static_cast<std::int64_t>(report.tolerances.audio_max_offset));
+    toml::array blocking_arr;
+    for (const auto axis : report.tolerances.blocking)
+        blocking_arr.push_back(std::string{compare_axis_code(axis)});
+    tolerances.insert("blocking", std::move(blocking_arr));
+    root.insert("tolerances", std::move(tolerances));
+
+    toml::array sides_arr;
+    constexpr std::array<std::string_view, 2> kLabels{"a", "b"};
+    for (std::size_t i = 0; i < 2; ++i) {
+        const auto &side = report.sides[i];
+        toml::table st;
+        st.insert("label", std::string{kLabels[i]});
+        st.insert("provider", side.core.provider);
+        st.insert("family", side.core.family);
+        st.insert("declared_version", side.core.declared_version);
+        if (side.core.backend_id && !side.core.backend_id->empty())
+            st.insert("backend_id", *side.core.backend_id);
+        st.insert("binary_digest", side.core.binary_digest);
+        st.insert("config_digest", side.core.config_digest);
+        st.insert("runtime_digest", side.runtime_digest);
+        st.insert("runtime_version", side.runtime_version);
+        sides_arr.push_back(std::move(st));
+    }
+    root.insert("sides", std::move(sides_arr));
+
+    toml::array positions_arr;
+    for (const auto &pos : report.positions) {
+        toml::table pt;
+        pt.insert("position", static_cast<std::int64_t>(pos.position));
+        pt.insert("material", pos.material);
+        pt.insert("verdict", std::string{verdict_code(pos.verdict)});
+        if (pos.incomplete_reason && !pos.incomplete_reason->empty())
+            pt.insert("incomplete_reason", *pos.incomplete_reason);
+        if (pos.state_selectors) {
+            toml::table sel;
+            sel.is_inline(true);
+            sel.insert("a", pos.state_selectors->first);
+            sel.insert("b", pos.state_selectors->second);
+            pt.insert("state_selectors", std::move(sel));
+        }
+        pt.insert("empty_blocking", static_cast<std::int64_t>(pos.empty_blocking));
+        toml::array warn_arr;
+        for (const auto &w : pos.warnings)
+            warn_arr.push_back(w);
+        pt.insert("warnings", std::move(warn_arr));
+
+        toml::array axes_arr;
+        for (const auto &ax : pos.axes) {
+            toml::table at;
+            at.is_inline(true);
+            at.insert("axis", std::string{compare_axis_code(ax.axis)});
+            at.insert("blocking", ax.blocking);
+            at.insert("outcome", std::string{axis_outcome_code(ax.outcome)});
+            if (ax.first_divergence)
+                at.insert("first_divergence", static_cast<std::int64_t>(*ax.first_divergence));
+            else
+                at.insert("first_divergence", "none");
+            at.insert("differences", static_cast<std::int64_t>(ax.differences));
+            at.insert("max_offset", static_cast<std::int64_t>(ax.max_offset));
+            if (!ax.event_offsets.empty()) {
+                toml::array offs;
+                for (const auto o : ax.event_offsets)
+                    offs.push_back(static_cast<std::int64_t>(o));
+                at.insert("event_offsets", std::move(offs));
+            }
+            axes_arr.push_back(std::move(at));
+        }
+        pt.insert("axes", std::move(axes_arr));
+        positions_arr.push_back(std::move(pt));
+    }
+    root.insert("positions", std::move(positions_arr));
+
+    std::ostringstream out;
+    out << root << '\n';
+    return out.str();
+}
+
+ComparisonReportReadResult parse_comparison_report(std::string_view text) {
+    try {
+        const auto doc = toml::parse(text);
+        const auto format = doc["format"].value<std::string>();
+        const auto version = doc["version"].value<std::string>();
+        if (!format || *format != "minos.comparison" || !version)
+            return ComparisonReportReadError::invalid;
+        if (*version != "1.0")
+            return ComparisonReportReadError::unsupported_version;
+
+        const auto req_id = doc["request_identity"].value<std::string>();
+        const auto verdict_str = doc["verdict"].value<std::string>();
+        const auto verdict = verdict_str ? parse_verdict(*verdict_str) : std::nullopt;
+        if (!req_id || !verdict)
+            return ComparisonReportReadError::invalid;
+
+        ComparisonReport report;
+        report.request_identity = *req_id;
+        report.verdict = *verdict;
+
+        const auto *tol = doc["tolerances"].as_table();
+        if (tol == nullptr)
+            return ComparisonReportReadError::invalid;
+        const auto hd_off = (*tol)["hd_max_offset"].value<std::int64_t>();
+        const auto audio_off = (*tol)["audio_max_offset"].value<std::int64_t>();
+        const auto *blocking_arr = (*tol)["blocking"].as_array();
+        if (!hd_off || *hd_off < 0 || !audio_off || *audio_off < 0 || blocking_arr == nullptr)
+            return ComparisonReportReadError::invalid;
+        report.tolerances.hd_max_offset = static_cast<std::uint32_t>(*hd_off);
+        report.tolerances.audio_max_offset = static_cast<std::uint32_t>(*audio_off);
+        report.tolerances.blocking.clear();
+        for (const auto &node : *blocking_arr) {
+            const auto s = node.value<std::string>();
+            const auto ax = s ? parse_compare_axis(*s) : std::nullopt;
+            if (!ax)
+                return ComparisonReportReadError::invalid;
+            report.tolerances.blocking.push_back(*ax);
+        }
+
+        const auto *sides_arr = doc["sides"].as_array();
+        if (sides_arr == nullptr || sides_arr->size() != 2)
+            return ComparisonReportReadError::invalid;
+        for (std::size_t i = 0; i < 2; ++i) {
+            const auto *st = (*sides_arr)[i].as_table();
+            if (st == nullptr)
+                return ComparisonReportReadError::invalid;
+            const auto label = (*st)["label"].value<std::string>();
+            if (!label || *label != (i == 0 ? "a" : "b"))
+                return ComparisonReportReadError::invalid;
+            const auto provider = (*st)["provider"].value<std::string>();
+            const auto family = (*st)["family"].value<std::string>();
+            const auto ver = (*st)["declared_version"].value<std::string>();
+            const auto bin = (*st)["binary_digest"].value<std::string>();
+            const auto cfg = (*st)["config_digest"].value<std::string>();
+            const auto rdig = (*st)["runtime_digest"].value<std::string>();
+            const auto rver = (*st)["runtime_version"].value<std::string>();
+            if (!provider || !family || !ver || !bin || !cfg || !rdig || !rver)
+                return ComparisonReportReadError::invalid;
+            report.sides[i].core.provider = *provider;
+            report.sides[i].core.family = *family;
+            report.sides[i].core.declared_version = *ver;
+            if (const auto bid = (*st)["backend_id"].value<std::string>())
+                report.sides[i].core.backend_id = *bid;
+            report.sides[i].core.binary_digest = *bin;
+            report.sides[i].core.config_digest = *cfg;
+            report.sides[i].runtime_digest = *rdig;
+            report.sides[i].runtime_version = *rver;
+        }
+
+        const auto *pos_arr = doc["positions"].as_array();
+        if (pos_arr == nullptr)
+            return ComparisonReportReadError::invalid;
+        for (const auto &pnode : *pos_arr) {
+            const auto *pt = pnode.as_table();
+            if (pt == nullptr)
+                return ComparisonReportReadError::invalid;
+            const auto position = (*pt)["position"].value<std::int64_t>();
+            const auto material = (*pt)["material"].value<std::string>();
+            const auto pv_str = (*pt)["verdict"].value<std::string>();
+            const auto pv = pv_str ? parse_verdict(*pv_str) : std::nullopt;
+            const auto empty_bl = (*pt)["empty_blocking"].value<std::int64_t>();
+            const auto *warn_arr = (*pt)["warnings"].as_array();
+            const auto *axes_arr = (*pt)["axes"].as_array();
+            if (!position || *position < 0 || !material || !pv || !empty_bl || *empty_bl < 0 ||
+                warn_arr == nullptr || axes_arr == nullptr || axes_arr->size() != 5)
+                return ComparisonReportReadError::invalid;
+            PositionResult pos;
+            pos.position = static_cast<std::size_t>(*position);
+            pos.material = *material;
+            pos.verdict = *pv;
+            pos.empty_blocking = static_cast<std::uint8_t>(*empty_bl);
+            if (const auto inc = (*pt)["incomplete_reason"].value<std::string>())
+                pos.incomplete_reason = *inc;
+            if (const auto *sel = (*pt)["state_selectors"].as_table()) {
+                const auto sa = (*sel)["a"].value<std::string>();
+                const auto sb = (*sel)["b"].value<std::string>();
+                if (!sa || !sb)
+                    return ComparisonReportReadError::invalid;
+                pos.state_selectors = std::make_pair(*sa, *sb);
+            }
+            for (const auto &wn : *warn_arr) {
+                const auto ws = wn.value<std::string>();
+                if (!ws)
+                    return ComparisonReportReadError::invalid;
+                pos.warnings.push_back(*ws);
+            }
+            for (std::size_t ai = 0; ai < 5; ++ai) {
+                const auto *at = (*axes_arr)[ai].as_table();
+                if (at == nullptr)
+                    return ComparisonReportReadError::invalid;
+                const auto ax_str = (*at)["axis"].value<std::string>();
+                const auto ax = ax_str ? parse_compare_axis(*ax_str) : std::nullopt;
+                const auto bl = (*at)["blocking"].value<bool>();
+                const auto out_str = (*at)["outcome"].value<std::string>();
+                const auto out_val = out_str ? parse_axis_outcome(*out_str) : std::nullopt;
+                const auto diffs = (*at)["differences"].value<std::int64_t>();
+                const auto max_off = (*at)["max_offset"].value<std::int64_t>();
+                if (!ax || !bl || !out_val || !diffs || *diffs < 0 || !max_off || *max_off < 0)
+                    return ComparisonReportReadError::invalid;
+                AxisResult ar;
+                ar.axis = *ax;
+                ar.blocking = *bl;
+                ar.outcome = *out_val;
+                ar.differences = static_cast<std::uint32_t>(*diffs);
+                ar.max_offset = static_cast<std::uint32_t>(*max_off);
+                if (const auto fd_int = (*at)["first_divergence"].value<std::int64_t>()) {
+                    if (*fd_int < 0)
+                        return ComparisonReportReadError::invalid;
+                    ar.first_divergence = static_cast<std::uint32_t>(*fd_int);
+                } else if (const auto fd_str = (*at)["first_divergence"].value<std::string>()) {
+                    if (*fd_str != "none")
+                        return ComparisonReportReadError::invalid;
+                } else {
+                    return ComparisonReportReadError::invalid;
+                }
+                if (const auto *offs = (*at)["event_offsets"].as_array()) {
+                    for (const auto &on : *offs) {
+                        const auto ov = on.value<std::int64_t>();
+                        if (!ov || *ov < 0)
+                            return ComparisonReportReadError::invalid;
+                        ar.event_offsets.push_back(static_cast<std::uint32_t>(*ov));
+                    }
+                }
+                pos.axes[ai] = std::move(ar);
+            }
+            report.positions.push_back(std::move(pos));
+        }
+        return report;
+    } catch (const toml::parse_error &) {
+        return ComparisonReportReadError::invalid;
+    }
+}
+
+ComparisonReportReadResult read_comparison_report(const std::filesystem::path &document_path) {
+    const auto path = long_path(document_path);
+    std::error_code error;
+    if (!std::filesystem::exists(path, error))
+        return error ? ComparisonReportReadError::unreadable : ComparisonReportReadError::missing;
+    const auto size = std::filesystem::file_size(path, error);
+    if (error || size > max_comparison_report_bytes)
+        return ComparisonReportReadError::unreadable;
+    std::ifstream input{path, std::ios::binary};
+    if (!input)
+        return ComparisonReportReadError::unreadable;
+    const std::string text{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
+    if (input.bad())
+        return ComparisonReportReadError::unreadable;
+    return parse_comparison_report(text);
+}
+
+DurablePublishResult write_comparison_report(const std::filesystem::path &path,
+                                             const ComparisonReport &report,
+                                             DurablePublicationLimits limits) {
+    std::error_code error;
+    std::filesystem::create_directories(long_path(path.parent_path()), error);
+    if (error)
+        return DurablePublishError::invalid_target;
+    const std::string text = format_comparison_report(report);
+    if (text.size() > max_comparison_report_bytes)
+        return DurablePublishError::write_failed;
+    const auto *begin = reinterpret_cast<const std::byte *>(text.data());
+    return publish_durable_file(path, std::span<const std::byte>{begin, text.size()}, limits);
+}
+
+std::string format_minos_compare_position(const PositionResult &position) {
+    std::ostringstream out;
+    out << "minos_compare position=" << position.position
+        << " verdict=" << verdict_code(position.verdict);
+    for (const auto &ax : position.axes) {
+        out << ' ' << compare_axis_code(ax.axis) << '=' << axis_outcome_code(ax.outcome) << ':';
+        if (ax.first_divergence)
+            out << *ax.first_divergence;
+        else
+            out << "none";
+    }
+    return out.str();
+}
+
+std::string format_minos_compare_request(const ComparisonReport &report) {
+    auto outcome_rank = [](AxisOutcome o) noexcept -> int {
+        switch (o) {
+        case AxisOutcome::match:
+            return 0;
+        case AxisOutcome::empty:
+            return 1;
+        case AxisOutcome::unavailable:
+            return 2;
+        case AxisOutcome::offset:
+            return 3;
+        case AxisOutcome::mismatch:
+            return 4;
+        }
+        return 2;
+    };
+
+    std::ostringstream out;
+    out << "minos_compare request verdict=" << verdict_code(report.verdict)
+        << " positions=" << report.positions.size();
+    for (std::size_t ai = 0; ai < 5; ++ai) {
+        const auto axis = static_cast<CompareAxis>(ai);
+        AxisOutcome worst =
+            report.positions.empty() ? AxisOutcome::unavailable : AxisOutcome::match;
+        std::string first_div = "none";
+        for (const auto &pos : report.positions) {
+            const auto &ax = pos.axes[ai];
+            if (outcome_rank(ax.outcome) > outcome_rank(worst))
+                worst = ax.outcome;
+            if (first_div == "none" && ax.first_divergence) {
+                first_div =
+                    std::to_string(pos.position) + "/" + std::to_string(*ax.first_divergence);
+            }
+        }
+        out << ' ' << compare_axis_code(axis) << '=' << axis_outcome_code(worst) << ':'
+            << first_div;
+    }
+    return out.str();
+}
+
+int comparison_exit_code(Verdict verdict) noexcept {
+    switch (verdict) {
+    case Verdict::equivalent:
+    case Verdict::equivalent_with_offset:
+        return 0;
+    case Verdict::divergent:
+        return 6;
+    case Verdict::incomplete:
+        return 2;
+    }
+    return 2;
 }
 
 } // namespace ayther::minos

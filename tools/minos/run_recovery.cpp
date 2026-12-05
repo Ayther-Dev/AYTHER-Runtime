@@ -7,8 +7,11 @@
 
 namespace ayther::minos {
 
-RunRecoveryResult recover_interrupted_run(RequestLedger &ledger, const std::string_view request_id,
-                                          const std::filesystem::path &checkpoint_path) noexcept {
+RunRecoveryResult
+recover_interrupted_run(RequestLedger &ledger, const std::string_view request_id,
+                        const std::filesystem::path &checkpoint_path,
+                        const std::filesystem::path &comparison_report_path,
+                        const std::filesystem::path &request_summary_path) noexcept {
     try {
         const auto stored_run = ledger.find_run(request_id);
         if (!stored_run) {
@@ -36,6 +39,22 @@ RunRecoveryResult recover_interrupted_run(RequestLedger &ledger, const std::stri
             }
         }
 
+        bool comparison_report_orphan = false;
+        if (!comparison_report_path.empty()) {
+            const bool report_exists = std::filesystem::exists(comparison_report_path, error);
+            if (error) {
+                return RunRecoveryError::io_error;
+            }
+            if (report_exists) {
+                const bool summary_exists = !request_summary_path.empty() &&
+                                            std::filesystem::exists(request_summary_path, error);
+                if (error) {
+                    return RunRecoveryError::io_error;
+                }
+                comparison_report_orphan = !summary_exists;
+            }
+        }
+
         auto interrupted = *stored_run;
         interrupted.evidence_result = EvidenceResult::incomplete;
         const auto updated = ledger.update_run(interrupted);
@@ -44,7 +63,7 @@ RunRecoveryResult recover_interrupted_run(RequestLedger &ledger, const std::stri
             return RunRecoveryError::ledger_update_failed;
         }
         return InterruptedRunRecovery{std::move(interrupted), checkpoint_state,
-                                      std::move(checkpoint), false};
+                                      std::move(checkpoint), false, comparison_report_orphan};
     } catch (...) {
         return RunRecoveryError::io_error;
     }

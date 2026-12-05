@@ -66,6 +66,8 @@ struct RequestSummaryDocument {
     std::vector<StoredMaterial> materials;
     std::vector<StoredTakeSummary> takes;
     std::optional<ExecutionIdentity> execution_identity;
+    std::string comparison_report_path{};
+    std::string comparison_report_sha256{};
     bool operator==(const RequestSummaryDocument &) const = default;
 };
 

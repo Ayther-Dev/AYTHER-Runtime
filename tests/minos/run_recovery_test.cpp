@@ -150,6 +150,21 @@ int main() {
                     !recovery(repeated).automatic_resume_allowed && verified.generation() == 2,
                 "repeated_recovery_changed_the_durable_run");
 
+        // MD-519 (RF-5.8): a comparison report without a confirmed summary is detected as
+        // incomplete.
+        const auto orphan_report = fixture / "requests" / "run-144" / "comparison-report.toml";
+        const auto orphan_summary = fixture / "requests" / "run-144" / "request-summary.toml";
+        std::filesystem::create_directories(orphan_report.parent_path());
+        {
+            std::ofstream out(orphan_report, std::ios::binary | std::ios::trunc);
+            out << "format = 'minos.comparison'\nversion = '1.0'\n";
+        }
+        const auto orphan_rec = qa::recover_interrupted_run(
+            verified, "request-144", checkpoint->path(), orphan_report, orphan_summary);
+        require(recovery(orphan_rec).comparison_report_orphan &&
+                    recovery(orphan_rec).run.evidence_result == qa::EvidenceResult::incomplete,
+                "orphan_comparison_report_was_not_detected_as_incomplete");
+
         remove_tree(fixture);
         std::puts("run_recovery_test: passed");
         return 0;
