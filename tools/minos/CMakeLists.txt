@@ -11,6 +11,7 @@ add_library(minos_domain STATIC reference_model.cpp runtime_reference_comparison
     trace_query.cpp coexistence_query.cpp
     recording_input_source.cpp recording_replay_preparation.cpp replay_start_policy.cpp
     pad_timeline.cpp
+    state_inspection.cpp
     hd_initialization.cpp initial_state_publication.cpp
     recording_replay_loop.cpp replay_control_gate.cpp
     replay_condition_lock.cpp replay_progress.cpp
