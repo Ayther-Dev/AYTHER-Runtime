@@ -290,7 +290,8 @@ target_include_directories(ayther_runtime PRIVATE
 # sources). The QA build already links them through minos_domain.
 if(NOT AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
     target_sources(ayther_runtime PRIVATE tools/minos/pad_timeline.cpp
-        tools/minos/recording_header.cpp tools/minos/recording_input_source.cpp)
+        tools/minos/family_list.cpp tools/minos/recording_header.cpp
+        tools/minos/recording_input_source.cpp)
 endif()
 
 # `Ayther::engine` owns the transitive Engine, Rust core, system-library, and

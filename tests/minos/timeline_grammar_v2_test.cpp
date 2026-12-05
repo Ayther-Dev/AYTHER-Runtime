@@ -181,5 +181,71 @@ int main() {
         }
     }
 
+    // T-SEL-1 (MD-406, RF-4.5): Tessera 0.2.1, Tessera 0.3.0, gpgx.
+    {
+        const std::string script = "timeline 2.0\n"
+                                   "start state tessera@0.2 states/boss-02.bin\n"
+                                   "start state tessera states/boss-any-tessera.bin\n"
+                                   "start state gpgx states/boss-gpgx.sav\n"
+                                   "start state states/fallback.sav\n"
+                                   "wait 2f\n";
+        const auto parsed = qa::parse_pad_timeline(script);
+        if (parsed.error != qa::TimelineParseError::none) {
+            return fail("T-SEL-1 parse failed");
+        }
+        const std::filesystem::path tl_file{"C:/qa/timelines/boss.timeline"};
+
+        const auto r_t021 =
+            qa::resolve_timeline_state_for_core(parsed.timeline, tl_file, "tessera", "0.2.1");
+        if (!r_t021.ok || r_t021.selector_text != "tessera@0.2" ||
+            r_t021.state_path.generic_string() != "C:/qa/timelines/states/boss-02.bin") {
+            return fail("T-SEL-1 tessera 0.2.1 resolution mismatch");
+        }
+        const auto r_t030 =
+            qa::resolve_timeline_state_for_core(parsed.timeline, tl_file, "tessera", "0.3.0");
+        if (!r_t030.ok || r_t030.selector_text != "tessera" ||
+            r_t030.state_path.generic_string() != "C:/qa/timelines/states/boss-any-tessera.bin") {
+            return fail("T-SEL-1 tessera 0.3.0 resolution mismatch");
+        }
+        const auto r_gpgx =
+            qa::resolve_timeline_state_for_core(parsed.timeline, tl_file, "gpgx", "1.7.4");
+        if (!r_gpgx.ok || r_gpgx.selector_text != "gpgx" ||
+            r_gpgx.state_path.generic_string() != "C:/qa/timelines/states/boss-gpgx.sav") {
+            return fail("T-SEL-1 gpgx resolution mismatch");
+        }
+    }
+
+    // T-SEL-2 (MD-406, RF-4.6): no match -> !ok with family, version, and entries in diagnostic.
+    {
+        const auto parsed = qa::parse_pad_timeline(
+            "timeline 2.0\nstart state gpgx a.sav\nstart state tessera@0.2 b.bin\nwait 1f\n");
+        const auto r_miss =
+            qa::resolve_timeline_state_for_core(parsed.timeline, "t.tl", "tessera", "0.3.0");
+        if (r_miss.ok || r_miss.diagnostic.find("family=tessera") == std::string::npos ||
+            r_miss.diagnostic.find("version=0.3.0") == std::string::npos ||
+            r_miss.diagnostic.find("entries=gpgx,tessera@0.2") == std::string::npos) {
+            return fail("T-SEL-2 missing-for-core diagnostic mismatch: " + r_miss.diagnostic);
+        }
+    }
+
+    // T-SEL-4 (MD-407, RF-4.7): a core without declared version only matches unversioned entries.
+    {
+        const auto parsed = qa::parse_pad_timeline(
+            "timeline 2.0\nstart state tessera@0.2 a.bin\nstart state tessera b.bin\nwait 1f\n");
+        const auto r_nover =
+            qa::resolve_timeline_state_for_core(parsed.timeline, "t.tl", "tessera", "");
+        if (!r_nover.ok || r_nover.selector_text != "tessera" ||
+            r_nover.state_path.filename() != "b.bin") {
+            return fail("T-SEL-4 unversioned core matched versioned entry");
+        }
+        const auto parsed_only_ver =
+            qa::parse_pad_timeline("timeline 2.0\nstart state tessera@0.2 a.bin\nwait 1f\n");
+        const auto r_nomatch =
+            qa::resolve_timeline_state_for_core(parsed_only_ver.timeline, "t.tl", "tessera", "");
+        if (r_nomatch.ok) {
+            return fail("T-SEL-4 unversioned core should not match versioned-only entry");
+        }
+    }
+
     return 0;
 }

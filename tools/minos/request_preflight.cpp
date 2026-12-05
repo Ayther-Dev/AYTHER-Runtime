@@ -308,7 +308,8 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
             continue;
         }
         auto &facts = std::get<TimelineFacts>(inspection);
-        if (facts.start == TimelineStartKind::state) {
+        if (facts.start == TimelineStartKind::state &&
+            facts.timeline.format_version == TimelineFormatVersion::v1_0) {
             auto state =
                 pin_material(MaterialPinRole::timeline_state, field, facts.state_path, position);
             if (std::holds_alternative<MaterialIssue>(state)) {
@@ -433,6 +434,54 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
             }
         }
     }
+    // Spec 012 (RF-4.5..4.7, A-3): resolve `timeline 2.0` state entries only after probing the
+    // core, and pin/read only the chosen state file.
+    if (pins_execution_identity) {
+        for (std::size_t index = 0; index < timeline_facts.size(); ++index) {
+            auto &facts = timeline_facts[index];
+            if (facts.timeline.format_version != TimelineFormatVersion::v2_0 ||
+                facts.start != TimelineStartKind::state) {
+                continue;
+            }
+            const auto position = request.takes.size() + index;
+            const auto field = timeline_field(index);
+            const auto resolved = resolve_timeline_state_for_core(
+                facts.timeline, facts.timeline_file, pins_execution_identity->core.family,
+                pins_execution_identity->core.declared_version);
+            if (!resolved.ok) {
+                add_issue(issues, {field, "timeline_state_missing_for_core"});
+                result.diagnostics.push_back(
+                    "minos_diagnostic: timeline_state_missing_for_core field=" + field + " " +
+                    resolved.diagnostic);
+                continue;
+            }
+            facts.state_path = resolved.state_path;
+            facts.state_selector = resolved.selector_text;
+            auto state =
+                pin_material(MaterialPinRole::timeline_state, field, facts.state_path, position);
+            if (std::holds_alternative<MaterialIssue>(state)) {
+                add_issue(issues, {field, "timeline_state_unavailable"});
+                continue;
+            }
+            timeline_states.push_back(std::get<MaterialPin>(std::move(state)));
+            const auto sidecar_path = timeline_fm_sidecar_path(facts.state_path);
+            std::error_code ignored;
+            if (std::filesystem::is_regular_file(sidecar_path, ignored)) {
+                facts.fm_sidecar = sidecar_path;
+                auto sidecar =
+                    pin_material_content(MaterialPinRole::timeline_fm_sidecar, field,
+                                         facts.fm_sidecar, position, timeline_fm_sidecar_bytes);
+                const auto *pinned_sidecar = std::get_if<PinnedContent>(&sidecar);
+                if (pinned_sidecar == nullptr ||
+                    pinned_sidecar->bytes.size() != timeline_fm_sidecar_bytes) {
+                    add_issue(issues, {field, "timeline_fm_sidecar_invalid"});
+                    continue;
+                }
+                timeline_fm_sidecars.push_back(pinned_sidecar->pin);
+            }
+        }
+    }
+
     std::optional<PackProbe> pack_probe;
     if (identity && pack && trust_registry_valid) {
         const std::optional<std::filesystem::path> registry =

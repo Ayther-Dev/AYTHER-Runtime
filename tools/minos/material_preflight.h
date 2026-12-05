@@ -176,8 +176,10 @@ struct TimelineFacts {
     PadTimeline timeline;
     std::size_t steps{};
     TimelineStartKind start{TimelineStartKind::power_on};
+    std::filesystem::path timeline_file;
     std::filesystem::path state_path;
     std::filesystem::path fm_sidecar;
+    std::string state_selector;
     bool operator==(const TimelineFacts &) const = default;
 };
 

@@ -260,6 +260,61 @@ std::optional<int> match_state_selector(const TimelineStateSelector &selector,
     return std::nullopt;
 }
 
+TimelineStateResolution resolve_timeline_state_for_core(const PadTimeline &timeline,
+                                                        const std::filesystem::path &timeline_file,
+                                                        const std::string_view core_family,
+                                                        const std::string_view declared_version) {
+    TimelineStateResolution res;
+    if (timeline.start.kind == TimelineStartKind::power_on) {
+        res.ok = true;
+        res.is_power_on = true;
+        return res;
+    }
+
+    const TimelineStateEntry *best = nullptr;
+    std::size_t best_index = 0;
+    int best_specificity = -1;
+    for (std::size_t i = 0; i < timeline.start.entries.size(); ++i) {
+        const auto &entry = timeline.start.entries[i];
+        int specificity = -1;
+        if (!entry.selector) {
+            specificity = 0;
+        } else if (const auto matched =
+                       match_state_selector(*entry.selector, core_family, declared_version)) {
+            specificity = *matched;
+        }
+        if (specificity > best_specificity) {
+            best = &entry;
+            best_index = i;
+            best_specificity = specificity;
+        }
+    }
+
+    if (best == nullptr) {
+        std::string entries_list;
+        for (std::size_t i = 0; i < timeline.start.entries.size(); ++i) {
+            if (i != 0U) {
+                entries_list += ',';
+            }
+            const auto &e = timeline.start.entries[i];
+            entries_list += e.selector ? e.selector->normalized : std::string{"any"};
+        }
+        res.ok = false;
+        res.diagnostic =
+            "family=" + std::string{core_family} + " version=" +
+            (declared_version.empty() ? std::string{"none"} : std::string{declared_version}) +
+            " entries=" + entries_list;
+        return res;
+    }
+
+    res.ok = true;
+    res.is_power_on = false;
+    res.entry_index = best_index;
+    res.selector_text = best->selector ? best->selector->normalized : std::string{"any"};
+    res.state_path = resolve_timeline_state_path(timeline_file, best->state_path);
+    return res;
+}
+
 TimelineParseResult pad_timeline_v2_start_state(TimelineStart &start,
                                                 const std::string_view path_args,
                                                 const std::size_t line_number) {

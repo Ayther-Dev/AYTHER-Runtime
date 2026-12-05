@@ -1,4 +1,7 @@
 #include "qa_runtime_session.h"
+
+#include "family_list.h"
+#include <ayther/engine/core_probe.hpp>
 #include "native_session_config.h"
 #include "qa_inspection.h"
 #include "qa_presentation.h"
@@ -490,6 +493,29 @@ std::string describe_timeline_progress(const TimelineMaterial &material,
            " s)";
 }
 
+[[nodiscard]] std::string load_timeline_state_file(const std::filesystem::path &state_path,
+                                                   TimelineMaterial &material) {
+    // A Lab bookmark is the raw serialized state; the Runtime's own `.bin` has a header.
+    auto loaded = SaveStateStore{}.load(state_path);
+    if (loaded.status == SaveStateStatus::missing || loaded.status == SaveStateStatus::io_error)
+        return "timeline_state_unavailable";
+    if (!loaded.loaded() || loaded.bytes.empty())
+        return "timeline_state_invalid";
+    material.state_bytes = std::move(loaded.bytes);
+    material.state_id = digest_id(state_identity(material.state_bytes));
+    const auto sidecar = qa::timeline_fm_sidecar_path(state_path);
+    std::error_code ignored;
+    material.fm_sidecar_present = std::filesystem::is_regular_file(sidecar, ignored);
+    if (material.fm_sidecar_present) {
+        std::ifstream fm(sidecar, std::ios::binary);
+        material.fm_registers.assign(std::istreambuf_iterator<char>{fm},
+                                     std::istreambuf_iterator<char>{});
+        if (!fm || material.fm_registers.size() != qa::timeline_fm_sidecar_bytes)
+            return "timeline_fm_sidecar_invalid";
+    }
+    return {};
+}
+
 // Reads the timeline file and, when it starts from a bookmark, that state. Returns the
 // terminal code of the problem, or empty.
 [[nodiscard]] std::string read_timeline_material(const std::filesystem::path &path,
@@ -508,27 +534,11 @@ std::string describe_timeline_progress(const TimelineMaterial &material,
     if (parsed.error != qa::TimelineParseError::none)
         return "timeline_syntax_invalid";
     material.parsed = std::move(parsed.timeline);
-    if (material.parsed.start.kind == qa::TimelineStartKind::state) {
+    if (material.parsed.start.kind == qa::TimelineStartKind::state &&
+        material.parsed.format_version == qa::TimelineFormatVersion::v1_0) {
         const auto state_path =
             qa::resolve_timeline_state_path(path, material.parsed.start.state_path);
-        // A Lab bookmark is the raw serialized state; the Runtime's own `.bin` has a header.
-        auto loaded = SaveStateStore{}.load(state_path);
-        if (loaded.status == SaveStateStatus::missing || loaded.status == SaveStateStatus::io_error)
-            return "timeline_state_unavailable";
-        if (!loaded.loaded() || loaded.bytes.empty())
-            return "timeline_state_invalid";
-        material.state_bytes = std::move(loaded.bytes);
-        material.state_id = digest_id(state_identity(material.state_bytes));
-        const auto sidecar = qa::timeline_fm_sidecar_path(state_path);
-        std::error_code ignored;
-        material.fm_sidecar_present = std::filesystem::is_regular_file(sidecar, ignored);
-        if (material.fm_sidecar_present) {
-            std::ifstream fm(sidecar, std::ios::binary);
-            material.fm_registers.assign(std::istreambuf_iterator<char>{fm},
-                                         std::istreambuf_iterator<char>{});
-            if (!fm || material.fm_registers.size() != qa::timeline_fm_sidecar_bytes)
-                return "timeline_fm_sidecar_invalid";
-        }
+        return load_timeline_state_file(state_path, material);
     }
     return {};
 }
@@ -945,6 +955,39 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
             if (auto probe_session = AytherSession::create(probe_cfg)) {
                 (void)(*probe_session)->step();
                 effective_fps = (*probe_session)->timing_fps();
+            }
+        }
+        if (timeline_material &&
+            timeline.parsed.format_version == qa::TimelineFormatVersion::v2_0 &&
+            timeline.parsed.start.kind == qa::TimelineStartKind::state) {
+            std::string core_family;
+            std::string declared_version;
+            if (tessera_provider) {
+                core_family = "tessera";
+#if defined(AYTHER_TESSERA_NATIVE_PROVIDER) && AYTHER_TESSERA_NATIVE_PROVIDER
+                std::vector<ayther::engine::NativeBackendInfo> backends;
+                if (ayther::engine::NativeEmulation::backends(backends).code == 0) {
+                    for (const auto &b : backends) {
+                        if (b.id == "tessera") {
+                            declared_version = b.version;
+                            break;
+                        }
+                    }
+                }
+#endif
+            } else if (auto probed = ayther::engine::probe_core(options.core_path)) {
+                const auto &info = probed->info();
+                core_family = std::string(qa::resolve_core_family("libretro", info.library_name));
+                declared_version = info.library_version;
+            }
+            const auto resolved = qa::resolve_timeline_state_for_core(
+                timeline.parsed, result.take_id, core_family, declared_version);
+            if (!resolved.ok) {
+                return fail_session("timeline_state_missing_for_core");
+            }
+            const auto state_err = load_timeline_state_file(resolved.state_path, timeline);
+            if (!state_err.empty()) {
+                return fail_session(state_err);
             }
         }
         if (timeline_material) {

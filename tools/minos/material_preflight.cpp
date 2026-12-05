@@ -599,7 +599,9 @@ TimelineInspection inspect_timeline(std::span<const std::byte> bytes,
     TimelineFacts facts;
     facts.steps = parsed.timeline.steps.size();
     facts.start = parsed.timeline.start.kind;
-    if (facts.start == TimelineStartKind::state) {
+    facts.timeline_file = file;
+    if (facts.start == TimelineStartKind::state &&
+        parsed.timeline.format_version == TimelineFormatVersion::v1_0) {
         facts.state_path = resolve_timeline_state_path(file, parsed.timeline.start.state_path);
         const auto sidecar = timeline_fm_sidecar_path(facts.state_path);
         std::error_code ignored;

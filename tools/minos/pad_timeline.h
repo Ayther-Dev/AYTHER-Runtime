@@ -145,6 +145,25 @@ normalize_core_version(std::string_view version);
                                                       std::string_view core_family,
                                                       std::string_view declared_version);
 
+// Spec 012 (RF-4.5, RF-4.6, RF-4.7, A-3): selects the single best matching `start state` entry
+// for a probed core (`family`, `declared_version`) and resolves its path relative to
+// `timeline_file`.
+struct TimelineStateResolution {
+    bool ok{};
+    bool is_power_on{};
+    std::size_t entry_index{};
+    // Normalized selector (`tessera`, `tessera@0.2`) or `"any"` for an unselector entry.
+    std::string selector_text;
+    std::filesystem::path state_path;
+    // Populated when !ok: `family=<f> version=<v> entries=<...>`.
+    std::string diagnostic;
+};
+
+[[nodiscard]] TimelineStateResolution
+resolve_timeline_state_for_core(const PadTimeline &timeline,
+                                const std::filesystem::path &timeline_file,
+                                std::string_view core_family, std::string_view declared_version);
+
 // `a+start` → the RetroPad mask; nullopt for an unknown or repeated name.
 [[nodiscard]] std::optional<std::uint16_t> parse_timeline_buttons(std::string_view text) noexcept;
 

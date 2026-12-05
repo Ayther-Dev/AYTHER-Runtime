@@ -190,4 +190,56 @@ if(NOT res_orig EQUAL 0)
     message(FATAL_ERROR "Tessera original pack-mode replay failed (${res_orig}):\n${out_orig}\n${err_orig}")
 endif()
 
-message(STATUS "Tessera timeline + HD pack integration (T-INT-2) passed")
+# 4. T-SEL-3: timeline 2.0 with missing gpgx state + valid tessera state succeeds on Tessera.
+get_filename_component(FIXTURE_DIR "${ROM_FILE}" DIRECTORY)
+set(TIMELINE_V2_SEL "${TEST_ROOT}/timeline-v2-sel.toml")
+file(WRITE "${TIMELINE_V2_SEL}"
+    "timeline 2.0\n"
+    "start state gpgx non-existent-gpgx-state.sav\n"
+    "start state tessera \"${FIXTURE_DIR}/md004-tessera.state\"\n"
+    "wait 4f\n")
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --runtime "${RUNTIME_EXE}"
+        --provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_V2_SEL}"
+        --output "${TEST_ROOT}/timeline-v2-sel"
+        --request-id "md004-tessera-t-sel-3"
+        --language es
+    RESULT_VARIABLE res_sel
+    OUTPUT_VARIABLE out_sel
+    ERROR_VARIABLE err_sel
+    TIMEOUT 45)
+if(NOT res_sel EQUAL 0)
+    message(FATAL_ERROR "T-SEL-3 Tessera timeline 2.0 failed (${res_sel}):\n${out_sel}\n${err_sel}")
+endif()
+
+# 5. T-SEL-2: timeline 2.0 with no matching state for Tessera fails with timeline_state_missing_for_core.
+set(TIMELINE_V2_MISS "${TEST_ROOT}/timeline-v2-miss.toml")
+file(WRITE "${TIMELINE_V2_MISS}"
+    "timeline 2.0\n"
+    "start state gpgx non-existent-gpgx-state.sav\n"
+    "wait 4f\n")
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --runtime "${RUNTIME_EXE}"
+        --provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_V2_MISS}"
+        --output "${TEST_ROOT}/timeline-v2-miss"
+        --request-id "md004-tessera-t-sel-2"
+        --language es
+    RESULT_VARIABLE res_miss
+    OUTPUT_VARIABLE out_miss
+    ERROR_VARIABLE err_miss
+    TIMEOUT 45)
+set(rep_miss "${out_miss}${err_miss}")
+if(res_miss EQUAL 0 OR NOT rep_miss MATCHES "timeline_state_missing_for_core" OR
+   NOT rep_miss MATCHES "family=tessera")
+    message(FATAL_ERROR "T-SEL-2 did not report timeline_state_missing_for_core:\n${rep_miss}")
+endif()
+
+message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3) passed")
