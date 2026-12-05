@@ -294,6 +294,21 @@ bool test_compare_options_and_form_validation() {
         })) {
         return false;
     }
+
+    // MD-502: compare_model config digest sensitivity and blocking axes parsing.
+    const std::vector<std::string> opts_a{"opt=1"};
+    const std::vector<std::string> opts_b{"opt=2"};
+    const auto d_a = qa::compute_core_config_digest(opts_a, std::nullopt, std::nullopt,
+                                                    std::nullopt, std::nullopt, std::nullopt,
+                                                    std::nullopt);
+    const auto d_b = qa::compute_core_config_digest(opts_b, std::nullopt, std::nullopt,
+                                                    std::nullopt, std::nullopt, std::nullopt,
+                                                    std::nullopt);
+    if (d_a == d_b)
+        return false;
+    const auto axes = qa::parse_blocking_axes_list("inputs,hd,video");
+    if (!axes.has_value() || axes->size() != 3U)
+        return false;
     return true;
 }
 

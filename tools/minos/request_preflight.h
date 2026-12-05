@@ -4,6 +4,7 @@
 #include "execution_identity.h"
 #include "field_issue.h"
 #include "material_preflight.h"
+#include "provider_probe.h"
 #include "runtime_probe.h"
 #include "runtime_process.h"
 #include "runtime_protocol_v11.h"
@@ -42,6 +43,16 @@ struct PreflightPins {
     std::vector<MaterialPin> timeline_states{};
     std::vector<MaterialPin> timeline_fm_sidecars{};
     std::optional<ExecutionIdentity> execution_identity{};
+    // Spec 012 (RF-5.1..5.3, RF-5.7): side a & side b probe/identity details for comparison.
+    std::optional<ProviderProbe> a_provider_probe{};
+    std::optional<MaterialPin> b_runtime{};
+    std::optional<MaterialPin> b_core{};
+    std::optional<RuntimeBinaryIdentity> b_runtime_identity{};
+    std::optional<CoreProbe> b_core_probe{};
+    std::optional<ProviderProbe> b_provider_probe{};
+    std::optional<ExecutionIdentity> b_execution_identity{};
+    std::vector<MaterialPin> b_timeline_states{};
+    std::vector<MaterialPin> b_timeline_fm_sidecars{};
 };
 
 struct RequestPreflight {

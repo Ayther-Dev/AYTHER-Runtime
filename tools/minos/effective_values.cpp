@@ -287,6 +287,61 @@ EffectiveResult resolve_effective_request(const CheckOptions &options,
     builder.add("at_end", options.at_end, origin("--at-end", options.at_end, "inspect"));
     builder.add("pack_mode", options.pack_mode, origin("--pack-mode", options.pack_mode, "hd"));
 
+    if (options.compare) {
+        request.compare = true;
+        request.b_runtime = options.b_runtime.empty() ? request.runtime : options.b_runtime;
+        builder.add("b_runtime", request.b_runtime,
+                    options.b_runtime.empty() ? ValueSource::default_value
+                                              : ValueSource::explicit_option);
+        request.b_provider =
+            options.b_provider.empty() ? std::string{"libretro"} : options.b_provider;
+        builder.add("b_provider", request.b_provider,
+                    options.was_given("--b-provider") || !options.b_provider.empty()
+                        ? ValueSource::explicit_option
+                        : ValueSource::default_value);
+        if (request.b_provider == "tessera") {
+            if (options.was_given("--b-core") || !options.b_core.empty()) {
+                builder.issues.push_back({"--b-core", "provider_conflict"});
+            }
+        } else if (!options.b_core.empty()) {
+            request.b_core = options.b_core;
+            builder.add("b_core", options.b_core, ValueSource::explicit_option);
+        } else if (!request.core.empty()) {
+            request.b_core = request.core;
+            builder.add("b_core", request.core, ValueSource::default_value);
+        } else {
+            builder.issues.push_back({"--b-core", "core_unresolved"});
+        }
+        request.b_core_options = options.b_core_options;
+        for (const auto &opt : request.b_core_options)
+            builder.add("b_core_option", opt, ValueSource::explicit_option);
+    }
+
+    auto parse_tol = [](const std::string &s, std::uint32_t fallback) -> std::uint32_t {
+        if (s.empty())
+            return fallback;
+        std::uint64_t val{};
+        for (const char ch : s) {
+            if (ch < '0' || ch > '9')
+                return fallback;
+            val = val * 10ULL + static_cast<std::uint64_t>(ch - '0');
+        }
+        return val <= 600ULL ? static_cast<std::uint32_t>(val) : fallback;
+    };
+    request.tolerances.hd_max_offset = parse_tol(options.tolerance_hd, 2U);
+    request.tolerances.audio_max_offset = parse_tol(options.tolerance_audio, 2U);
+    if (const auto parsed_axes = parse_blocking_axes_list(options.blocking_axes)) {
+        request.tolerances.blocking = *parsed_axes;
+    }
+    if (request.compare) {
+        builder.add("tolerance_hd", std::to_string(request.tolerances.hd_max_offset),
+                    origin("--tolerance-hd", options.tolerance_hd, "2"));
+        builder.add("tolerance_audio", std::to_string(request.tolerances.audio_max_offset),
+                    origin("--tolerance-audio", options.tolerance_audio, "2"));
+        builder.add("blocking_axes", options.blocking_axes,
+                    origin("--blocking-axes", options.blocking_axes, "inputs,hd,audio"));
+    }
+
     if (!builder.issues.empty())
         return EffectiveResult{std::move(builder.issues)};
     return EffectiveResult{std::move(request)};

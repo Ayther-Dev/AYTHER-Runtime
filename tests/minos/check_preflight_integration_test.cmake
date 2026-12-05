@@ -297,6 +297,11 @@ rejected("timeline-state-missing" "timeline_state_unavailable: --timeline\\[0\\]
 file(WRITE "${TEST_ROOT}/long.timeline" "wait 900s\nwait 1s\n")
 rejected("timeline-too-long" "timeline_too_long: --timeline\\[0\\]"
     --rom "${ROM_FILE}" --core "${CORE_DLL}" --timeline "${TEST_ROOT}/long.timeline")
+rejected("compare-identical-sides" "compare_identical_sides: --compare"
+    --rom "${ROM_FILE}" --core "${CORE_DLL}" --take "${TAKE_FILE}" --compare --b-core "${CORE_DLL}")
+check(0 "${TEST_ROOT}/compare-different-opt" --rom "${ROM_FILE}" --core "${CORE_DLL}"
+    --take "${TAKE_FILE}" --compare --b-core "${CORE_DLL}" --b-core-option "synth_opt=1"
+    --request-id preflight-compare-different-opt)
 message(STATUS "[preflight] pad timelines replay from power-on and from a state")
 
 # Nothing reached the user's Runtime data.

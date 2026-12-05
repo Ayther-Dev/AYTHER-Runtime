@@ -1,6 +1,7 @@
 #pragma once
 
 #include "check_options.h"
+#include "compare_model.h"
 #include "field_issue.h"
 #include "reference_model.h"
 
@@ -63,6 +64,13 @@ struct EffectiveRequest {
     std::optional<std::string> play_manifest;
     std::optional<std::string> reference;
     EffectiveConditions conditions;
+    // Spec 012 (RF-5.1, RF-5.7): comparison mode, side b configuration, and tolerances.
+    bool compare{false};
+    std::string b_runtime;
+    std::string b_provider = "libretro";
+    std::string b_core;
+    std::vector<std::string> b_core_options;
+    CompareTolerances tolerances{};
     std::vector<EffectiveValue> values; // what the launcher and the summary show (RF-1.6)
 };
 

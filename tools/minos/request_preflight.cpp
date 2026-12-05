@@ -466,6 +466,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
         }
     }
     std::optional<CoreProbe> core_probe;
+    std::optional<ProviderProbe> a_provider_probe;
     std::optional<ExecutionIdentity> pins_execution_identity;
     std::optional<std::string> tessera_content_digest;
     if (identity && request.provider == "tessera" && rom && issues.empty()) {
@@ -485,6 +486,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                     runtime_version);
                 tessera_content_digest = probed->tessera_content_digest;
             }
+            a_provider_probe = *probed;
         }
     }
     if (identity && core && rom) {
@@ -504,12 +506,111 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                     std::string(resolve_core_family("libretro", core_probe->library_name));
                 eid.core.declared_version = core_probe->library_version;
                 eid.core.binary_digest = sha256_hex(core->content.sha256);
+                eid.core.config_digest = compute_core_config_digest(
+                    request.conditions.core_options, request.conditions.patch,
+                    request.conditions.subsystems, request.conditions.mute_buses,
+                    request.conditions.video_output, request.conditions.shaders,
+                    request.conditions.profile);
                 if (runtime) {
                     eid.runtime_digest = sha256_hex(runtime->content.sha256);
                 }
                 eid.runtime_version = runtime_version;
                 pins_execution_identity = std::move(eid);
             }
+        }
+    }
+
+    std::optional<MaterialPin> b_runtime;
+    std::optional<MaterialPin> b_core;
+    std::optional<RuntimeBinaryIdentity> b_runtime_identity;
+    std::optional<CoreProbe> b_core_probe;
+    std::optional<ProviderProbe> b_provider_probe;
+    std::optional<ExecutionIdentity> b_execution_identity;
+    std::optional<std::string> b_tessera_content_digest;
+    if (request.compare && rom) {
+        const bool same_rt_path = request.b_runtime.empty() || request.b_runtime == request.runtime;
+        std::string b_runtime_version = runtime_version;
+        if (same_rt_path && runtime && identity) {
+            b_runtime = *runtime;
+            b_runtime_identity = *identity;
+        } else {
+            auto b_rt_pin =
+                pin_material(MaterialPinRole::runtime, "--b-runtime", request.b_runtime, 0);
+            if (const auto *issue = std::get_if<MaterialIssue>(&b_rt_pin)) {
+                add_issue(issues, field_issue(*issue));
+            } else {
+                b_runtime = std::get<MaterialPin>(std::move(b_rt_pin));
+                auto b_id = identify_runtime_binary(b_runtime->path);
+                if (const auto *binary = std::get_if<RuntimeBinaryIdentity>(&b_id)) {
+                    b_runtime_identity = *binary;
+                } else {
+                    add_issue(issues, {"--b-runtime", "runtime_identity_unavailable"});
+                }
+            }
+        }
+
+        if (b_runtime_identity && request.b_provider == "tessera") {
+            const auto b_rt_path = request.b_runtime.empty() ? request.runtime : request.b_runtime;
+            const auto probed = run_provider_probe_subprocess(
+                b_rt_path, "tessera", request.rom, {}, pack_used ? *request.pack : "",
+                pack_used ? std::filesystem::path{request.trust_registry}
+                          : std::filesystem::path{});
+            if (probed) {
+                for (auto &issue : validate_provider_probe(*probed, pack_used)) {
+                    add_issue(issues, {"--b-provider", std::move(issue.code)});
+                }
+                if (probed->ok && probed->timing_fps > 0.0) {
+                    CoreProbe synthesized;
+                    synthesized.timing_fps = probed->timing_fps;
+                    b_core_probe = std::move(synthesized);
+                    b_execution_identity = build_execution_identity(
+                        *probed, b_runtime ? sha256_hex(b_runtime->content.sha256) : std::string{},
+                        b_runtime_version);
+                    b_tessera_content_digest = probed->tessera_content_digest;
+                }
+                b_provider_probe = *probed;
+            }
+        } else if (b_runtime_identity && request.b_provider == "libretro") {
+            auto b_core_pin = pin_material(MaterialPinRole::core, "--b-core", request.b_core, 0);
+            if (const auto *issue = std::get_if<MaterialIssue>(&b_core_pin)) {
+                add_issue(issues, field_issue(*issue));
+            } else {
+                b_core = std::get<MaterialPin>(std::move(b_core_pin));
+                const CoreProbeLaunch b_launch{request.rom, request.b_core_options,
+                                               request.conditions.patch};
+                auto probed = probe_core(*b_runtime_identity, request.b_core, b_launch,
+                                         data_root.environment());
+                if (auto *probe_err = std::get_if<FieldIssue>(&probed)) {
+                    add_issue(issues, {"--b-core", std::move(probe_err->code)});
+                } else {
+                    b_core_probe = std::get<CoreProbe>(std::move(probed));
+                    if (auto code = core_issue(*b_core_probe, request.rom)) {
+                        add_issue(issues, {"--b-core", std::move(*code)});
+                    } else {
+                        ExecutionIdentity eid_b;
+                        eid_b.core.provider = "libretro";
+                        eid_b.core.family = std::string(
+                            resolve_core_family("libretro", b_core_probe->library_name));
+                        eid_b.core.declared_version = b_core_probe->library_version;
+                        eid_b.core.binary_digest = sha256_hex(b_core->content.sha256);
+                        eid_b.core.config_digest = compute_core_config_digest(
+                            request.b_core_options, request.conditions.patch,
+                            request.conditions.subsystems, request.conditions.mute_buses,
+                            request.conditions.video_output, request.conditions.shaders,
+                            request.conditions.profile);
+                        if (b_runtime) {
+                            eid_b.runtime_digest = sha256_hex(b_runtime->content.sha256);
+                        }
+                        eid_b.runtime_version = b_runtime_version;
+                        b_execution_identity = std::move(eid_b);
+                    }
+                }
+            }
+        }
+
+        if (pins_execution_identity && b_execution_identity &&
+            *pins_execution_identity == *b_execution_identity) {
+            add_issue(issues, {"--compare", "compare_identical_sides"});
         }
     }
     // Spec 012 (RF-4.5..4.7, A-3): resolve `timeline 2.0` state entries only after probing the
@@ -684,6 +785,13 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     pins.timeline_states = std::move(timeline_states);
     pins.timeline_fm_sidecars = std::move(timeline_fm_sidecars);
     pins.execution_identity = std::move(pins_execution_identity);
+    pins.a_provider_probe = std::move(a_provider_probe);
+    pins.b_runtime = std::move(b_runtime);
+    pins.b_core = std::move(b_core);
+    pins.b_runtime_identity = std::move(b_runtime_identity);
+    pins.b_core_probe = std::move(b_core_probe);
+    pins.b_provider_probe = std::move(b_provider_probe);
+    pins.b_execution_identity = std::move(b_execution_identity);
     result.pins = std::move(pins);
     return result;
 }
