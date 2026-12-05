@@ -271,6 +271,41 @@ int main(const int argc, const char *const argv[]) {
         const auto take_path = out_dir / "md004-tessera.arp";
         require(rec.save(take_path.string()), "tessera_recording_save_failed");
 
+        // Emit a reference v9 take (no take_id/provenance) with the same initial state & FM shadow
+        // for T-FM-1 anchor-sequence comparison (MD-315).
+        {
+            std::ifstream v11_in(take_path, std::ios::binary);
+            require(static_cast<bool>(v11_in), "open_v11_take_failed");
+            std::vector<std::uint8_t> v9_bytes{std::istreambuf_iterator<char>{v11_in},
+                                               std::istreambuf_iterator<char>{}};
+            require(v9_bytes.size() >= 20U, "v11_take_too_small");
+            const std::size_t n = v9_bytes.size();
+            const std::uint32_t trailing_size =
+                static_cast<std::uint32_t>(v9_bytes[n - 4U]) |
+                (static_cast<std::uint32_t>(v9_bytes[n - 3U]) << 8U) |
+                (static_cast<std::uint32_t>(v9_bytes[n - 2U]) << 16U) |
+                (static_cast<std::uint32_t>(v9_bytes[n - 1U]) << 24U);
+            const std::size_t trim = 8U + static_cast<std::size_t>(trailing_size) + 4U;
+            require(n > trim + 16U, "v11_trim_invalid");
+            v9_bytes.resize(n - trim);
+            v9_bytes[4U] = 9U;
+            v9_bytes[5U] = 0U;
+            v9_bytes[6U] = 0U;
+            v9_bytes[7U] = 0U;
+
+            std::vector<std::byte> check_bytes(v9_bytes.size());
+            std::memcpy(check_bytes.data(), v9_bytes.data(), v9_bytes.size());
+            const auto v9_layout = qa::decode_recording_layout(check_bytes);
+            require(v9_layout.error == qa::RecordingLayoutError::none &&
+                        v9_layout.layout.header.version == 9U,
+                    "v9_take_decode_failed");
+            const auto v9_fm = qa::decode_recording_fm_registers(check_bytes, v9_layout.layout);
+            require(v9_fm.error == qa::RecordingFmRegistersError::none &&
+                        v9_fm.registers.size() == qa::recording_fm_register_bytes,
+                    "v9_fm_decode_failed");
+            write_file(out_dir / "md004-ref-v9.arp", v9_bytes.data(), v9_bytes.size());
+        }
+
         // Also emit a broken-state take for negative state-rejection testing.
         ayther::AytherRecording broken = rec;
         broken.initial_state.assign(64U, 0xAAU);
@@ -380,9 +415,17 @@ int main(const int argc, const char *const argv[]) {
         write_file(out_dir / "md004-timeline-state.toml", timeline_state.data(),
                    timeline_state.size());
 
-        std::printf(
-            "tessera_md004_fixture: rom_bytes=%zu state_bytes=%zu frames=%zu sig=%s\n",
-            rom.size(), initial_state.size(), frame_count, observed_signature.c_str());
+        // Emit a bookmark with its 512-byte .fm sidecar for T-FM-1 (MD-315).
+        const auto seeded_state_path = out_dir / "md004-tessera-seeded.state";
+        write_file(seeded_state_path, initial_state.data(), initial_state.size());
+        write_file(out_dir / "md004-tessera-seeded.fm", rec.audio_fm_regs.data(),
+                   rec.audio_fm_regs.size());
+        const std::string timeline_fm =
+            "start state " + seeded_state_path.generic_string() + "\nwait 12f\n";
+        write_file(out_dir / "md004-timeline-fm.toml", timeline_fm.data(), timeline_fm.size());
+
+        std::printf("tessera_md004_fixture: rom_bytes=%zu state_bytes=%zu frames=%zu sig=%s\n",
+                    rom.size(), initial_state.size(), frame_count, observed_signature.c_str());
         return 0;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "tessera_md004_fixture: %s\n", error.what());

@@ -3357,6 +3357,34 @@ if(Ayther_HAS_TESSERA)
         ENVIRONMENT
             "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
 
+    add_executable(minos_tessera_fm_seed_test tessera_fm_seed_test.cpp)
+    target_link_libraries(minos_tessera_fm_seed_test PRIVATE minos_evidence minos_model_toml)
+    target_compile_features(minos_tessera_fm_seed_test PRIVATE cxx_std_20)
+    set_target_properties(minos_tessera_fm_seed_test PROPERTIES CXX_EXTENSIONS OFF)
+    if(AYTHER_CLANG_TIDY_COMMAND)
+        set_target_properties(minos_tessera_fm_seed_test PROPERTIES
+            CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
+    endif()
+    if(MSVC)
+        target_compile_options(minos_tessera_fm_seed_test PRIVATE /W4 /WX /permissive- /EHsc)
+    else()
+        target_compile_options(minos_tessera_fm_seed_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    add_test(NAME minos_tessera_fm_seed_integration
+        COMMAND minos_tessera_fm_seed_test
+            "$<TARGET_FILE:minos>"
+            "$<TARGET_FILE:ayther_runtime>"
+            "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
+            "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-ref-v9.arp"
+            "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
+            "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-timeline-fm.toml"
+            "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.ay")
+    set_tests_properties(minos_tessera_fm_seed_integration PROPERTIES
+        LABELS "minos;cli;runtime;engine;integration;minos-integration"
+        TIMEOUT 90 FIXTURES_REQUIRED minos_tessera_md004
+        ENVIRONMENT
+            "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
+
     if(AYTHER_ENABLE_GPU_TESTS)
         add_test(NAME minos_tessera_visible_close_integration
             COMMAND "${CMAKE_COMMAND}" -E env
