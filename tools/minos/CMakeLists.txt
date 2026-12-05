@@ -69,7 +69,7 @@ else()
 endif()
 
 add_library(minos_evidence STATIC
-    audio_integrity.cpp checkpoint_store.cpp checkpoint_threshold.cpp durable_file.cpp
+    audio_integrity.cpp checkpoint_store.cpp checkpoint_threshold.cpp compare_analysis.cpp durable_file.cpp
     exclusive_evidence_directory.cpp
     exclusive_file.cpp fact_fragment_store.cpp fact_integrity.cpp pcm_block_store.cpp
     reference_store.cpp request_ledger.cpp run_recovery.cpp wav_derivation.cpp)
