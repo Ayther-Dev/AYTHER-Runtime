@@ -189,6 +189,64 @@ FormValidationResult validate_form(const std::span<const std::string_view> cli_a
         (options->was_given("--core") || !options->core.empty())) {
         result.issues.push_back({"--core", "provider_conflict"});
     }
+    if (options != nullptr) {
+        if (!options->compare) {
+            if (options->was_given("--b-runtime") || !options->b_runtime.empty())
+                result.issues.push_back({"--b-runtime", "compare_required"});
+            if (options->was_given("--b-provider") || !options->b_provider.empty())
+                result.issues.push_back({"--b-provider", "compare_required"});
+            if (options->was_given("--b-core") || !options->b_core.empty())
+                result.issues.push_back({"--b-core", "compare_required"});
+            if (options->was_given("--b-core-option") || !options->b_core_options.empty())
+                result.issues.push_back({"--b-core-option", "compare_required"});
+        } else if (options->b_provider == "tessera" &&
+                   (options->was_given("--b-core") || !options->b_core.empty())) {
+            result.issues.push_back({"--b-core", "provider_conflict"});
+        }
+        auto check_tolerance = [&result](const std::string_view flag, const std::string &val) {
+            if (val.empty())
+                return;
+            std::uint64_t parsed_val{};
+            for (const char ch : val) {
+                if (ch < '0' || ch > '9') {
+                    result.issues.push_back({std::string{flag}, "tolerance_out_of_range"});
+                    return;
+                }
+                parsed_val = parsed_val * 10ULL + static_cast<std::uint64_t>(ch - '0');
+                if (parsed_val > 600ULL) {
+                    result.issues.push_back({std::string{flag}, "tolerance_out_of_range"});
+                    return;
+                }
+            }
+        };
+        check_tolerance("--tolerance-hd", options->tolerance_hd);
+        check_tolerance("--tolerance-audio", options->tolerance_audio);
+
+        if (!options->blocking_axes.empty()) {
+            std::vector<std::string_view> seen_axes;
+            std::string_view rem{options->blocking_axes};
+            bool valid_axes = true;
+            while (true) {
+                const auto comma = rem.find(',');
+                const auto token = comma == std::string_view::npos ? rem : rem.substr(0, comma);
+                if (token != "inputs" && token != "hd" && token != "audio" && token != "video" &&
+                    token != "game_state") {
+                    valid_axes = false;
+                    break;
+                }
+                if (std::find(seen_axes.begin(), seen_axes.end(), token) != seen_axes.end()) {
+                    valid_axes = false;
+                    break;
+                }
+                seen_axes.push_back(token);
+                if (comma == std::string_view::npos)
+                    break;
+                rem.remove_prefix(comma + 1U);
+            }
+            if (!valid_axes)
+                result.issues.push_back({"--blocking-axes", "invalid_blocking_axes"});
+        }
+    }
     return result;
 }
 
@@ -203,7 +261,11 @@ FormValidationResult validate_form(const CheckOptions &options) {
         }
     };
     for (const auto &d : check_option_descriptors()) {
-        if (d.text_field != nullptr) {
+        if (d.bool_field != nullptr) {
+            if (options.*(d.bool_field)) {
+                owned.emplace_back(d.flag);
+            }
+        } else if (d.text_field != nullptr) {
             push_opt(d.flag, options.*(d.text_field));
         } else if (d.list_field != nullptr) {
             for (const auto &item : options.*(d.list_field)) {

@@ -1,5 +1,7 @@
 // Spec 002: RF-1.1, RF-1.2, RF-1.3, RF-1.4 and RF-1.5 (contracts.md C5).
+#include "check_option_descriptors.h"
 #include "check_options.h"
+#include "request_preflight.h"
 
 #include <algorithm>
 #include <array>
@@ -252,13 +254,56 @@ bool test_at_end() {
     return has_error(arguments, qa::CheckOptionErrorCode::unsupported_at_end, "--at-end");
 }
 
+bool test_compare_options_and_form_validation() {
+    const auto desc_json = qa::format_describe_json();
+    if (desc_json.find("\"id\":\"compare\"") == std::string::npos ||
+        desc_json.find("\"id\":\"b_core\"") == std::string::npos ||
+        desc_json.find("\"side\":\"b\"") == std::string::npos ||
+        desc_json.find("\"id\":\"tolerance_hd\"") == std::string::npos ||
+        desc_json.find("\"id\":\"tolerance_audio\"") == std::string::npos ||
+        desc_json.find("\"id\":\"blocking_axes\"") == std::string::npos) {
+        return false;
+    }
+
+    const auto ok_parsed = qa::parse_check_options(
+        views({"--runtime", "rt.exe", "--rom", "game.md", "--take", "take.arp", "--output", "out",
+               "--request-id", "req-1", "--compare", "--b-provider", "tessera", "--tolerance-hd",
+               "4", "--tolerance-audio", "1", "--blocking-axes", "inputs,hd,video"}));
+    if (ok_parsed.options() == nullptr || !ok_parsed.options()->compare ||
+        ok_parsed.options()->b_provider != "tessera" || ok_parsed.options()->tolerance_hd != "4") {
+        return false;
+    }
+
+    const auto no_compare_form = qa::validate_form(
+        views({"--runtime", "rt.exe", "--rom", "game.md", "--take", "take.arp", "--output", "out",
+               "--request-id", "req-1", "--b-core", "gpgx.dll"}));
+    if (no_compare_form.ok() || std::none_of(no_compare_form.issues.begin(),
+                                             no_compare_form.issues.end(), [](const auto &issue) {
+                                                 return issue.field == "--b-core" &&
+                                                        issue.code == "compare_required";
+                                             })) {
+        return false;
+    }
+
+    const auto bad_tol_form = qa::validate_form(
+        views({"--runtime", "rt.exe", "--rom", "game.md", "--take", "take.arp", "--output", "out",
+               "--request-id", "req-1", "--tolerance-hd", "601"}));
+    if (bad_tol_form.ok() ||
+        std::none_of(bad_tol_form.issues.begin(), bad_tol_form.issues.end(), [](const auto &issue) {
+            return issue.field == "--tolerance-hd" && issue.code == "tolerance_out_of_range";
+        })) {
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 int main() {
     return test_valid() && test_minimal_request() && test_required_options() &&
                    test_required_material() && test_repeated_takes() && test_conditions() &&
                    test_malformed() && test_original_audio_mode() && test_presentation() &&
-                   test_at_end()
+                   test_at_end() && test_compare_options_and_form_validation()
                ? 0
                : 1;
 }

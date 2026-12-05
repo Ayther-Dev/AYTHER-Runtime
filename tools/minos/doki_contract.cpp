@@ -158,6 +158,18 @@ std::vector<std::string> request_map_to_cli_args(const JsonFields &fields,
                 continue;
             }
         }
+        if (f.kind == JsonKind::boolean) {
+            if (f.text != "true")
+                continue;
+            auto it = std::find_if(ordered.begin(), ordered.end(),
+                                   [id](const EntryList &e) { return e.id == id; });
+            if (it == ordered.end()) {
+                ordered.push_back({std::string{id}, {}});
+                it = std::prev(ordered.end());
+            }
+            it->values.emplace(idx, "true");
+            continue;
+        }
         if (f.kind != JsonKind::string) {
             continue;
         }
@@ -172,11 +184,17 @@ std::vector<std::string> request_map_to_cli_args(const JsonFields &fields,
 
     for (const auto &entry : ordered) {
         std::string flag;
-        if (const auto *desc = find_check_option_by_id(entry.id)) {
+        const CheckOptionDescriptor *desc = find_check_option_by_id(entry.id);
+        if (desc != nullptr) {
             flag = std::string{desc->flag};
         } else {
             flag = "--" + entry.id;
             std::replace(flag.begin() + 2, flag.end(), '_', '-');
+        }
+        if (desc != nullptr && desc->kind == CheckOptionKind::boolean_flag) {
+            if (!entry.values.empty() && entry.values.begin()->second == "true")
+                args.push_back(flag);
+            continue;
         }
         for (const auto &[idx, value] : entry.values) {
             (void)idx;

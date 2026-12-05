@@ -23,7 +23,7 @@ enum class CheckOptionCategory {
     language,
 };
 
-enum class CheckOptionKind { text, path, choice, unsigned_integer, key_value };
+enum class CheckOptionKind { text, path, choice, unsigned_integer, key_value, boolean_flag };
 
 enum class CheckOptionSide { shared, a, b };
 
@@ -54,6 +54,7 @@ struct CheckOptionDescriptor {
     CheckOptionSide side{CheckOptionSide::shared};
     std::span<const std::string_view> depends_on{};
     std::string_view description_en{};
+    bool CheckOptions::*bool_field{};
 };
 
 // Options of the subcommands that spec 002 does not change. They only feed the

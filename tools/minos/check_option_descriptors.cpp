@@ -22,6 +22,9 @@ constexpr std::array<std::string_view, 1> dep_pack{"pack"};
 constexpr std::array<std::string_view, 1> dep_core{"core"};
 
 using enum CheckOptionCategory;
+constexpr std::array<std::string_view, 1> dep_compare{"compare"};
+
+using enum CheckOptionCategory;
 using enum CheckOptionKind;
 using enum CheckOptionSide;
 using enum ReferenceCorrespondence;
@@ -29,7 +32,7 @@ constexpr auto no_error = CheckOptionErrorCode::unknown_option;
 
 // Order matters: required options are reported in this order and choices are
 // validated in this order. The first options keep the reference order.
-const std::array<CheckOptionDescriptor, 23> descriptors{{
+const std::array<CheckOptionDescriptor, 31> descriptors{{
     {"--provider",
      environment,
      choice,
@@ -448,6 +451,151 @@ const std::array<CheckOptionDescriptor, 23> descriptors{{
      shared,
      dep_core,
      "Core option override in KEY=VALUE form."},
+    {"--compare",
+     environment,
+     boolean_flag,
+     false,
+     false,
+     {},
+     {},
+     no_error,
+     nullptr,
+     nullptr,
+     "compare",
+     added,
+     "012:RF-5.1",
+     {},
+     "compare",
+     shared,
+     {},
+     "Enable side-by-side comparison mode (activates side b).",
+     &CheckOptions::compare},
+    {"--b-runtime",
+     environment,
+     path,
+     false,
+     false,
+     {},
+     {},
+     no_error,
+     &CheckOptions::b_runtime,
+     nullptr,
+     "b_runtime",
+     added,
+     "012:RF-5.1",
+     {},
+     "b_runtime",
+     b,
+     dep_compare,
+     "Path to the Runtime executable for side b (defaults to side a runtime)."},
+    {"--b-provider",
+     environment,
+     choice,
+     false,
+     false,
+     {},
+     provider_values,
+     CheckOptionErrorCode::unsupported_provider,
+     &CheckOptions::b_provider,
+     nullptr,
+     "b_provider",
+     added,
+     "012:RF-5.1",
+     {},
+     "b_provider",
+     b,
+     dep_compare,
+     "Execution provider for side b (libretro or tessera)."},
+    {"--b-core",
+     environment,
+     path,
+     false,
+     false,
+     {},
+     {},
+     no_error,
+     &CheckOptions::b_core,
+     nullptr,
+     "b_core",
+     added,
+     "012:RF-5.1",
+     {},
+     "b_core",
+     b,
+     dep_compare,
+     "Path to the Libretro core shared library for side b."},
+    {"--b-core-option",
+     environment,
+     key_value,
+     false,
+     true,
+     {},
+     {},
+     CheckOptionErrorCode::malformed_core_option,
+     nullptr,
+     &CheckOptions::b_core_options,
+     "b_core_options",
+     added,
+     "012:RF-5.1",
+     {},
+     "b_core_option",
+     b,
+     dep_compare,
+     "Core option override in KEY=VALUE form for side b."},
+    {"--tolerance-hd",
+     environment,
+     unsigned_integer,
+     false,
+     false,
+     "2",
+     {},
+     CheckOptionErrorCode::invalid_unsigned_value,
+     &CheckOptions::tolerance_hd,
+     nullptr,
+     "tolerance_hd",
+     added,
+     "012:RF-5.7",
+     {},
+     "tolerance_hd",
+     shared,
+     {},
+     "Maximum frame offset tolerance for HD asset events (0..600)."},
+    {"--tolerance-audio",
+     environment,
+     unsigned_integer,
+     false,
+     false,
+     "2",
+     {},
+     CheckOptionErrorCode::invalid_unsigned_value,
+     &CheckOptions::tolerance_audio,
+     nullptr,
+     "tolerance_audio",
+     added,
+     "012:RF-5.7",
+     {},
+     "tolerance_audio",
+     shared,
+     {},
+     "Maximum frame offset tolerance for audio events (0..600)."},
+    {"--blocking-axes",
+     environment,
+     text,
+     false,
+     false,
+     "inputs,hd,audio",
+     {},
+     no_error,
+     &CheckOptions::blocking_axes,
+     nullptr,
+     "blocking_axes",
+     added,
+     "012:RF-5.7",
+     {},
+     "blocking_axes",
+     shared,
+     {},
+     "Comma-separated list of blocking comparison axes (inputs,hd,audio,video,game_state)."},
 }};
 
 const std::array<FixedOptionDescriptor, 9> fixed_descriptors{{
@@ -565,6 +713,8 @@ std::string_view check_option_kind_code(CheckOptionKind kind) noexcept {
         return "unsigned_integer";
     case CheckOptionKind::key_value:
         return "key_value";
+    case CheckOptionKind::boolean_flag:
+        return "boolean";
     }
     return "unknown";
 }
@@ -708,6 +858,10 @@ std::string format_check_usage() {
     std::ostringstream output;
     output << "minos_usage: minos check";
     for (const auto &item : descriptors) {
+        if (item.kind == CheckOptionKind::boolean_flag) {
+            output << ' ' << (item.required ? "" : "[") << item.flag << (item.required ? "" : "]");
+            continue;
+        }
         output << ' ' << (item.required ? "" : "[") << item.flag << " <";
         if (item.kind == CheckOptionKind::choice) {
             for (std::size_t index = 0; index < item.values.size(); ++index)

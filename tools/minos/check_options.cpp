@@ -64,6 +64,24 @@ CheckOptionsParseResult parse_check_options(std::span<const std::string_view> ar
         if (!is_option(option))
             return CheckOptionsParseResult{
                 make_error(CheckOptionErrorCode::unknown_option, option, index)};
+
+        const auto *descriptor = find_check_option(option);
+        if (descriptor == nullptr)
+            return CheckOptionsParseResult{
+                make_error(CheckOptionErrorCode::unknown_option, option, index)};
+
+        if (descriptor->kind == CheckOptionKind::boolean_flag) {
+            const auto slot = static_cast<std::size_t>(descriptor - descriptors.data());
+            if (seen[slot])
+                return CheckOptionsParseResult{
+                    make_error(CheckOptionErrorCode::duplicate_option, option, index)};
+            seen[slot] = true;
+            if (descriptor->bool_field != nullptr)
+                options.*(descriptor->bool_field) = true;
+            options.given.emplace_back(descriptor->flag);
+            continue;
+        }
+
         if (index + 1 >= arguments.size() || is_option(arguments[index + 1]))
             return CheckOptionsParseResult{
                 make_error(CheckOptionErrorCode::missing_value, option, index)};
@@ -76,10 +94,6 @@ CheckOptionsParseResult parse_check_options(std::span<const std::string_view> ar
             return CheckOptionsParseResult{
                 make_error(CheckOptionErrorCode::value_too_long, option, index)};
 
-        const auto *descriptor = find_check_option(option);
-        if (descriptor == nullptr)
-            return CheckOptionsParseResult{
-                make_error(CheckOptionErrorCode::unknown_option, option, index - 1)};
         if (descriptor->repeatable) {
             auto &values = options.*(descriptor->list_field);
             if (values.size() == max_check_takes)

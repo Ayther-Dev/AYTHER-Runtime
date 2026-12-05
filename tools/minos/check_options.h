@@ -43,6 +43,15 @@ struct CheckOptions {
     std::string patch;
     std::string shaders;
     std::vector<std::string> core_options;
+    // Spec 012 (RF-5.1, RF-5.7): comparison mode, side b options, and tolerances.
+    bool compare{false};
+    std::string b_runtime;
+    std::string b_provider;
+    std::string b_core;
+    std::vector<std::string> b_core_options;
+    std::string tolerance_hd = "2";
+    std::string tolerance_audio = "2";
+    std::string blocking_axes = "inputs,hd,audio";
     // RF-1.6 (D-4): the options written on the command line, so that a value equal to its
     // default still has the explicit origin.
     std::vector<std::string> given;

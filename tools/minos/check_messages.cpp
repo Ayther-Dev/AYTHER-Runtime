@@ -170,6 +170,33 @@ constexpr std::array issue_texts{
     IssueText{"take_state_config_mismatch",
               "El checkpoint de Tessera de la toma corresponde a otra configuración.",
               "The take Tessera checkpoint does not match the configuration digest."},
+    // Comparison mode (spec 012 F5).
+    IssueText{"compare_required", "Las opciones del lado b (--b-*) requieren activar --compare.",
+              "Side b options (--b-*) require --compare."},
+    IssueText{"tolerance_out_of_range",
+              "La tolerancia de desfase debe ser un entero entre 0 y 600 frames.",
+              "Offset tolerance must be an integer between 0 and 600 frames."},
+    IssueText{
+        "invalid_blocking_axes",
+        "Los ejes bloqueantes deben ser una lista válida de inputs,hd,audio,video,game_state.",
+        "Blocking axes must be a valid list of inputs,hd,audio,video,game_state."},
+    IssueText{
+        "compare_identical_sides",
+        "Los lados a y b tienen la misma identidad de ejecución; cambie al menos una opción o "
+        "núcleo.",
+        "Sides a and b have the same execution identity; change at least one option or core."},
+    IssueText{"compare_timing_mismatch",
+              "Los lados a y b pertenecen a regiones de vídeo distintas.",
+              "Sides a and b belong to different video regions."},
+    IssueText{"provider_timing_unavailable",
+              "El proveedor no informó una región o timing válidos para comparar.",
+              "The provider did not report a valid video region or timing for comparison."},
+    IssueText{"compare_fm_sidecar_asymmetric",
+              "La sombra FM (.fm) del marcador sólo está presente en uno de los lados.",
+              "The bookmark FM shadow (.fm) is present on only one side."},
+    IssueText{"compare_axis_not_blockable",
+              "Uno de los ejes bloqueantes no es determinista en ambos lados.",
+              "One of the blocking axes is not deterministic on both sides."},
     IssueText{"timeline_unavailable", "No se puede leer el guion de mando.",
               "The pad timeline cannot be read."},
     // Core and Runtime.

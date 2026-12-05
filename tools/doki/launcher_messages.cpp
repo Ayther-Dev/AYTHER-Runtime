@@ -104,6 +104,15 @@ constexpr std::array field_texts{
     FieldText{"shaders", "Shaders de presentación", "Presentation shaders"},
     FieldText{"core_option", "Opciones del core", "Core options"},
     FieldText{"core_options", "Opciones del core", "Core options"},
+    FieldText{"compare", "Comparar lados", "Compare sides"},
+    FieldText{"b_runtime", "Runtime (lado b)", "Runtime (side b)"},
+    FieldText{"b_provider", "Proveedor (lado b)", "Provider (side b)"},
+    FieldText{"b_core", "Core (lado b)", "Core (side b)"},
+    FieldText{"b_core_option", "Opciones del core (lado b)", "Core options (side b)"},
+    FieldText{"b_core_options", "Opciones del core (lado b)", "Core options (side b)"},
+    FieldText{"tolerance_hd", "Tolerancia HD", "HD tolerance"},
+    FieldText{"tolerance_audio", "Tolerancia audio", "Audio tolerance"},
+    FieldText{"blocking_axes", "Ejes bloqueantes", "Blocking axes"},
 };
 
 constexpr auto keys = [] {
