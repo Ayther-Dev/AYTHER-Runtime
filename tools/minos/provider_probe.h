@@ -38,7 +38,8 @@ parse_provider_probe_output(std::string_view stdout_text);
 run_provider_probe_subprocess(const std::filesystem::path &runtime_exe, std::string_view provider,
                               const std::filesystem::path &rom_path,
                               const std::filesystem::path &core_path = {},
-                              const std::filesystem::path &pack_path = {});
+                              const std::filesystem::path &pack_path = {},
+                              const std::filesystem::path &trust_registry_path = {});
 
 // Spec 012 (T-PROTO-5, T-PROTO-6, T-PROTO-7): validates a ProviderProbe against request
 // requirements before creating the output directory.

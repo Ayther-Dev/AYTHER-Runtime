@@ -1,8 +1,10 @@
 #include "native_session_config.h"
 #include "recording_header.h"
 
+#include <ayther/ayther_core_ffi.h>
 #include <ayther/ayther_recording.h>
 #include <ayther/ayther_session.h>
+#include <ayther/engine/audio_observer.hpp>
 #include <ayther/engine/native_emulation.hpp>
 #include <zstd.h>
 
@@ -19,6 +21,10 @@
 #include <vector>
 
 namespace qa = ayther::minos;
+
+extern "C" bool ayther_test_pack_builder_finish_trusted(AytherPackBuilder *b, const char *out_path,
+                                                        const char *registry_path, char *err_buf,
+                                                        std::size_t err_cap);
 
 namespace {
 
@@ -48,7 +54,7 @@ std::vector<std::uint8_t> build_synthetic_megadrive_rom() {
     write_be32(rom, 0x0000U, 0x00FFFFFEU); // Initial SSP
     write_be32(rom, 0x0004U, 0x00000200U); // Initial PC
     for (std::size_t vec = 0x0008U; vec < 0x0100U; vec += 4U) {
-        write_be32(rom, vec, 0x00000280U);
+        write_be32(rom, vec, 0x00000800U);
     }
 
     constexpr std::string_view sega_header = "SEGA MEGA DRIVE ";
@@ -77,6 +83,13 @@ std::vector<std::uint8_t> build_synthetic_megadrive_rom() {
         write_be32(rom, pc, dword);
         pc += 4U;
     };
+    // Request Z80 bus and release Z80 reset so 68000 writes to 0xA04000 reach YM2612.
+    emit16(0x33FCU); // move.w #$0100, $00A11100.l
+    emit16(0x0100U);
+    emit32(0x00A11100U);
+    emit16(0x33FCU); // move.w #$0100, $00A11200.l
+    emit16(0x0100U);
+    emit32(0x00A11200U);
     // movea.l #$00A04000, a0  (YM2612 base)
     emit16(0x207CU);
     emit32(0x00A04000U);
@@ -84,19 +97,33 @@ std::vector<std::uint8_t> build_synthetic_megadrive_rom() {
         // move.b #reg, (a0)
         emit16(0x10BCU);
         emit16(reg);
+        emit16(0x4E71U); // nop
+        emit16(0x4E71U); // nop
         // move.b #val, 1(a0)
         emit16(0x117CU);
         emit16(val);
         emit16(0x0001U);
+        emit16(0x4E71U); // nop
+        emit16(0x4E71U); // nop
     };
     ym_write(0xB0U, 0x00U);
+    ym_write(0xB4U, 0xC0U); // L+R output
     ym_write(0x30U, 0x71U);
     ym_write(0x40U, 0x23U);
+    ym_write(0x4CU, 0x00U); // Op4 TL=0
     ym_write(0x50U, 0x1FU);
+    ym_write(0x5CU, 0x1FU); // Op4 AR=31
     ym_write(0x80U, 0x0FU);
+    ym_write(0x8CU, 0x0FU); // Op4 RR=15
     ym_write(0xA4U, 0x22U);
     ym_write(0xA0U, 0x69U);
     ym_write(0x28U, 0xF0U); // Key-on ch 0
+    // Delay ~30000 loops (~2 frames) then key-off ch 0 so the FM event closes cleanly.
+    emit16(0x303CU); // move.w #30000, d0
+    emit16(0x7530U);
+    emit16(0x51C8U); // dbra d0, -2
+    emit16(0xFFFEU);
+    ym_write(0x28U, 0x00U); // Key-off ch 0
     // loop: move.b $00A10003.l, $00FF0000.l
     emit16(0x13F9U);
     emit32(0x00A10003U);
@@ -104,8 +131,8 @@ std::vector<std::uint8_t> build_synthetic_megadrive_rom() {
     // bra.s -12 (back to loop)
     emit16(0x60F4U);
 
-    // 0x0280: rte
-    write_be16(rom, 0x0280U, 0x4E73U);
+    // 0x0800: rte (well past the 0x0200 entry program)
+    write_be16(rom, 0x0800U, 0x4E73U);
     return rom;
 }
 
@@ -118,6 +145,20 @@ void write_file(const std::filesystem::path &path, const void *data, const std::
     out.write(static_cast<const char *>(data), static_cast<std::streamsize>(size));
     out.flush();
     require(static_cast<bool>(out), "cannot_write_output_file");
+}
+
+std::string rom_crc32_game_id(const std::vector<std::uint8_t> &rom) {
+    std::uint32_t crc = 0xFFFFFFFFU;
+    for (const std::uint8_t byte : rom) {
+        crc ^= byte;
+        for (int bit = 0; bit < 8; ++bit) {
+            crc = (crc & 1U) != 0U ? (crc >> 1U) ^ 0xEDB88320U : (crc >> 1U);
+        }
+    }
+    crc ^= 0xFFFFFFFFU;
+    char buf[20]{};
+    std::snprintf(buf, sizeof(buf), "crc32:%08x", static_cast<unsigned>(crc));
+    return std::string{buf};
 }
 
 } // namespace
@@ -133,17 +174,50 @@ int main(const int argc, const char *const argv[]) {
         write_file(rom_path, rom.data(), rom.size());
 
         auto prepared = ayther::runtime::megadrive_session_config(rom, {}, 0);
-        require(prepared.ok,
-                "megadrive_session_config_failed: " + prepared.reason + " (" + prepared.message +
-                    ")");
+        require(prepared.ok, "megadrive_session_config_failed: " + prepared.reason + " (" +
+                                 prepared.message + ")");
+
+        std::string observed_signature;
+        const auto on_fact = [](void *ctx,
+                                const ayther::engine::audio_observation::FactView &fact) noexcept {
+            auto *sig = static_cast<std::string *>(ctx);
+            if (!sig->empty()) {
+                return;
+            }
+            for (const auto &field : fact.fields) {
+                if (field.name == "signature") {
+                    if (const auto *val = std::get_if<std::uint64_t>(&field.value)) {
+                        if (*val != 0) {
+                            char buf[24]{};
+                            std::snprintf(buf, sizeof(buf), "0x%016llx",
+                                          static_cast<unsigned long long>(*val));
+                            *sig = buf;
+                            return;
+                        }
+                    } else if (const auto *sv = std::get_if<std::string_view>(&field.value)) {
+                        if (!sv->empty()) {
+                            if (sv->starts_with("0x") || sv->starts_with("0X")) {
+                                *sig = std::string{*sv};
+                            } else {
+                                *sig = "0x" + std::string{*sv};
+                            }
+                            return;
+                        }
+                    }
+                }
+            }
+        };
 
         ayther::AytherSession::Config cfg;
         cfg.provider = ayther::EmulationProvider::tessera_native;
         cfg.native_config = std::move(prepared.config);
         cfg.enable_audio = true;
+        cfg.audio_observer.context = &observed_signature;
+        cfg.audio_observer.on_fact = on_fact;
 
         auto created = ayther::AytherSession::create(cfg);
-        require(static_cast<bool>(created) && created.value.has_value() && *created.value != nullptr,
+        require(static_cast<bool>(created) && created.value.has_value() &&
+                    *created.value != nullptr,
                 "tessera_session_create_failed");
         auto session = std::move(*created.value);
 
@@ -180,8 +254,10 @@ int main(const int argc, const char *const argv[]) {
             }
         }
 
+        const std::string game_id = rom_crc32_game_id(rom);
+
         ayther::AytherRecording rec;
-        rec.game_id = "MD004SYNTH";
+        rec.game_id = game_id;
         rec.name = "md004-tessera-take";
         rec.initial_state = initial_state;
         rec.inputs.assign(inputs.begin(), inputs.end());
@@ -202,8 +278,111 @@ int main(const int argc, const char *const argv[]) {
         require(broken.save((out_dir / "md004-tessera-rejected-state.arp").string()),
                 "tessera_broken_recording_save_failed");
 
-        std::printf("tessera_md004_fixture: rom_bytes=%zu state_bytes=%zu frames=%zu\n", rom.size(),
-                    initial_state.size(), frame_count);
+        // Emit a signed HD pack + trust registry for Tessera pack integration tests (MD-313).
+        constexpr std::array<std::uint8_t, 60> known_wav{
+            'R', 'I', 'F', 'F', 52, 0, 0,   0,   'W', 'A',  'V',  'E', 'f', 'm',  't',
+            ' ', 16,  0,   0,   0,  1, 0,   2,   0,   0x44, 0xAC, 0,   0,   0x10, 0xB1,
+            2,   0,   4,   0,   16, 0, 'd', 'a', 't', 'a',  16,   0,   0,   0,    1,
+            0,   1,   0,   2,   0,  2, 0,   3,   0,   3,    0,    4,   0,   4,    0};
+        std::array<char, 33> asset_id{};
+        require(ayther_asset_id_bytes(known_wav.data(), known_wav.size(), asset_id.data(),
+                                      asset_id.size()),
+                "asset_id_bytes_failed");
+
+        const std::string manifest_toml = "[pack]\n"
+                                          "name = \"AYTHER MD004 Synthetic HD\"\n"
+                                          "version = \"1.0.0\"\n"
+                                          "game_id = \"" +
+                                          game_id +
+                                          "\"\n"
+                                          "author = \"AYTHER QA\"\n"
+                                          "description = \"MD-004 synthetic QA pack\"\n"
+                                          "license = \"MIT\"\n"
+                                          "ayther_min = \"0.1.0\"\n"
+                                          "[regions]\n"
+                                          "default = \"NTSC\"\n"
+                                          "supported = [\"NTSC\"]\n";
+        const std::string credits_toml = "[[author]]\n"
+                                         "name = \"AYTHER QA\"\n"
+                                         "role = \"synthetic-test\"\n";
+        if (observed_signature.empty()) {
+            // Fallback: compute the deterministic signature of the YM2612 key-on/key-off sequence.
+            AytherAudioEventDetector *det = ayther_audio_event_new();
+            require(det != nullptr, "detector_new_failed");
+            const std::array<AytherAudioWrite, 3> key_on{
+                {{100, 0x00A0, 0x69, 0}, {120, 0x00A4, 0x22, 0}, {140, 0x0028, 0xF0, 0}}};
+            const std::array<AytherAudioWrite, 1> key_off{{{100, 0x0028, 0x00, 0}}};
+            ayther_audio_event_process_frame(det, 1, key_on.data(),
+                                             static_cast<std::uint32_t>(key_on.size()));
+            ayther_audio_event_process_frame(det, 2, key_off.data(),
+                                             static_cast<std::uint32_t>(key_off.size()));
+            AytherAudioEvent ev{};
+            if (ayther_audio_event_get(det, &ev, 1) == 1 && ev.signature != 0) {
+                char buf[24]{};
+                std::snprintf(buf, sizeof(buf), "0x%016llx",
+                              static_cast<unsigned long long>(ev.signature));
+                observed_signature = buf;
+            }
+            ayther_audio_event_free(det);
+        }
+        require(!observed_signature.empty(), "md004_observed_signature_empty");
+        const std::string audio_events_toml = "[[event]]\n"
+                                              "signature = \"" +
+                                              observed_signature +
+                                              "\"\n"
+                                              "asset = \"" +
+                                              std::string{asset_id.data()} +
+                                              "\"\n"
+                                              "looping = false\n";
+        const std::string asset_path = "assets/" + std::string{asset_id.data()};
+
+        AytherPackBuilder *builder = ayther_pack_builder_new();
+        require(builder != nullptr, "pack_builder_new_failed");
+        require(ayther_pack_builder_add_bytes(
+                    builder, "manifest.toml",
+                    reinterpret_cast<const std::uint8_t *>(manifest_toml.data()),
+                    manifest_toml.size()),
+                "pack_add_manifest_failed");
+        require(ayther_pack_builder_add_bytes(
+                    builder, "credits.toml",
+                    reinterpret_cast<const std::uint8_t *>(credits_toml.data()),
+                    credits_toml.size()),
+                "pack_add_credits_failed");
+        require(ayther_pack_builder_add_bytes(
+                    builder, "audio_events.toml",
+                    reinterpret_cast<const std::uint8_t *>(audio_events_toml.data()),
+                    audio_events_toml.size()),
+                "pack_add_audio_events_failed");
+        require(ayther_pack_builder_add_bytes(builder, asset_path.c_str(), known_wav.data(),
+                                              known_wav.size()),
+                "pack_add_asset_failed");
+        const auto pack_path = out_dir / "md004-tessera.ay";
+        const auto trust_path = out_dir / "md004-tessera-trust.toml";
+        std::array<char, 512> err_buf{};
+        require(ayther_test_pack_builder_finish_trusted(builder, pack_path.string().c_str(),
+                                                        trust_path.string().c_str(), err_buf.data(),
+                                                        err_buf.size()),
+                std::string{"pack_builder_finish_trusted_failed: "} + err_buf.data());
+        ayther_pack_builder_free(builder);
+
+        AyArchive *trusted =
+            ayther_pack_open_trusted(pack_path.string().c_str(), trust_path.string().c_str());
+        require(trusted != nullptr, "md004_pack_open_trusted_failed");
+        ayther_pack_close(trusted);
+
+        // Emit pad timelines (power_on and state) for Tessera timeline integration (MD-313).
+        const std::string timeline_poweron = "start power_on\npress b 4f\nwait 4f\n";
+        write_file(out_dir / "md004-timeline-poweron.toml", timeline_poweron.data(),
+                   timeline_poweron.size());
+
+        const auto state_str = (out_dir / "md004-tessera.state").generic_string();
+        const std::string timeline_state = "start state " + state_str + "\npress a 4f\nwait 4f\n";
+        write_file(out_dir / "md004-timeline-state.toml", timeline_state.data(),
+                   timeline_state.size());
+
+        std::printf(
+            "tessera_md004_fixture: rom_bytes=%zu state_bytes=%zu frames=%zu sig=%s\n",
+            rom.size(), initial_state.size(), frame_count, observed_signature.c_str());
         return 0;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "tessera_md004_fixture: %s\n", error.what());

@@ -391,8 +391,9 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     std::optional<CoreProbe> core_probe;
     std::optional<ExecutionIdentity> pins_execution_identity;
     if (identity && request.provider == "tessera" && rom && issues.empty()) {
-        const auto probed = run_provider_probe_subprocess(request.runtime, "tessera", request.rom,
-                                                          {}, pack_used ? *request.pack : "");
+        const auto probed = run_provider_probe_subprocess(
+            request.runtime, "tessera", request.rom, {}, pack_used ? *request.pack : "",
+            pack_used ? std::filesystem::path{request.trust_registry} : std::filesystem::path{});
         if (probed) {
             for (auto &issue : validate_provider_probe(*probed, pack_used)) {
                 add_issue(issues, std::move(issue));

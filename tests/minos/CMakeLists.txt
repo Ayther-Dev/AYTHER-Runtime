@@ -1009,7 +1009,7 @@ if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE AND WIN32)
             "${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/public-synthetic.state"
             "${CMAKE_CURRENT_BINARY_DIR}/runtime-session-timeline/$<CONFIG>")
     set_tests_properties(minos_runtime_session_timeline PROPERTIES
-        LABELS "minos;runtime;protocol;integration"
+        LABELS "minos;runtime;protocol;integration;minos-integration"
         TIMEOUT 120 FIXTURES_REQUIRED minos_public_recording)
     # Spec 002 (BR-139, BR-155): checkpoints and oracle O3 with the Engine session.
     add_executable(minos_checkpoint_recovery_test checkpoint_recovery_test.cpp
@@ -3322,6 +3322,24 @@ if(Ayther_HAS_TESSERA)
     set_tests_properties(minos_tessera_replay_integration PROPERTIES
         LABELS "minos;cli;runtime;engine;integration;minos-integration"
         TIMEOUT 60 FIXTURES_REQUIRED minos_tessera_md004
+        ENVIRONMENT
+            "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
+
+    add_test(NAME minos_tessera_timeline_pack_integration
+        COMMAND ${CMAKE_COMMAND}
+            "-DCHECK_EXE=$<TARGET_FILE:minos>"
+            "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+            "-DROM_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
+            "-DTAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
+            "-DPACK_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.ay"
+            "-DTRUST_REGISTRY=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera-trust.toml"
+            "-DTIMELINE_POWERON=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-timeline-poweron.toml"
+            "-DTIMELINE_STATE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-timeline-state.toml"
+            "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/tessera-timeline-pack/$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tessera_timeline_pack_integration_test.cmake")
+    set_tests_properties(minos_tessera_timeline_pack_integration PROPERTIES
+        LABELS "minos;cli;runtime;engine;integration;minos-integration"
+        TIMEOUT 90 FIXTURES_REQUIRED minos_tessera_md004
         ENVIRONMENT
             "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
 endif()

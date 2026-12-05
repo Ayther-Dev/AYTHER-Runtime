@@ -84,11 +84,10 @@ std::optional<ProviderProbe> parse_provider_probe_output(const std::string_view 
     return probe;
 }
 
-std::optional<ProviderProbe> run_provider_probe_subprocess(const std::filesystem::path &runtime_exe,
-                                                           const std::string_view provider,
-                                                           const std::filesystem::path &rom_path,
-                                                           const std::filesystem::path &core_path,
-                                                           const std::filesystem::path &pack_path) {
+std::optional<ProviderProbe> run_provider_probe_subprocess(
+    const std::filesystem::path &runtime_exe, const std::string_view provider,
+    const std::filesystem::path &rom_path, const std::filesystem::path &core_path,
+    const std::filesystem::path &pack_path, const std::filesystem::path &trust_registry_path) {
     if (runtime_exe.empty()) {
         return std::nullopt;
     }
@@ -118,6 +117,9 @@ std::optional<ProviderProbe> run_provider_probe_subprocess(const std::filesystem
     }
     if (!pack_path.empty()) {
         cmd += L" --pack \"" + pack_path.wstring() + L"\"";
+        if (!trust_registry_path.empty()) {
+            cmd += L" --trust-registry \"" + trust_registry_path.wstring() + L"\"";
+        }
     }
 
     PROCESS_INFORMATION pi{};
