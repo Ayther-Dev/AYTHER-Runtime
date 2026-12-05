@@ -1,5 +1,8 @@
 #include "pad_timeline.h"
 
+#include "family_list.h"
+
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -75,6 +78,54 @@ std::string_view unquoted(std::string_view text) noexcept {
     if (text.size() >= 2U && text.front() == '"' && text.back() == '"')
         return text.substr(1U, text.size() - 2U);
     return text;
+}
+
+struct QuotedToken {
+    std::string_view token;
+    std::string_view rest;
+    bool quoted{};
+    bool unclosed_quote{};
+};
+
+QuotedToken split_token_or_quoted(std::string_view text) noexcept {
+    text = trim(text);
+    if (text.empty()) {
+        return {};
+    }
+    if (text.front() == '"') {
+        const auto close = text.find('"', 1U);
+        if (close == std::string_view::npos) {
+            return {{}, {}, true, true};
+        }
+        return {text.substr(1U, close - 1U), trim(text.substr(close + 1U)), true, false};
+    }
+    const auto [tok, rest] = split_token(text);
+    return {tok, rest, false, false};
+}
+
+bool is_known_selectable_family(const std::string_view family_lower) noexcept {
+    if (family_lower == "unlisted") {
+        return false;
+    }
+    for (const auto &entry : family_list_entries()) {
+        if (entry.name == family_lower) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool is_version_char(const char ch) noexcept {
+    return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-' ||
+           ch == '+' || is_space(ch);
+}
+
+bool is_version_separator(const char ch) noexcept {
+    return ch == '.' || ch == '-' || ch == '+' || is_space(ch);
+}
+
+std::string selector_key(const std::optional<TimelineStateSelector> &selector) {
+    return selector ? selector->normalized : std::string{};
 }
 
 std::optional<TimelineDuration> parse_duration(std::string_view text) noexcept {
@@ -153,11 +204,136 @@ std::optional<std::uint16_t> parse_timeline_buttons(const std::string_view text)
     return mask;
 }
 
+std::optional<std::vector<std::string>> normalize_core_version(const std::string_view version) {
+    std::string v = lowered(trim(version));
+    if (v.size() >= 2U && v[0] == 'v' && v[1] >= '0' && v[1] <= '9') {
+        v.erase(0, 1U);
+    }
+    for (const char ch : v) {
+        if (!is_version_char(ch)) {
+            return std::nullopt;
+        }
+    }
+    std::vector<std::string> components;
+    std::size_t pos = 0;
+    while (pos < v.size()) {
+        while (pos < v.size() && is_version_separator(v[pos])) {
+            ++pos;
+        }
+        if (pos >= v.size()) {
+            break;
+        }
+        std::size_t end = pos;
+        while (end < v.size() && !is_version_separator(v[end])) {
+            ++end;
+        }
+        components.emplace_back(v.substr(pos, end - pos));
+        pos = end;
+    }
+    if (components.empty()) {
+        return std::nullopt;
+    }
+    return components;
+}
+
+std::optional<int> match_state_selector(const TimelineStateSelector &selector,
+                                        const std::string_view core_family,
+                                        const std::string_view declared_version) {
+    if (selector.family != core_family) {
+        return std::nullopt;
+    }
+    if (!selector.version_components) {
+        return 1;
+    }
+    if (declared_version.empty()) {
+        return std::nullopt;
+    }
+    const auto normalized_declared = normalize_core_version(declared_version);
+    if (!normalized_declared) {
+        return std::nullopt;
+    }
+    const auto &s = *selector.version_components;
+    const auto &d = *normalized_declared;
+    if (s.size() <= d.size() && std::equal(s.begin(), s.end(), d.begin())) {
+        return 1 + static_cast<int>(s.size());
+    }
+    return std::nullopt;
+}
+
+TimelineParseResult pad_timeline_v2_start_state(TimelineStart &start,
+                                                const std::string_view path_args,
+                                                const std::size_t line_number) {
+    const auto first = split_token_or_quoted(path_args);
+    if (first.unclosed_quote || first.token.empty()) {
+        return failure(TimelineParseError::invalid_start, line_number);
+    }
+
+    TimelineStateEntry entry;
+    entry.line = line_number;
+    if (first.rest.empty()) {
+        entry.state_path = std::string{first.token};
+    } else {
+        if (first.quoted) {
+            return failure(TimelineParseError::unexpected_argument, line_number);
+        }
+        const auto second = split_token_or_quoted(first.rest);
+        if (second.unclosed_quote || second.token.empty()) {
+            return failure(TimelineParseError::invalid_start, line_number);
+        }
+        if (!second.rest.empty()) {
+            return failure(TimelineParseError::unexpected_argument, line_number);
+        }
+        const std::string_view sel_text = first.token;
+        const auto at = sel_text.find('@');
+        const std::string family = lowered(sel_text.substr(0, at));
+        if (!is_known_selectable_family(family)) {
+            return failure(TimelineParseError::start_unknown_core_family, line_number);
+        }
+        TimelineStateSelector selector;
+        selector.family = family;
+        selector.normalized = family;
+        if (at != std::string_view::npos) {
+            const std::string_view raw_ver = sel_text.substr(at + 1U);
+            auto norm_ver = normalize_core_version(raw_ver);
+            if (!norm_ver) {
+                return failure(TimelineParseError::start_invalid_core_version, line_number);
+            }
+            selector.normalized += '@';
+            for (std::size_t i = 0; i < norm_ver->size(); ++i) {
+                if (i != 0U) {
+                    selector.normalized += '.';
+                }
+                selector.normalized += (*norm_ver)[i];
+            }
+            selector.version_components = std::move(norm_ver);
+        }
+        entry.selector = std::move(selector);
+        entry.state_path = std::string{second.token};
+    }
+
+    if (start.entries.size() >= max_timeline_start_entries) {
+        return failure(TimelineParseError::start_limit_exceeded, line_number);
+    }
+    const std::string new_key = selector_key(entry.selector);
+    for (const auto &existing : start.entries) {
+        if (selector_key(existing.selector) == new_key) {
+            return failure(TimelineParseError::start_duplicate_selector, line_number);
+        }
+    }
+    if (start.entries.empty()) {
+        start.state_path = entry.state_path;
+    }
+    start.kind = TimelineStartKind::state;
+    start.entries.push_back(std::move(entry));
+    return {};
+}
+
 TimelineParseResult parse_pad_timeline(const std::string_view text) {
     if (text.size() > max_timeline_bytes)
         return failure(TimelineParseError::file_too_large, 0U);
     TimelineParseResult result;
     auto &timeline = result.timeline;
+    bool saw_significant_line = false;
     bool start_seen = false;
     std::uint16_t held{};
     std::size_t line_number = 0;
@@ -174,25 +350,75 @@ TimelineParseResult parse_pad_timeline(const std::string_view text) {
         const auto [keyword_text, arguments] = split_token(content);
         const auto keyword = lowered(keyword_text);
 
+        if (!saw_significant_line) {
+            saw_significant_line = true;
+            if (keyword == "timeline") {
+                const auto [ver_text, extra] = split_token(arguments);
+                if (ver_text != "2.0" || !extra.empty()) {
+                    return failure(TimelineParseError::timeline_version_unsupported, line_number);
+                }
+                timeline.format_version = TimelineFormatVersion::v2_0;
+                continue;
+            }
+        } else if (keyword == "timeline") {
+            return failure(TimelineParseError::unknown_keyword, line_number);
+        }
+
         if (keyword == "start") {
-            if (start_seen)
-                return failure(TimelineParseError::start_repeated, line_number);
-            if (!timeline.steps.empty())
-                return failure(TimelineParseError::start_not_first, line_number);
-            start_seen = true;
+            if (!timeline.steps.empty()) {
+                return failure(timeline.format_version == TimelineFormatVersion::v2_0
+                                   ? TimelineParseError::start_after_step
+                                   : TimelineParseError::start_not_first,
+                               line_number);
+            }
             const auto [kind_text, path] = split_token(arguments);
             const auto kind = lowered(kind_text);
+            if (timeline.format_version == TimelineFormatVersion::v1_0) {
+                if (start_seen)
+                    return failure(TimelineParseError::start_repeated, line_number);
+                start_seen = true;
+                if (kind == "power_on") {
+                    if (!path.empty())
+                        return failure(TimelineParseError::unexpected_argument, line_number);
+                    timeline.start = {TimelineStartKind::power_on, {}, {}};
+                    continue;
+                }
+                if (kind == "state") {
+                    const auto state = unquoted(path);
+                    if (state.empty())
+                        return failure(TimelineParseError::invalid_start, line_number);
+                    timeline.start.kind = TimelineStartKind::state;
+                    timeline.start.state_path = std::string{state};
+                    timeline.start.entries = {{std::nullopt, std::string{state}, line_number}};
+                    continue;
+                }
+                return failure(TimelineParseError::invalid_start, line_number);
+            }
+
+            // timeline 2.0
             if (kind == "power_on") {
                 if (!path.empty())
                     return failure(TimelineParseError::unexpected_argument, line_number);
-                timeline.start = {TimelineStartKind::power_on, {}};
+                if (start_seen) {
+                    return failure(timeline.start.kind == TimelineStartKind::power_on
+                                       ? TimelineParseError::start_repeated
+                                       : TimelineParseError::start_mixed_kinds,
+                                   line_number);
+                }
+                start_seen = true;
+                timeline.start = {TimelineStartKind::power_on, {}, {}};
                 continue;
             }
             if (kind == "state") {
-                const auto state = unquoted(path);
-                if (state.empty())
-                    return failure(TimelineParseError::invalid_start, line_number);
-                timeline.start = {TimelineStartKind::state, std::string{state}};
+                if (start_seen && timeline.start.kind == TimelineStartKind::power_on) {
+                    return failure(TimelineParseError::start_mixed_kinds, line_number);
+                }
+                start_seen = true;
+                const auto entry_res =
+                    pad_timeline_v2_start_state(timeline.start, path, line_number);
+                if (entry_res.error != TimelineParseError::none) {
+                    return entry_res;
+                }
                 continue;
             }
             return failure(TimelineParseError::invalid_start, line_number);
@@ -288,6 +514,20 @@ std::string_view timeline_parse_error_code(const TimelineParseError error) noexc
         return "start_not_first";
     case TimelineParseError::start_repeated:
         return "start_repeated";
+    case TimelineParseError::start_after_step:
+        return "start_after_step";
+    case TimelineParseError::start_mixed_kinds:
+        return "start_mixed_kinds";
+    case TimelineParseError::start_limit_exceeded:
+        return "start_limit_exceeded";
+    case TimelineParseError::start_duplicate_selector:
+        return "start_duplicate_selector";
+    case TimelineParseError::start_unknown_core_family:
+        return "start_unknown_core_family";
+    case TimelineParseError::start_invalid_core_version:
+        return "start_invalid_core_version";
+    case TimelineParseError::timeline_version_unsupported:
+        return "timeline_version_unsupported";
     case TimelineParseError::button_already_down:
         return "button_already_down";
     case TimelineParseError::button_not_down:

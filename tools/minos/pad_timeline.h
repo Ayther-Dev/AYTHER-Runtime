@@ -32,6 +32,7 @@ namespace ayther::minos {
 // (the replay loop, the navigation re-simulation, the input boundary) stays the same.
 inline constexpr std::size_t max_timeline_bytes = 64U * 1024U;
 inline constexpr std::size_t max_timeline_steps = 4096;
+inline constexpr std::size_t max_timeline_start_entries = 16;
 inline constexpr std::uint32_t default_press_frames = 4;
 // The bounds the supervisor checks before admission, without the core: the fastest and the
 // slowest timing a libretro core reports for the supported consoles.
@@ -47,12 +48,30 @@ struct GenesisButton {
 
 [[nodiscard]] std::span<const GenesisButton> genesis_buttons() noexcept;
 
+enum class TimelineFormatVersion { v1_0, v2_0 };
+
+struct TimelineStateSelector {
+    std::string family;
+    std::optional<std::vector<std::string>> version_components;
+    // Canonical form: `family` or `family@c1.c2...` (normalized components joined with '.').
+    std::string normalized;
+    bool operator==(const TimelineStateSelector &) const = default;
+};
+
+struct TimelineStateEntry {
+    std::optional<TimelineStateSelector> selector;
+    std::string state_path;
+    std::size_t line{};
+    bool operator==(const TimelineStateEntry &) const = default;
+};
+
 enum class TimelineStartKind { power_on, state };
 
 struct TimelineStart {
     TimelineStartKind kind{TimelineStartKind::power_on};
-    // As written in the file; empty for power_on.
+    // As written in the file; empty for power_on (and kept for 006 / single-entry access).
     std::string state_path;
+    std::vector<TimelineStateEntry> entries;
     bool operator==(const TimelineStart &) const = default;
 };
 
@@ -78,6 +97,7 @@ struct TimelineStep {
 };
 
 struct PadTimeline {
+    TimelineFormatVersion format_version{TimelineFormatVersion::v1_0};
     TimelineStart start;
     std::vector<TimelineStep> steps;
     bool operator==(const PadTimeline &) const = default;
@@ -94,6 +114,13 @@ enum class TimelineParseError {
     invalid_start,
     start_not_first,
     start_repeated,
+    start_after_step,
+    start_mixed_kinds,
+    start_limit_exceeded,
+    start_duplicate_selector,
+    start_unknown_core_family,
+    start_invalid_core_version,
+    timeline_version_unsupported,
     button_already_down,
     button_not_down,
     too_many_steps,
@@ -109,6 +136,14 @@ struct TimelineParseResult {
 
 [[nodiscard]] TimelineParseResult parse_pad_timeline(std::string_view text);
 [[nodiscard]] std::string_view timeline_parse_error_code(TimelineParseError error) noexcept;
+
+// Spec 012 (RF-4.4, A-2): normalizes a version string into components and evaluates selector match
+// specificity (1 without version, 1 + selector_components.size() when version prefix matches).
+[[nodiscard]] std::optional<std::vector<std::string>>
+normalize_core_version(std::string_view version);
+[[nodiscard]] std::optional<int> match_state_selector(const TimelineStateSelector &selector,
+                                                      std::string_view core_family,
+                                                      std::string_view declared_version);
 
 // `a+start` → the RetroPad mask; nullopt for an unknown or repeated name.
 [[nodiscard]] std::optional<std::uint16_t> parse_timeline_buttons(std::string_view text) noexcept;

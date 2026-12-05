@@ -3281,8 +3281,29 @@ set_tests_properties(minos_provider_timing PROPERTIES
 add_executable(minos_recording_v11_test recording_v11_test.cpp)
 target_link_libraries(minos_recording_v11_test PRIVATE minos_domain Ayther::engine)
 set_target_properties(minos_recording_v11_test PROPERTIES CXX_EXTENSIONS OFF)
+if(AYTHER_CLANG_TIDY_COMMAND)
+    set_target_properties(minos_recording_v11_test PROPERTIES
+        CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
+endif()
 add_test(NAME minos_recording_v11 COMMAND minos_recording_v11_test)
 set_tests_properties(minos_recording_v11 PROPERTIES
+    LABELS "minos;unit" TIMEOUT 15)
+
+add_executable(minos_timeline_grammar_v2_test timeline_grammar_v2_test.cpp)
+target_link_libraries(minos_timeline_grammar_v2_test PRIVATE minos_domain)
+target_compile_features(minos_timeline_grammar_v2_test PRIVATE cxx_std_20)
+set_target_properties(minos_timeline_grammar_v2_test PROPERTIES CXX_EXTENSIONS OFF)
+if(AYTHER_CLANG_TIDY_COMMAND)
+    set_target_properties(minos_timeline_grammar_v2_test PROPERTIES
+        CXX_CLANG_TIDY "${AYTHER_CLANG_TIDY_COMMAND}")
+endif()
+if(MSVC)
+    target_compile_options(minos_timeline_grammar_v2_test PRIVATE /W4 /WX /permissive- /EHsc)
+else()
+    target_compile_options(minos_timeline_grammar_v2_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME minos_timeline_grammar_v2 COMMAND minos_timeline_grammar_v2_test)
+set_tests_properties(minos_timeline_grammar_v2 PROPERTIES
     LABELS "minos;unit" TIMEOUT 15)
 
 if(Ayther_HAS_TESSERA)
