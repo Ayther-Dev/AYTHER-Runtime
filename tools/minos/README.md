@@ -95,14 +95,11 @@ Ejemplo mínimo de `check`:
 
 ## Guiones de mando (`timeline` 006 y `timeline 2.0`)
 
-- **Cabecera `timeline 2.0`:** declara `timeline 2.0`, `fps <n>`,
-  `system <id>` y una línea de inicio:
+- **Cabecera `timeline 2.0`:** declara `timeline 2.0` y una línea de inicio:
   - `start power_on`
   - `start state <ruta>` (gramática 006 heredada)
   - `start state <selector> <ruta>` (uno por familia/núcleo en `timeline 2.0`, p. ej. `gpgx` o `tessera@0.2`; acepta sombra FM `.fm` contigua cuando el estado lo requiere).
-- **Acciones:** `hold <botones>`, `release <botones>`, `tap <botones>`,
-  `wait <duración>`, `wait_frames <n>`, sobre botones Genesis/Mega Drive
-  (`up`, `down`, `left`, `right`, `a`, `b`, `c`, `x`, `y`, `z`, `start`, `mode`).
+- **Acciones:** `wait <duración>`, `press <botones> <duración>`, `hold <botones> <duración>`, `down <botones>`, `up <botones>`, sobre botones Genesis/Mega Drive (`up`, `down`, `left`, `right`, `a`, `b`, `c`, `x`, `y`, `z`, `start`, `mode`) y duraciones en frames (`120f`) o segundos (`2s`).
 - **Compilación compartida en `--compare`:** si ambos lados comparten región
   de timing, `minos` compila el guion una única vez (`compile_fps_v1`) y
   entrega el artefacto compilado fijado por SHA-256 a ambos lados.

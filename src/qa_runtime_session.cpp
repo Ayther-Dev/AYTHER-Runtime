@@ -1015,6 +1015,8 @@ int run_audio_qa_session_with_bridge(const RuntimeOptions &options) noexcept {
                 timeline.state_family =
                     state_insp.family.empty() ? std::string{"unknown"} : state_insp.family;
             }
+            if (!timeline.fm_registers.empty() && fm_registers.registers.empty())
+                fm_registers.registers = timeline.fm_registers;
         }
         if (timeline_material) {
             if (!options.qa_compiled_timeline.empty()) {
