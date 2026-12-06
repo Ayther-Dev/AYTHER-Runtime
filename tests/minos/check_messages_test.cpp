@@ -2,7 +2,9 @@
 // English: the general messages, each issue found before admission, each take diagnostic
 // and the summary. The Spanish text is written with its accents.
 #include "check_messages.h"
+#include "check_option_descriptors.h"
 #include "check_options.h"
+#include "compare_analysis.h"
 
 #include <array>
 #include <iostream>
@@ -136,12 +138,33 @@ void language_selection() {
            "RNF-7: Spanish by default, English available");
 }
 
+void codes_and_verdicts_not_localized() {
+    // T-L10N-1 (RNF-6): machine-readable codes, verdicts, and outcomes remain stable ASCII
+    // identifiers regardless of language.
+    expect(qa::verdict_code(qa::Verdict::equivalent) == "equivalent" &&
+               qa::verdict_code(qa::Verdict::equivalent_with_offset) == "equivalent_with_offset" &&
+               qa::verdict_code(qa::Verdict::divergent) == "divergent" &&
+               qa::verdict_code(qa::Verdict::incomplete) == "incomplete",
+           "T-L10N-1: verdict codes are stable identifiers");
+    expect(qa::axis_outcome_code(qa::AxisOutcome::match) == "match" &&
+               qa::axis_outcome_code(qa::AxisOutcome::offset) == "offset" &&
+               qa::axis_outcome_code(qa::AxisOutcome::mismatch) == "mismatch" &&
+               qa::axis_outcome_code(qa::AxisOutcome::empty) == "empty" &&
+               qa::axis_outcome_code(qa::AxisOutcome::unavailable) == "unavailable",
+           "T-L10N-1: axis outcome codes are stable identifiers");
+    for (const auto &opt : qa::check_option_descriptors()) {
+        expect(!opt.id.empty() && !opt.flag.empty() && !opt.description_en.empty(),
+               std::string{"T-L10N-1: option descriptor complete for "} + std::string{opt.flag});
+    }
+}
+
 } // namespace
 
 int main() {
     general_messages();
     issue_messages();
     language_selection();
+    codes_and_verdicts_not_localized();
     if (failures != 0)
         return 1;
     std::cout << "supervisor messages exist in Spanish and English\n";

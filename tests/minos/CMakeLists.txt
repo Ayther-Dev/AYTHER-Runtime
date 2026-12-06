@@ -3501,6 +3501,15 @@ if(Ayther_HAS_TESSERA)
     endif()
 endif()
 
+add_test(NAME minos_docs_contract
+    COMMAND ${CMAKE_COMMAND}
+        "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}"
+        "-DMINOS_EXE=$<TARGET_FILE:minos>"
+        "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/docs_contract_test.cmake")
+set_tests_properties(minos_docs_contract PROPERTIES
+    LABELS "minos;contract" TIMEOUT 15)
+
 if(AYTHER_CLANG_TIDY_COMMAND)
     get_property(minos_build_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(minos_target IN LISTS minos_build_targets)

@@ -1,132 +1,67 @@
-# Replay QA launcher (`ayther_replay_qa`)
+# Lanzador QA `doki`
 
-`ayther_replay_qa` is a window for preparing and starting a replay QA check
-without typing the `ayther_audio_qa check` command line. It uses the same
-library (`run_check`) and the same option table: every `check` option has a
-field, and none is left out. Options and rules are documented in
-[tools/audio_qa](../audio_qa/README.md).
+`doki` es la interfaz gráfica para preparar, validar y ejecutar solicitudes
+de `minos check` (incluidas comparaciones `--compare` entre proveedores o
+configuraciones) sin escribir la línea de órdenes a mano. Descubre
+dinámicamente el formulario mediante `minos describe` y delega validación y
+ejecución a `minos serve`.
 
-It is installed with the `qa` component, next to `ayther_audio_qa`, never with
-the end-user Runtime component.
+Las opciones y reglas del comprobador están documentadas en
+[tools/minos/README.md](../minos/README.md).
 
-The interface is bilingual. UI labels are quoted below in English with the
-Spanish label (the default language) in parentheses.
+Se instala con el componente `qa` junto a `minos.exe` y `ayther_runtime.exe`.
+La interfaz es bilingüe (`es` por defecto, `en`).
 
-## Usage
+## Uso
 
-1. **Open `ayther_replay_qa.exe`.** The form starts empty: it does not remember
-   ROM, takes or pack from a previous session. The initial mode is visible
-   presentation.
-2. **Choose the materials** with "Choose…" («Elegir…»), which opens the native
-   file dialog.
-   - **ROM:** the game.
-   - **Takes:** one or more `.ayr` files. They can be reordered, repeated and
-     removed; each repeat is another position.
-   - **Pad timelines:** one or more `.timeline` text files that drive the pad
-     instead of a take, from power-on or a Lab bookmark. Same operations as
-     takes; they run after them. At least one take or timeline is required;
-     otherwise both fields say "A take or a pad timeline is required" («Hace
-     falta una toma o un guion de mando»). A rejected timeline shows its code at
-     its position and, below the errors, the line and reason
-     (`audio_qa_diagnostic`). Grammar:
-     [pad timelines](../audio_qa/README.md#pad-timelines).
-   - **Pack:** optional. "Remove" («Quitar») clears it, and the summary then
-     says "No pack" («Sin pack»).
-   - **Runtime and core:** if a Runtime is installed next to the launcher and a
-     Play CE configuration exists, they come from there; the summary shows the
-     origin "environment" («entorno»). The Play CE configuration is only read.
-   - **Pasted paths:** a path wrapped in double quotes (as Windows "Copy as
-     path" produces) is used without them in every path field, and is recorded
-     without them.
-3. **Review the sections:** environment and conditions, auxiliary information,
-   destination and identity, presentation and language. An invalid field shows
-   its error below it, for example "Required field" («Campo obligatorio») or a
-   preflight code such as `core_platform_mismatch`.
-   - **At the end** («Al terminar», `--at-end`): `inspect` keeps the Runtime
-     window paused on the last frame at the natural end; `close` closes it once
-     the result is sent. `close` requires a Runtime with `close_at_end_v1`.
-4. **Check the effective-values summary.** Each row shows its origin: selected,
-   default, environment or manifest. Any change revalidates the request with
-   Runtime; "Start" («Iniciar») is enabled only when no error remains.
-5. **Press "Start" («Iniciar»).** The request runs on a worker thread and the
-   window stays responsive. The phase line shows validation, admission,
-   preparation, playback and close, with the current take.
-6. **To stop, press "Cancel" («Cancelar»).** The request is cancelled; takes
-   that had not started are reported as not started.
-7. **Read the results:** per take, playback, traversal and evidence, with the
-   reasons for incomplete evidence, then the joint result. A technical result is
-   not a visual evaluation.
+1. **Abrir `doki.exe`.** El formulario arranca limpio y consulta `minos serve`
+   (`describe`) para poblar las secciones y opciones disponibles.
+2. **Elegir materiales:**
+   - **ROM:** imagen del juego.
+   - **Tomas:** archivos `.ayr` / `.arp` (reordenables y repetibles).
+   - **Guiones de mando:** archivos `.timeline` / `.toml` (`timeline` 006 y
+     `timeline 2.0`), con soporte de selectores de estado por núcleo.
+   - **Pack:** opcional (sin pack se muestra «Sin pack»).
+   - **Rutas pegadas:** elimina comillas dobles externas (p. ej. "Copiar como
+     ruta de acceso" en Windows) antes de validar y registrar.
+3. **Comparación lado a lado (`--compare`):** al activar «Comparar lados», se
+   habilitan los campos del lado `b` (`--b-runtime`, `--b-provider`,
+   `--b-core`, `--b-core-option`) y las tolerancias (`--tolerance-hd`,
+   `--tolerance-audio`, `--blocking-axes`).
+4. **Validar e iniciar:** cada cambio dispara una validación asíncrona contra
+   `minos serve` (`validate`). El botón «Iniciar» sólo se habilita sin errores.
+   «Cancelar» detiene la ejecución en curso.
+5. **Progreso y veredicto:** durante una comparación muestra el progreso por
+   posición y lado (p. ej. «Posición 1 · Lado b») y, al terminar, el veredicto
+   global, el veredicto por posición y el resultado por eje (`inputs`, `hd`,
+   `audio`, `video`, `game_state`), junto con los textos localizados en español
+   e inglés.
 
-### Language
+## Opciones de prueba automática de `doki.exe`
 
-The "Language" («Idioma») field is the `--language` option: `es` (default) or
-`en`. The same language reaches the Runtime replay window: hints, debug overlay
-and messages.
+- `--smoke-frames <n>`: dibuja `<n>` frames en modo automático y sale.
+- `--self-test`: ejecuta autocomprobación de interfaz sin interacción manual.
 
-### Replay window
-
-With visible presentation, Runtime opens its own window per take: Space pauses
-and resumes, Left/Right step in pause, `I` toggles the debug record, Esc
-closes. The status line, event history and natural-end behavior are described
-in [docs/audio-qa-evidence.md](../../docs/audio-qa-evidence.md#inspection-controls);
-the key table is in [docs/input-map.md](../../docs/input-map.md#replay-qa-window).
-
-## Build
-
-The launcher is part of the Runtime QA build and needs the QA Engine package
-(see [docs/development.md](../../docs/development.md), «Replay QA»):
+## Compilación
 
 ```powershell
 $env:AYTHER_ENGINE_PREFIX = & ./tools/bootstrap_ayther_engine_qa.ps1
 cmake --preset windows-qa
-cmake --build --preset windows-qa --target ayther_replay_qa
+cmake --build --preset windows-qa --target doki minos ayther_runtime
+
+# Con proveedor nativo Tessera
+$env:AYTHER_ENGINE_PREFIX = "$(& ./tools/bootstrap_ayther_engine_qa.ps1 -Variant engine-vpx-native);$(& ./tools/bootstrap_tessera.ps1)"
+cmake --preset windows-qa-native
+cmake --build --preset windows-qa-native --target doki minos ayther_runtime
 ```
 
-- **Dependencies:** SDL3 and Dear ImGui with its SDL_Renderer backend, so
-  `vcpkg.json` enables the `imgui` feature `sdl3-renderer-binding` in addition
-  to `sdl3-binding` and `vulkan-binding`. The launcher window draws with
-  SDL_Renderer and does not need Vulkan.
-- **Structure:** the model is pure and built separately as
-  `ayther_replay_qa_model` (form, validation, sections, summary, results and
-  texts). The window (`launcher_app.cpp`) only lays it out.
+- **Dependencias:** SDL3 y Dear ImGui (`sdl3-renderer-binding`, `sdl3-binding`,
+  `vulkan-binding` en `vcpkg.json`).
+- **Estructura:** modelo puro separado en `doki_model` (formulario,
+  validación, secciones, resumen, progreso de comparación y textos).
 
-## Tests
-
-Without GPU:
+## Pruebas
 
 ```powershell
-ctest --preset windows-qa -R "^replay_qa_launcher_" --output-on-failure
+ctest --preset windows-ci -R "^doki_" --output-on-failure
 ```
-
-| Test | Covers |
-| --- | --- |
-| `replay_qa_launcher_launcher_messages` | es/en catalog. |
-| `replay_qa_launcher_launcher_model` | Fields, required values, «Sin pack», ordered takes, revalidation, phases and results. |
-| `replay_qa_launcher_environment_resolver` | Runtime and core from the environment. |
-| `replay_qa_launcher_launcher_runner` | Worker thread and cancellation. |
-| `replay_qa_launcher_launcher_view` | Dialogs, sections, per-type validation, summary, errors and results. |
-| `replay_qa_launcher_option_coverage` | One field per option; regenerates `evidence/rf1-option-correspondence.md` in the build tree. |
-
-With GPU and a desktop session (`windows-qa-gpu`):
-
-```powershell
-ctest --preset windows-qa-gpu -R "^replay_qa_launcher_(window_smoke|interface_smoke|idle_cpu)$" --output-on-failure
-```
-
-| Test | Command and check |
-| --- | --- |
-| `replay_qa_launcher_window_smoke` | `ayther_replay_qa --smoke-frames 30` opens the window and draws 30 frames; `--smoke-capture <file.bmp>` saves the last one. |
-| `replay_qa_launcher_interface_smoke` | `ayther_replay_qa --self-test`: shows the required-field errors, starts a visible request with the synthetic core, cancels it after two seconds of playback, and shows the take as cancelled («Cancelada») plus the joint result. Materials come from `--runtime`, `--core`, `--rom`, `--take` (or `--timeline`) and `--output`. |
-| `replay_qa_launcher_idle_cpu` | `ayther_replay_qa --idle-seconds 3` idles three seconds and reports redraws and CPU. Idle, the window waits for input (or redraws progress every 100 ms) with vsync; the test allows at most one redraw per refresh and less than a quarter of a core. |
-
-`--self-test`, `--smoke-frames`, `--smoke-capture` and `--idle-seconds` are test
-modes, not normal use.
-
-## Prefilled fields
-
-`ayther_replay_qa --prefill <file>` opens the form with the fields of the file:
-one `--field=value` line per value; `--take`, `--timeline` and `--core-option`
-repeat in order. All values count as explicit, and absent fields stay
-unselected. An unknown or malformed line rejects the whole file
-(`prefill_rejected` in the log) and the form stays empty. The spec 002 campaign
-tool uses it.
