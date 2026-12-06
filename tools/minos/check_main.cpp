@@ -31,7 +31,48 @@
 #include <variant>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace {
+
+class Utf8ConsoleGuard final {
+  public:
+    Utf8ConsoleGuard() noexcept {
+#ifdef _WIN32
+        const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+        const HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
+        const bool is_console =
+            (out != INVALID_HANDLE_VALUE && out != nullptr && GetFileType(out) == FILE_TYPE_CHAR) ||
+            (err != INVALID_HANDLE_VALUE && err != nullptr && GetFileType(err) == FILE_TYPE_CHAR);
+        if (is_console) {
+            previous_cp_ = GetConsoleOutputCP();
+            if (previous_cp_ != 0U && previous_cp_ != CP_UTF8) {
+                SetConsoleOutputCP(CP_UTF8);
+                changed_ = true;
+            }
+        }
+#endif
+    }
+    ~Utf8ConsoleGuard() {
+#ifdef _WIN32
+        if (changed_)
+            SetConsoleOutputCP(previous_cp_);
+#endif
+    }
+    Utf8ConsoleGuard(const Utf8ConsoleGuard &) = delete;
+    Utf8ConsoleGuard &operator=(const Utf8ConsoleGuard &) = delete;
+
+  private:
+#ifdef _WIN32
+    UINT previous_cp_{};
+    bool changed_{false};
+#endif
+};
 
 constexpr int incomplete_exit_code = 2;
 constexpr int invalid_invocation_exit_code = 3;
@@ -263,6 +304,7 @@ class ConsoleObserver final : public ayther::minos::CheckObserver {
 } // namespace
 
 int main(int argc, char **argv) {
+    const Utf8ConsoleGuard utf8_console;
     if (argc >= 2 && std::string_view{argv[1]} == "audit") {
         std::vector<std::string_view> audit_arguments;
         audit_arguments.reserve(static_cast<std::size_t>(argc - 2));
