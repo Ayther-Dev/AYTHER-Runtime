@@ -3407,6 +3407,7 @@ if(Ayther_HAS_TESSERA)
         COMMAND ${CMAKE_COMMAND}
             "-DCHECK_EXE=$<TARGET_FILE:minos>"
             "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+            "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
             "-DROM_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
             "-DTAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
             "-DBROKEN_TAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera-rejected-state.arp"
@@ -3422,6 +3423,7 @@ if(Ayther_HAS_TESSERA)
         COMMAND ${CMAKE_COMMAND}
             "-DCHECK_EXE=$<TARGET_FILE:minos>"
             "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+            "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
             "-DROM_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
             "-DTAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
             "-DPACK_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.ay"
@@ -3440,6 +3442,7 @@ if(Ayther_HAS_TESSERA)
         COMMAND ${CMAKE_COMMAND}
             "-DCHECK_EXE=$<TARGET_FILE:minos>"
             "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
+            "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
             "-DROM_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-synthetic.md"
             "-DTAKE_FILE=${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>/md004/md004-tessera.arp"
             "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/tessera-inspection-close/$<CONFIG>"

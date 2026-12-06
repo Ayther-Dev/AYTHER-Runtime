@@ -61,6 +61,23 @@ enum class LauncherText {
     joint_not_linear_complete,
     not_a_visual_evaluation,
     validation_unavailable,
+    // Spec 012 (RF-5.11): comparison progress, verdicts, axes, and outcomes.
+    compare_position,
+    compare_side,
+    compare_verdict_equivalent,
+    compare_verdict_equivalent_with_offset,
+    compare_verdict_divergent,
+    compare_verdict_incomplete,
+    compare_axis_inputs,
+    compare_axis_hd,
+    compare_axis_audio,
+    compare_axis_video,
+    compare_axis_game_state,
+    compare_outcome_match,
+    compare_outcome_offset,
+    compare_outcome_mismatch,
+    compare_outcome_empty,
+    compare_outcome_unavailable,
 };
 
 [[nodiscard]] std::span<const LauncherText> all_launcher_texts() noexcept;

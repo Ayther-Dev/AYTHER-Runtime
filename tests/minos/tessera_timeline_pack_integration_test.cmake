@@ -408,4 +408,99 @@ if(NOT cmp_summary_text MATCHES "\\[comparison\\]" OR NOT cmp_summary_text MATCH
     message(FATAL_ERROR "request-summary.toml missing [comparison] link:\n${cmp_summary_text}")
 endif()
 
-message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3, T-STATE-1, T-STATE-7, T-TAKE-2, F5-COMPARE) passed")
+# 11. MD-521 (T-EQ-1): side `b` frame-digests.bin matches single-core execution with same config.
+file(GLOB single_digests "${TEST_ROOT}/timeline-poweron/runs/*/frame-digests.bin")
+file(GLOB side_b_digests "${TEST_ROOT}/compare-poweron/runs/*-b/frame-digests.bin")
+list(LENGTH single_digests single_dig_cnt)
+list(LENGTH side_b_digests side_b_dig_cnt)
+if(NOT single_dig_cnt EQUAL 1 OR NOT side_b_dig_cnt EQUAL 1)
+    message(FATAL_ERROR "T-EQ-1 expected 1 frame-digests.bin per side (single=${single_dig_cnt}, b=${side_b_dig_cnt})")
+endif()
+list(GET single_digests 0 single_dig_file)
+list(GET side_b_digests 0 side_b_dig_file)
+file(SHA256 "${single_dig_file}" single_dig_sha)
+file(SHA256 "${side_b_dig_file}" side_b_dig_sha)
+if(NOT single_dig_sha STREQUAL side_b_dig_sha)
+    message(FATAL_ERROR "T-EQ-1: side b frame-digests.bin (${side_b_dig_sha}) != single-core (${single_dig_sha})")
+endif()
+
+# 12. MD-522 (T-CMP-1): libretro synthetic core vs Tessera on MD-004 ROM.
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --compare
+        --runtime "${RUNTIME_EXE}"
+        --provider libretro
+        --core "${CORE_DLL}"
+        --b-provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_POWERON}"
+        --output "${TEST_ROOT}/compare-cmp1-a"
+        --request-id "md522-t-cmp-1"
+        --language es
+    RESULT_VARIABLE res_cmp1
+    OUTPUT_VARIABLE out_cmp1
+    ERROR_VARIABLE err_cmp1
+    TIMEOUT 60)
+set(rep_cmp1 "${out_cmp1}${err_cmp1}")
+if(NOT (res_cmp1 EQUAL 0 OR res_cmp1 EQUAL 6))
+    message(FATAL_ERROR "T-CMP-1 failed unexpectedly (${res_cmp1}):\n${rep_cmp1}")
+endif()
+if(NOT rep_cmp1 MATCHES "minos_compare request verdict=")
+    message(FATAL_ERROR "T-CMP-1 missing minos_compare request verdict:\n${rep_cmp1}")
+endif()
+
+# 13. MD-523 (T-DET-1): repeating T-CMP-1 yields identical minos_compare lines.
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --compare
+        --runtime "${RUNTIME_EXE}"
+        --provider libretro
+        --core "${CORE_DLL}"
+        --b-provider tessera
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_POWERON}"
+        --output "${TEST_ROOT}/compare-cmp1-b"
+        --request-id "md523-t-det-1"
+        --language es
+    RESULT_VARIABLE res_det1
+    OUTPUT_VARIABLE out_det1
+    ERROR_VARIABLE err_det1
+    TIMEOUT 60)
+set(rep_det1 "${out_det1}${err_det1}")
+if(NOT res_det1 EQUAL res_cmp1)
+    message(FATAL_ERROR "T-DET-1 exit code mismatch (${res_det1} vs ${res_cmp1})")
+endif()
+string(REGEX MATCH "minos_compare request verdict=[^\r\n]+" req_line_1 "${rep_cmp1}")
+string(REGEX MATCH "minos_compare request verdict=[^\r\n]+" req_line_2 "${rep_det1}")
+if(NOT req_line_1 STREQUAL req_line_2)
+    message(FATAL_ERROR "T-DET-1 minos_compare mismatch:\n1: ${req_line_1}\n2: ${req_line_2}")
+endif()
+
+# 14. MD-522 (T-CMP-2): libretro vs libretro with distinct core option.
+execute_process(
+    COMMAND "${CHECK_EXE}" check
+        --compare
+        --runtime "${RUNTIME_EXE}"
+        --provider libretro
+        --core "${CORE_DLL}"
+        --b-provider libretro
+        --b-core "${CORE_DLL}"
+        --b-core-option region=ntsc
+        --rom "${ROM_FILE}"
+        --reference "${REFERENCE}"
+        --timeline "${TIMELINE_POWERON}"
+        --output "${TEST_ROOT}/compare-cmp2"
+        --request-id "md522-t-cmp-2"
+        --language es
+    RESULT_VARIABLE res_cmp2
+    OUTPUT_VARIABLE out_cmp2
+    ERROR_VARIABLE err_cmp2
+    TIMEOUT 60)
+set(rep_cmp2 "${out_cmp2}${err_cmp2}")
+if(NOT res_cmp2 EQUAL 0 OR NOT rep_cmp2 MATCHES "minos_compare request verdict=equivalent ")
+    message(FATAL_ERROR "T-CMP-2 failed (${res_cmp2}):\n${rep_cmp2}")
+endif()
+
+message(STATUS "Tessera timeline + HD pack integration (T-INT-2, T-SEL-2, T-SEL-3, T-STATE-1, T-STATE-7, T-TAKE-2, T-EQ-1, T-CMP-1, T-CMP-2, T-DET-1) passed")

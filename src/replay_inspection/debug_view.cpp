@@ -74,6 +74,18 @@ std::vector<DebugLine> debug_lines(const FrameRecord &record, const TakeClock &c
         lines.push_back({text(language, label_buttons), record.general.buttons});
     if (!record.general.step.empty())
         lines.push_back({text(language, label_step), record.general.step});
+    // Spec 012 (RF-5.11): comparison position and side.
+    if (record.general.total_positions > 0U) {
+        std::string val = std::to_string(record.general.position) + "/" +
+                          std::to_string(record.general.total_positions);
+        if (!record.general.side.empty()) {
+            val += " \xc2\xb7 ";
+            val += text(language, label_side);
+            val += ' ';
+            val += record.general.side;
+        }
+        lines.push_back({text(language, label_position), std::move(val)});
+    }
     // RF-7.7: only the measures that exist for this visit.
     if (record.measurements.processing_ms)
         lines.push_back(
@@ -144,6 +156,24 @@ void DebugScroll::apply(ScrollKey key, std::size_t visible_lines,
         break;
     }
     first_ = std::min(first_, last);
+}
+
+std::string format_position_and_side(const std::size_t position, const std::size_t total_positions,
+                                     const std::string_view side, const ReplayLanguage language) {
+    if (total_positions == 0U)
+        return {};
+    std::string out = text(language, ReplayMessage::label_position);
+    out += ' ';
+    out += std::to_string(position);
+    out += '/';
+    out += std::to_string(total_positions);
+    if (!side.empty()) {
+        out += " \xc2\xb7 ";
+        out += text(language, ReplayMessage::label_side);
+        out += ' ';
+        out += side;
+    }
+    return out;
 }
 
 } // namespace ayther::replay_inspection

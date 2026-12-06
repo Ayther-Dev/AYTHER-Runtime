@@ -32,7 +32,7 @@ extern "C" AYTHER_SYNTHETIC_API unsigned retro_api_version() noexcept { return 1
 
 extern "C" AYTHER_SYNTHETIC_API void retro_get_system_info(retro_system_info *const info) noexcept {
     if (info != nullptr)
-        *info = {"AYTHER Synthetic Core", "1.0-test", "aytest|rom", false, false};
+        *info = {"AYTHER Synthetic Core", "1.0-test", "aytest|rom|md", false, false};
 }
 
 extern "C" AYTHER_SYNTHETIC_API void

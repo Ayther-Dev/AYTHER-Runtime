@@ -106,4 +106,26 @@ struct ResultsView {
 // RF-2.3: the phase of the request and the take in progress, from 1.
 [[nodiscard]] std::string phase_line(const LauncherModel &model, LauncherLanguage language);
 
+// Spec 012 (RF-5.11): localized comparison progress, per-position verdict, and per-axis outcome.
+struct CompareAxisRowView {
+    std::string axis;
+    std::string outcome;
+    std::string first_divergence;
+};
+
+struct ComparePositionRowView {
+    std::string position;
+    std::string verdict;
+    std::vector<CompareAxisRowView> axes;
+};
+
+struct CompareResultsView {
+    std::string progress;
+    std::string request_verdict;
+    std::vector<ComparePositionRowView> positions;
+};
+
+[[nodiscard]] CompareResultsView compare_results_view(const LauncherModel &model,
+                                                      LauncherLanguage language);
+
 } // namespace ayther::doki

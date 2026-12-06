@@ -43,6 +43,25 @@ struct TakeResultRow {
     std::string diagnostic;
 };
 
+struct CompareAxisProgress {
+    std::string axis;
+    std::string outcome;
+    std::string first_divergence;
+};
+
+struct ComparePositionProgress {
+    std::size_t position{};
+    std::string verdict;
+    std::vector<CompareAxisProgress> axes;
+};
+
+struct CompareProgress {
+    std::size_t current_position{};
+    std::string current_side;
+    std::string request_verdict;
+    std::vector<ComparePositionProgress> positions;
+};
+
 // D-10 (RF-1.6): a path pasted between one pair of double quotes (Windows "Copy as path") is
 // the path without them; anything else is kept as typed. Every path field goes through it, so
 // the effective value shown and the one recorded are the path itself.
@@ -123,6 +142,7 @@ class LauncherModel final {
     // RF-2.3: phases of the request in progress.
     void on_started();
     void on_phase(RequestPhase phase);
+    void on_report_line(std::string_view line);
     void on_finished(const RequestOutcome &outcome);
     [[nodiscard]] bool active() const noexcept { return active_; }
     [[nodiscard]] RequestPhase phase() const noexcept { return phase_; }
@@ -132,6 +152,9 @@ class LauncherModel final {
     [[nodiscard]] const std::vector<TakeResultRow> &results() const noexcept { return results_; }
     [[nodiscard]] std::optional<LauncherText> joint_result() const noexcept { return joint_; }
     [[nodiscard]] const std::vector<FieldIssue> &run_issues() const noexcept { return run_issues_; }
+    [[nodiscard]] const std::optional<CompareProgress> &compare_progress() const noexcept {
+        return compare_;
+    }
 
   private:
     [[nodiscard]] ModelField *find(std::string_view flag);
@@ -152,6 +175,7 @@ class LauncherModel final {
     std::vector<TakeResultRow> results_;
     std::optional<LauncherText> joint_;
     std::vector<FieldIssue> run_issues_;
+    std::optional<CompareProgress> compare_;
 };
 
 } // namespace ayther::doki

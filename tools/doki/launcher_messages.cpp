@@ -68,6 +68,23 @@ constexpr std::array texts{
          "A technical result is not a visual evaluation"},
     Text{LauncherText::validation_unavailable, "Validación no disponible",
          "Validation unavailable"},
+    Text{LauncherText::compare_position, "Posición", "Position"},
+    Text{LauncherText::compare_side, "Lado", "Side"},
+    Text{LauncherText::compare_verdict_equivalent, "Equivalente", "Equivalent"},
+    Text{LauncherText::compare_verdict_equivalent_with_offset, "Equivalente con desfase",
+         "Equivalent with offset"},
+    Text{LauncherText::compare_verdict_divergent, "Divergente", "Divergent"},
+    Text{LauncherText::compare_verdict_incomplete, "Incompleta", "Incomplete"},
+    Text{LauncherText::compare_axis_inputs, "Entradas", "Inputs"},
+    Text{LauncherText::compare_axis_hd, "Capa HD", "HD layer"},
+    Text{LauncherText::compare_axis_audio, "Pista de audio", "Audio track"},
+    Text{LauncherText::compare_axis_video, "Vídeo", "Video"},
+    Text{LauncherText::compare_axis_game_state, "Estado del juego", "Game state"},
+    Text{LauncherText::compare_outcome_match, "Coincide", "Match"},
+    Text{LauncherText::compare_outcome_offset, "Desfase", "Offset"},
+    Text{LauncherText::compare_outcome_mismatch, "Diverge", "Mismatch"},
+    Text{LauncherText::compare_outcome_empty, "Vacío", "Empty"},
+    Text{LauncherText::compare_outcome_unavailable, "No disponible", "Unavailable"},
 };
 
 struct FieldText {

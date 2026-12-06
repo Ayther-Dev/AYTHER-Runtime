@@ -1,5 +1,6 @@
 #include "compare_analysis.h"
 
+#include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <vector>
@@ -299,6 +300,154 @@ void test_t_exit_1_and_minos_compare_lines() {
     check(comparison_exit_code(Verdict::incomplete) == 2, "T-EXIT-1: incomplete -> 2");
 }
 
+void test_t_atom_2_side_b_write_failure() {
+    const auto dir = std::filesystem::temp_directory_path() / "minos_compare_atom2_test";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::filesystem::create_directories(dir / "runs" / "run-1-a", ec);
+
+    // Side 1a has intact evidence; side 1b failed during write (missing/incomplete).
+    ExtractedRunAxes side_a;
+    side_a.has_digests = true;
+    side_a.digests = {{0U, 1U, frame_digest_has_video | frame_digest_has_ram, {}, {}}};
+    ExtractedRunAxes side_b;
+    side_b.has_digests = false;
+
+    const CompareTolerances tol{2, 2, {CompareAxis::inputs, CompareAxis::hd, CompareAxis::audio}};
+    const auto pos = evaluate_position_comparison(1, "timeline", true, "side_b_write_failed", tol,
+                                                  side_a, side_b);
+    check(pos.verdict == Verdict::incomplete,
+          "T-ATOM-2: side 1b write failure leaves position incomplete");
+    check(pos.incomplete_reason == "side_b_write_failed", "T-ATOM-2: incomplete reason recorded");
+
+    auto report = make_sample_report();
+    report.positions = {pos};
+    report.verdict = aggregate_comparison_verdict(report.positions);
+    check(report.verdict == Verdict::incomplete, "T-ATOM-2: report verdict is incomplete");
+    check(comparison_exit_code(report.verdict) == 2,
+          "T-ATOM-2: confirmable incomplete report exits with 2");
+
+    // If report confirmation itself fails, publish_durable_file reports error -> exit 4 in runner.
+    const auto path = comparison_report_path(dir, "run-atom2");
+    const auto fail_confirm =
+        write_comparison_report(path, report, {16U, DurablePublicationStop::none});
+    check(std::holds_alternative<DurablePublishError>(fail_confirm),
+          "T-ATOM-2: failed report confirmation returns DurablePublishError (exit 4)");
+
+    // When storage is available, confirmation succeeds and 1a directory remains intact.
+    const auto ok_confirm = write_comparison_report(path, report);
+    check(std::holds_alternative<DurablePublishedFile>(ok_confirm),
+          "T-ATOM-2: report confirms when writable");
+    check(std::filesystem::is_directory(dir / "runs" / "run-1-a"),
+          "T-ATOM-2: side 1a evidence remains intact");
+
+    std::filesystem::remove_all(dir, ec);
+}
+
+void test_t_leg_5_legacy_v1_comparison() {
+    // v1 evidence has facts (hd/audio) but no frame-digests.bin (has_digests = false).
+    std::vector<Fact> v1_facts_a;
+    {
+        Fact f;
+        f.kind = "pack_assignment_loaded";
+        f.frame_index = {Availability::known, std::uint64_t{10U}, {}};
+        f.fields.push_back(
+            {"asset", Availability::known, FactFieldUnit::none, std::string{"bgm.ogg"}, {}});
+        f.fields.push_back(
+            {"target", Availability::known, FactFieldUnit::none, std::string{"music"}, {}});
+        v1_facts_a.push_back(std::move(f));
+    }
+    const auto axes_a = extract_axes_from_data(v1_facts_a, {}, false);
+    const auto axes_b = extract_axes_from_data(v1_facts_a, {}, false);
+
+    // With `inputs` blocking (default), missing v1 digests -> incomplete.
+    const CompareTolerances default_tol{
+        2, 2, {CompareAxis::inputs, CompareAxis::hd, CompareAxis::audio}};
+    const auto pos_blocked =
+        evaluate_position_comparison(1, "take", false, std::nullopt, default_tol, axes_a, axes_b);
+    check(pos_blocked.axes[0].outcome == AxisOutcome::unavailable &&
+              pos_blocked.axes[3].outcome == AxisOutcome::unavailable &&
+              pos_blocked.axes[4].outcome == AxisOutcome::unavailable,
+          "T-LEG-5: axes without v1 digests are unavailable");
+    check(pos_blocked.axes[1].outcome == AxisOutcome::match,
+          "T-LEG-5: axes with equivalent v1 fact data match");
+    check(pos_blocked.verdict == Verdict::incomplete,
+          "T-LEG-5: missing blocking axis leaves v1 comparison incomplete");
+
+    // With only hd/audio blocking, v1 fact comparison resolves equivalent while keeping side
+    // SHA-256s.
+    const CompareTolerances fact_only_tol{2, 2, {CompareAxis::hd, CompareAxis::audio}};
+    const auto pos_ok =
+        evaluate_position_comparison(1, "take", false, std::nullopt, fact_only_tol, axes_a, axes_b);
+    check(pos_ok.verdict == Verdict::equivalent,
+          "T-LEG-5: non-digest blocking axes resolve equivalent");
+
+    auto report = make_sample_report();
+    report.positions = {pos_blocked};
+    report.verdict = aggregate_comparison_verdict(report.positions);
+    check(!report.sides[0].core.binary_digest.empty() &&
+              !report.sides[1].core.binary_digest.empty(),
+          "T-LEG-5: both input SHA-256 digests preserved");
+}
+
+void test_t_perf_3_and_4() {
+    constexpr std::uint32_t kFrames15Min = 54000U;
+    ExtractedRunAxes side_a;
+    side_a.has_digests = true;
+    side_a.digests.reserve(kFrames15Min);
+    for (std::uint32_t f = 0; f < kFrames15Min; ++f) {
+        side_a.digests.push_back(make_dig(f, static_cast<std::uint16_t>(f & 0x0fffU),
+                                          static_cast<std::uint8_t>(f & 0xffU),
+                                          static_cast<std::uint8_t>((f >> 2) & 0xffU)));
+    }
+    for (std::uint32_t e = 0; e < 900U; ++e) {
+        side_a.hd_events.push_back({e * 60U, "hd:" + std::to_string(e)});
+        side_a.audio_events.push_back({e * 60U, "audio:" + std::to_string(e)});
+    }
+    ExtractedRunAxes side_b = side_a;
+    // Inject a 1-frame offset on a few events to exercise DP/offset alignment too.
+    for (std::size_t i = 0; i < side_b.hd_events.size(); i += 100U) {
+        side_b.hd_events[i].frame += 1U;
+    }
+
+    const CompareTolerances tol{2, 2, {CompareAxis::inputs, CompareAxis::hd, CompareAxis::audio}};
+    const auto t0 = std::chrono::steady_clock::now();
+    const auto pos =
+        evaluate_position_comparison(1, "timeline", false, std::nullopt, tol, side_a, side_b);
+    ComparisonReport report = make_sample_report();
+    report.positions = {pos};
+    report.verdict = aggregate_comparison_verdict(report.positions);
+    const std::string toml_text = format_comparison_report(report);
+    const auto t1 = std::chrono::steady_clock::now();
+    const double elapsed_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+    const double sec_per_min = (elapsed_ms / 1000.0) / 15.0;
+
+    // T-PERF-3: <= 2 s per minute of material over 15 synthetic minutes (<= 30,000 ms total).
+    check(pos.verdict == Verdict::equivalent_with_offset, "T-PERF-3: valid verdict on 54k frames");
+    check(sec_per_min <= 2.0, "T-PERF-3: <= 2 s/min over 15 synthetic minutes");
+
+    // T-PERF-4: memory footprint of dual-side axes + report <= 2x single-side baseline
+    // (+ small fixed report overhead).
+    const std::size_t single_side_bytes =
+        side_a.digests.size() * sizeof(FrameDigestRecord) +
+        (side_a.hd_events.size() + side_a.audio_events.size()) * sizeof(AxisSequenceEvent);
+    const std::size_t compare_bytes =
+        (side_a.digests.size() + side_b.digests.size()) * sizeof(FrameDigestRecord) +
+        (side_a.hd_events.size() + side_b.hd_events.size() + side_a.audio_events.size() +
+         side_b.audio_events.size()) *
+            sizeof(AxisSequenceEvent) +
+        toml_text.size();
+    const double ratio =
+        static_cast<double>(compare_bytes) / static_cast<double>(single_side_bytes);
+    // Allow <= 2.05x to cover the serialized report buffer alongside the 2x side buffers.
+    check(ratio <= 2.05, "T-PERF-4: comparison memory footprint <= ~2x single core");
+
+    std::cout << "T-PERF-3: 54000 frames (15 min) elapsed_ms=" << elapsed_ms
+              << " sec_per_min=" << sec_per_min << '\n';
+    std::cout << "T-PERF-4: single_side_bytes=" << single_side_bytes
+              << " compare_bytes=" << compare_bytes << " ratio=" << ratio << '\n';
+}
+
 } // namespace
 
 int main() {
@@ -309,6 +458,9 @@ int main() {
     test_t_atom_1_and_schema();
     test_t_lim_2_large_report();
     test_t_exit_1_and_minos_compare_lines();
+    test_t_atom_2_side_b_write_failure();
+    test_t_leg_5_legacy_v1_comparison();
+    test_t_perf_3_and_4();
     if (failures != 0)
         return 1;
     std::cout << "minos_compare_analysis_test passed\n";

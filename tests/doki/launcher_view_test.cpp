@@ -190,6 +190,40 @@ void pacing() {
     expect(la::idle_wait_ms(true) == 0, "BR-157/BR-172: the smoke tests draw without waiting");
 }
 
+void compare_progress_and_verdict() {
+    auto model = ready();
+    model.on_started();
+    model.on_report_line("minos_replay: run_id=r1-b position=0 side=b status=ok");
+    model.on_report_line("minos_compare position=0 verdict=equivalent_with_offset "
+                         "inputs=match:none hd=offset:812 audio=match:none "
+                         "video=mismatch:3 game_state=mismatch:40");
+    model.on_report_line("minos_compare request verdict=equivalent_with_offset positions=1 "
+                         "inputs=match:none hd=offset:0/812 audio=match:none "
+                         "video=mismatch:0/3 game_state=mismatch:0/40");
+
+    const auto es = la::compare_results_view(model, la::LauncherLanguage::spanish);
+    expect(es.progress == "Posición 1 · Lado b",
+           "MD-526 (es): progress shows localized position and side");
+    expect(es.request_verdict == "Equivalente con desfase",
+           "MD-526 (es): request verdict localized");
+    expect(es.positions.size() == 1U && es.positions[0].verdict == "Equivalente con desfase" &&
+               es.positions[0].axes.size() == 5U && es.positions[0].axes[0].axis == "Entradas" &&
+               es.positions[0].axes[0].outcome == "Coincide" &&
+               es.positions[0].axes[1].outcome == "Desfase" &&
+               es.positions[0].axes[1].first_divergence == "812",
+           "MD-526 (es): position verdict and axis outcomes localized");
+
+    const auto en = la::compare_results_view(model, la::LauncherLanguage::english);
+    expect(en.progress == "Position 1 · Side b",
+           "MD-526 (en): progress shows localized position and side");
+    expect(en.request_verdict == "Equivalent with offset",
+           "MD-526 (en): request verdict localized");
+    expect(en.positions.size() == 1U && en.positions[0].axes[0].axis == "Inputs" &&
+               en.positions[0].axes[0].outcome == "Match" &&
+               en.positions[0].axes[1].outcome == "Offset",
+           "MD-526 (en): axis names and outcomes localized");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -210,6 +244,7 @@ int main(int argc, char **argv) {
     sections_and_validation();
     summary_and_errors();
     results();
+    compare_progress_and_verdict();
     if (failures != 0)
         return 1;
     std::cout << "the launcher window draws the model\n";

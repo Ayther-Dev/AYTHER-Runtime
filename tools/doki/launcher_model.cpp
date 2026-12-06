@@ -343,6 +343,7 @@ void LauncherModel::on_started() {
     results_.clear();
     joint_.reset();
     run_issues_.clear();
+    compare_.reset();
 }
 
 void LauncherModel::on_phase(RequestPhase phase) {
@@ -353,6 +354,90 @@ void LauncherModel::on_phase(RequestPhase phase) {
         active_ = false;
         current_take_.reset();
     }
+}
+
+void LauncherModel::on_report_line(const std::string_view line) {
+    auto next_token = [](std::string_view &sv) -> std::string_view {
+        while (!sv.empty() && sv.front() == ' ')
+            sv.remove_prefix(1);
+        const auto sp = sv.find(' ');
+        const auto tok = sv.substr(0, sp);
+        sv = sp == std::string_view::npos ? std::string_view{} : sv.substr(sp + 1);
+        return tok;
+    };
+    auto parse_usize = [](std::string_view s) -> std::optional<std::size_t> {
+        if (s.empty())
+            return std::nullopt;
+        std::size_t v = 0;
+        for (char c : s) {
+            if (c < '0' || c > '9')
+                return std::nullopt;
+            v = v * 10U + static_cast<std::size_t>(c - '0');
+        }
+        return v;
+    };
+
+    std::string_view rest = line;
+    const auto head = next_token(rest);
+    if (head == "minos_replay:" || head == "minos_replay") {
+        std::optional<std::size_t> pos;
+        std::string side;
+        while (!rest.empty()) {
+            const auto tok = next_token(rest);
+            if (tok.starts_with("position=")) {
+                pos = parse_usize(tok.substr(9));
+            } else if (tok.starts_with("side=")) {
+                side = std::string{tok.substr(5)};
+            }
+        }
+        if (!side.empty() || pos.has_value()) {
+            if (!compare_)
+                compare_.emplace();
+            if (pos)
+                compare_->current_position = *pos;
+            if (!side.empty())
+                compare_->current_side = std::move(side);
+        }
+        return;
+    }
+
+    if (head != "minos_compare" && head != "minos_compare:")
+        return;
+
+    if (!compare_)
+        compare_.emplace();
+    const auto kind = next_token(rest);
+    if (kind == "request") {
+        while (!rest.empty()) {
+            const auto tok = next_token(rest);
+            if (tok.starts_with("verdict="))
+                compare_->request_verdict = std::string{tok.substr(8)};
+        }
+        return;
+    }
+
+    if (!kind.starts_with("position="))
+        return;
+    const auto pos = parse_usize(kind.substr(9));
+    if (!pos)
+        return;
+    ComparePositionProgress row;
+    row.position = *pos;
+    while (!rest.empty()) {
+        const auto tok = next_token(rest);
+        if (tok.starts_with("verdict=")) {
+            row.verdict = std::string{tok.substr(8)};
+            continue;
+        }
+        const auto eq = tok.find('=');
+        const auto col = tok.find(':', eq == std::string_view::npos ? 0 : eq + 1);
+        if (eq != std::string_view::npos && col != std::string_view::npos) {
+            row.axes.push_back({std::string{tok.substr(0, eq)},
+                                std::string{tok.substr(eq + 1, col - eq - 1)},
+                                std::string{tok.substr(col + 1)}});
+        }
+    }
+    compare_->positions.push_back(std::move(row));
 }
 
 void LauncherModel::on_finished(const RequestOutcome &outcome) {

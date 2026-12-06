@@ -209,4 +209,78 @@ std::string phase_line(const LauncherModel &model, LauncherLanguage language) {
     return line;
 }
 
+namespace {
+
+std::string_view localize_verdict(const LauncherLanguage language, const std::string_view code) {
+    if (code == "equivalent")
+        return launcher_text(language, LauncherText::compare_verdict_equivalent);
+    if (code == "equivalent_with_offset")
+        return launcher_text(language, LauncherText::compare_verdict_equivalent_with_offset);
+    if (code == "divergent")
+        return launcher_text(language, LauncherText::compare_verdict_divergent);
+    if (code == "incomplete")
+        return launcher_text(language, LauncherText::compare_verdict_incomplete);
+    return code;
+}
+
+std::string_view localize_axis(const LauncherLanguage language, const std::string_view code) {
+    if (code == "inputs")
+        return launcher_text(language, LauncherText::compare_axis_inputs);
+    if (code == "hd")
+        return launcher_text(language, LauncherText::compare_axis_hd);
+    if (code == "audio")
+        return launcher_text(language, LauncherText::compare_axis_audio);
+    if (code == "video")
+        return launcher_text(language, LauncherText::compare_axis_video);
+    if (code == "game_state")
+        return launcher_text(language, LauncherText::compare_axis_game_state);
+    return code;
+}
+
+std::string_view localize_outcome(const LauncherLanguage language, const std::string_view code) {
+    if (code == "match")
+        return launcher_text(language, LauncherText::compare_outcome_match);
+    if (code == "offset")
+        return launcher_text(language, LauncherText::compare_outcome_offset);
+    if (code == "mismatch")
+        return launcher_text(language, LauncherText::compare_outcome_mismatch);
+    if (code == "empty")
+        return launcher_text(language, LauncherText::compare_outcome_empty);
+    if (code == "unavailable")
+        return launcher_text(language, LauncherText::compare_outcome_unavailable);
+    return code;
+}
+
+} // namespace
+
+CompareResultsView compare_results_view(const LauncherModel &model,
+                                        const LauncherLanguage language) {
+    CompareResultsView out;
+    const auto &cmp = model.compare_progress();
+    if (!cmp)
+        return out;
+
+    if (!cmp->current_side.empty()) {
+        out.progress = std::string{launcher_text(language, LauncherText::compare_position)} + " " +
+                       std::to_string(cmp->current_position + 1U) + " · " +
+                       std::string{launcher_text(language, LauncherText::compare_side)} + " " +
+                       cmp->current_side;
+    }
+    if (!cmp->request_verdict.empty()) {
+        out.request_verdict = std::string{localize_verdict(language, cmp->request_verdict)};
+    }
+    for (const auto &pos : cmp->positions) {
+        ComparePositionRowView row;
+        row.position = std::to_string(pos.position + 1U);
+        row.verdict = std::string{localize_verdict(language, pos.verdict)};
+        for (const auto &ax : pos.axes) {
+            row.axes.push_back({std::string{localize_axis(language, ax.axis)},
+                                std::string{localize_outcome(language, ax.outcome)},
+                                ax.first_divergence});
+        }
+        out.positions.push_back(std::move(row));
+    }
+    return out;
+}
+
 } // namespace ayther::doki

@@ -52,6 +52,8 @@ constexpr std::array texts{
     Text{ReplayMessage::label_time, "Tiempo (s)", "Time (s)"},
     Text{ReplayMessage::label_buttons, "Mando", "Pad"},
     Text{ReplayMessage::label_step, "Paso", "Step"},
+    Text{ReplayMessage::label_position, "Posición", "Position"},
+    Text{ReplayMessage::label_side, "Lado", "Side"},
     // The overlay font covers Latin-1 only: no arrow glyphs here.
     Text{ReplayMessage::end_hint,
          "Fin de la reproducción. Flechas: inspeccionar · Esc: cerrar la ventana",
