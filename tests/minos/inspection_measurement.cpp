@@ -105,7 +105,7 @@ std::uint32_t take_frames(const fs::path &path) {
         bytes[index] = static_cast<std::byte>(characters[index]);
     const auto layout = ayther::minos::decode_recording_layout(bytes);
     return layout.error == ayther::minos::RecordingLayoutError::none ? layout.layout.frame_count
-                                                                        : 0U;
+                                                                     : 0U;
 }
 
 int main(int argc, char **argv) {

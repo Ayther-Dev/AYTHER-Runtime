@@ -78,7 +78,7 @@ std::string_view correspondence_text(minos::ReferenceCorrespondence value) noexc
 }
 
 const minos::FixedOptionDescriptor *find_fixed(std::string_view command,
-                                                  std::string_view flag) noexcept {
+                                               std::string_view flag) noexcept {
     for (const auto &option : minos::fixed_option_descriptors())
         if (option.command == command && option.flag == flag)
             return &option;
@@ -154,8 +154,7 @@ format_option_correspondence(std::string_view reference_inventory) {
            << "|---|---|---|---|---|---|\n";
     for (const auto &option : inventory.options)
         if (option.command == "check")
-            check_row(output, *minos::find_check_option(option.flag),
-                      obligation(option.required));
+            check_row(output, *minos::find_check_option(option.flag), obligation(option.required));
     for (const auto &option : minos::check_option_descriptors())
         if (!in_reference(inventory, option.flag))
             check_row(output, option, "—");

@@ -31,12 +31,12 @@ void test_ram_digest_md507() {
         ram_sw[i] = lo;
         ram_sw[i + 1U] = hi;
     }
-    const auto d_gpgx = ayther::minos::compute_ram_digest(
-        "megadrive", "libretro", "gpgx", ram_sw, ayther::minos::RamLayout::swapped16_le);
+    const auto d_gpgx = ayther::minos::compute_ram_digest("megadrive", "libretro", "gpgx", ram_sw,
+                                                          ayther::minos::RamLayout::swapped16_le);
     const auto d_tessera = ayther::minos::compute_ram_digest(
         "megadrive", "tessera", "tessera", ram_sw, ayther::minos::RamLayout::swapped16_le);
-    const auto d_be = ayther::minos::compute_ram_digest(
-        "megadrive", "tessera", "tessera", ram_be, ayther::minos::RamLayout::big_endian_68000);
+    const auto d_be = ayther::minos::compute_ram_digest("megadrive", "tessera", "tessera", ram_be,
+                                                        ayther::minos::RamLayout::big_endian_68000);
     check(d_gpgx.has_value(), "d_gpgx");
     check(d_tessera.has_value(), "d_tessera");
     check(d_be.has_value(), "d_be");
@@ -123,9 +123,8 @@ void test_message_and_stream_size_md509_md510() {
         check(*dec == rec, "roundtrip FrameDigestRecord");
     }
 
-    const std::size_t expected_54k =
-        ayther::minos::frame_digest_stream_header_bytes +
-        54000ULL * ayther::minos::frame_digest_record_bytes;
+    const std::size_t expected_54k = ayther::minos::frame_digest_stream_header_bytes +
+                                     54000ULL * ayther::minos::frame_digest_record_bytes;
     check(expected_54k <= 38ULL * 1024ULL * 1024ULL / 10ULL, "54k frames <= 3.8 MiB");
 }
 
