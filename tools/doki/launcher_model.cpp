@@ -70,7 +70,7 @@ void LauncherModel::set_descriptors(std::vector<OptionDescriptor> descriptors) {
     // plan §5.14: the launcher starts in visible presentation.
     if (auto *presentation = find("--presentation"))
         presentation->value = "visible";
-    dirty_ = true;
+    mark_dirty();
 }
 
 std::vector<OptionDescriptor> LauncherModel::descriptors() const {
@@ -106,7 +106,7 @@ void LauncherModel::set(std::string_view flag, std::string value) {
     if (field == nullptr || field->descriptor.repeatable)
         return;
     field->value = pasted_value(field->descriptor, std::move(value));
-    dirty_ = true;
+    mark_dirty();
 }
 
 void LauncherModel::remove_pack() { set("--pack", {}); }
@@ -132,7 +132,7 @@ void LauncherModel::add_value(std::string_view flag, std::string path) {
     if (field == nullptr || !field->descriptor.repeatable)
         return;
     field->values.push_back(pasted_value(field->descriptor, std::move(path)));
-    dirty_ = true;
+    mark_dirty();
 }
 
 void LauncherModel::remove_value(std::string_view flag, std::size_t position) {
@@ -140,7 +140,7 @@ void LauncherModel::remove_value(std::string_view flag, std::size_t position) {
     if (field == nullptr || !field->descriptor.repeatable || position >= field->values.size())
         return;
     field->values.erase(field->values.begin() + static_cast<std::ptrdiff_t>(position));
-    dirty_ = true;
+    mark_dirty();
 }
 
 void LauncherModel::move_value(std::string_view flag, std::size_t from, std::size_t to) {
@@ -153,7 +153,7 @@ void LauncherModel::move_value(std::string_view flag, std::size_t from, std::siz
     auto value = std::move(list[from]);
     list.erase(list.begin() + static_cast<std::ptrdiff_t>(from));
     list.insert(list.begin() + static_cast<std::ptrdiff_t>(to), std::move(value));
-    dirty_ = true;
+    mark_dirty();
 }
 
 void LauncherModel::repeat_value(std::string_view flag, std::size_t position) {
@@ -161,7 +161,7 @@ void LauncherModel::repeat_value(std::string_view flag, std::size_t position) {
     if (field == nullptr || !field->descriptor.repeatable || position >= field->values.size())
         return;
     field->values.push_back(field->values[position]);
-    dirty_ = true;
+    mark_dirty();
 }
 
 void LauncherModel::set_values(std::string_view flag, std::vector<std::string> values) {
@@ -171,12 +171,12 @@ void LauncherModel::set_values(std::string_view flag, std::vector<std::string> v
     for (auto &value : values)
         value = pasted_value(field->descriptor, std::move(value));
     field->values = std::move(values);
-    dirty_ = true;
+    mark_dirty();
 }
 
 void LauncherModel::set_environment(EnvironmentValues environment) {
     environment_ = std::move(environment);
-    dirty_ = true;
+    mark_dirty();
 }
 
 bool LauncherModel::from_environment(std::string_view key) const {

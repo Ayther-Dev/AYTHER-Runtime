@@ -10,6 +10,46 @@ param(
     [Parameter(Mandatory)][string]$OutputRoot
 )
 $ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class MinosWin32Window {
+    public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+    [DllImport("user32.dll")]
+    public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+    public static IntPtr FindWindowByProcessAndTitle(uint processId, string expectedTitle) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((hWnd, lParam) => {
+            uint pid = 0;
+            GetWindowThreadProcessId(hWnd, out pid);
+            if (pid != processId) {
+                return true;
+            }
+            StringBuilder sb = new StringBuilder(256);
+            GetWindowText(hWnd, sb, sb.Capacity);
+            if (sb.ToString() == expectedTitle) {
+                found = hWnd;
+                return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+}
+'@
 $expectedRuntime = [System.IO.Path]::GetFullPath($Runtime)
 $launch = [System.Diagnostics.ProcessStartInfo]::new($Checker)
 $launch.UseShellExecute = $false
@@ -33,11 +73,11 @@ try {
         foreach ($child in $children) {
             if (-not $child.ExecutablePath -or
                 [System.IO.Path]::GetFullPath($child.ExecutablePath) -ne $expectedRuntime) { continue }
-            $runtimeProcess = Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
-            if ($runtimeProcess -and $runtimeProcess.MainWindowTitle -eq 'AYTHER Runtime - Minos') {
+            $targetHwnd = [MinosWin32Window]::FindWindowByProcessAndTitle([uint32]$child.ProcessId, 'AYTHER Runtime - Minos')
+            if ($targetHwnd -ne [IntPtr]::Zero) {
                 # Give the initialized window one second of actual replay before requesting close.
                 Start-Sleep -Milliseconds 1000
-                $closed = $runtimeProcess.CloseMainWindow()
+                $closed = [MinosWin32Window]::PostMessage($targetHwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
                 break
             }
         }

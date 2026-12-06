@@ -122,6 +122,7 @@ class LauncherModel final {
     void set_serve_launch_allowed(bool allowed) noexcept;
     [[nodiscard]] bool serve_launch_allowed() const noexcept { return serve_launch_allowed_; }
     [[nodiscard]] bool needs_validation() const noexcept { return dirty_; }
+    [[nodiscard]] std::uint64_t edit_generation() const noexcept { return edit_generation_; }
     [[nodiscard]] const std::vector<FieldIssue> &issues() const noexcept { return issues_; }
     [[nodiscard]] std::optional<std::string> issue_of(std::string_view flag) const;
     [[nodiscard]] std::optional<std::string> take_issue(std::size_t position) const;
@@ -157,6 +158,11 @@ class LauncherModel final {
     }
 
   private:
+    void mark_dirty() noexcept {
+        dirty_ = true;
+        ++edit_generation_;
+    }
+
     [[nodiscard]] ModelField *find(std::string_view flag);
     [[nodiscard]] const ModelField *find(std::string_view flag) const;
     [[nodiscard]] bool from_environment(std::string_view key) const;
@@ -167,6 +173,7 @@ class LauncherModel final {
     std::vector<FieldIssue> issues_;
     std::vector<std::string> diagnostics_;
     bool dirty_{true};
+    std::uint64_t edit_generation_{1};
     bool validation_unavailable_{};
     bool serve_launch_allowed_{true};
     bool active_{};

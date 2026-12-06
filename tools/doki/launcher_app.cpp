@@ -251,11 +251,14 @@ class LauncherApp final {
     void frame() {
         apply_dialogs();
         drain_runner();
-        validation_.poll(model_);
         model_.set_serve_launch_allowed(serve_.state().launch_allowed);
-        if (model_.needs_validation() && !model_.active() && !ImGui::IsAnyItemActive()) {
+        const auto edit_generation = model_.edit_generation();
+        if (model_.needs_validation() && !model_.active() && !ImGui::IsAnyItemActive() &&
+            dispatched_generation_ != edit_generation) {
             validation_.begin_validation(model_.request());
+            dispatched_generation_ = edit_generation;
         }
+        validation_.poll(model_);
         language_ = la::parse_launcher_language(model_.value("--language"));
 
         const auto *viewport = ImGui::GetMainViewport();
@@ -576,6 +579,7 @@ class LauncherApp final {
     la::ServeClient serve_;
     la::LauncherModel model_;
     la::ValidationController validation_;
+    std::uint64_t dispatched_generation_{};
     la::LauncherRunner runner_;
     DialogQueue dialogs_;
     la::LauncherLanguage language_{la::LauncherLanguage::spanish};
