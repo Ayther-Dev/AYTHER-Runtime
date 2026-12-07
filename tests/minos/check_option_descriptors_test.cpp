@@ -132,7 +132,9 @@ void test_limits(const toml::table &inventory) {
 void test_defaults_match_model() {
     const qa::CheckOptions defaults;
     for (const auto &descriptor : qa::check_option_descriptors()) {
-        if (descriptor.repeatable)
+        // Flag options carry a bool_field and no text_field; dereferencing a null
+        // pointer-to-member is undefined behaviour (UBSan: misaligned member call).
+        if (descriptor.repeatable || descriptor.text_field == nullptr)
             continue;
         expect(defaults.*(descriptor.text_field) == descriptor.default_value,
                message({"RF-1.5: the CheckOptions default of ", descriptor.flag,

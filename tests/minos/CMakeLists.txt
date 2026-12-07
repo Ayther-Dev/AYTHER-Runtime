@@ -1386,14 +1386,17 @@ if(MSVC)
 else()
     target_compile_options(minos_mock_v11_runtime PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
-add_test(NAME minos_protocol_v1_rejected_t_proto_1
-    COMMAND ${CMAKE_COMMAND}
-        "-DCHECK_EXE=$<TARGET_FILE:minos>"
-        "-DMOCK_RUNTIME_EXE=$<TARGET_FILE:minos_mock_v11_runtime>"
-        "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/t-proto-1/$<CONFIG>"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/t_proto_1_test.cmake")
-set_tests_properties(minos_protocol_v1_rejected_t_proto_1 PROPERTIES
-    LABELS "minos;cli;protocol;contract" TIMEOUT 30)
+# Minos launches Runtime processes only on Windows (runtime_process.cpp).
+if(WIN32)
+    add_test(NAME minos_protocol_v1_rejected_t_proto_1
+        COMMAND ${CMAKE_COMMAND}
+            "-DCHECK_EXE=$<TARGET_FILE:minos>"
+            "-DMOCK_RUNTIME_EXE=$<TARGET_FILE:minos_mock_v11_runtime>"
+            "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/t-proto-1/$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/t_proto_1_test.cmake")
+    set_tests_properties(minos_protocol_v1_rejected_t_proto_1 PROPERTIES
+        LABELS "minos;cli;protocol;contract" TIMEOUT 30)
+endif()
 
 add_executable(minos_legacy_v1_reader_test legacy_v1_reader_test.cpp)
 target_link_libraries(minos_legacy_v1_reader_test PRIVATE minos_cli minos_evidence minos_model_toml minos_domain)

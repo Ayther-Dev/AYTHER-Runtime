@@ -72,6 +72,8 @@ int main(int argc, char **argv) {
         }
     }
 
+#ifdef _WIN32
+    // Minos launches Runtime processes only on Windows (runtime_process.cpp).
     // 3. Invoke `ayther_runtime --qa-probe-provider` subprocess (returns structured JSON even on
     // missing ROM/core)
     {
@@ -81,6 +83,9 @@ int main(int argc, char **argv) {
             return fail("subprocess --qa-probe-provider did not emit valid structured JSON");
         }
     }
+#else
+    (void)argv;
+#endif
 
     // 4. T-PROTO-5: missing backend (including .SG) produces provider_system_unsupported: --rom
     {
