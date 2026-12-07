@@ -538,7 +538,7 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
     std::optional<std::string> b_tessera_content_digest;
     if (request.compare && rom) {
         const bool same_rt_path = request.b_runtime.empty() || request.b_runtime == request.runtime;
-        std::string b_runtime_version = runtime_version;
+        const std::string &b_runtime_version = runtime_version;
         if (same_rt_path && runtime && identity) {
             b_runtime = *runtime;
             b_runtime_identity = *identity;
@@ -695,10 +695,17 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
             if (compat.error != StateCompatibilityError::none) {
                 const auto code = std::string{timeline_state_issue_code(compat.error)};
                 add_issue(issues, {field, code});
-                result.diagnostics.push_back("minos_diagnostic: " + code + " field=" + field +
-                                             " state_family=" + compat.state_family +
-                                             " target_family=" + compat.target_family + " " +
-                                             compat.detail);
+                std::string diag = "minos_diagnostic: ";
+                diag += code;
+                diag += " field=";
+                diag += field;
+                diag += " state_family=";
+                diag += compat.state_family;
+                diag += " target_family=";
+                diag += compat.target_family;
+                diag += ' ';
+                diag += compat.detail;
+                result.diagnostics.push_back(std::move(diag));
             }
         }
         // Spec 012 (RF-3.7, T-TAKE-2): verify v11 provenance and initial state checkpoint per take
@@ -778,11 +785,19 @@ RequestPreflight validate_materials(const EffectiveRequest &request) {
                 if (b_compat.error != StateCompatibilityError::none) {
                     const auto code = std::string{timeline_state_issue_code(b_compat.error)};
                     add_issue(issues, {field, code});
-                    result.diagnostics.push_back("minos_diagnostic: " + code + " field=" + field +
-                                                 " position=" + std::to_string(position) +
-                                                 " side=b state_family=" + b_compat.state_family +
-                                                 " target_family=" + b_compat.target_family + " " +
-                                                 b_compat.detail);
+                    std::string diag = "minos_diagnostic: ";
+                    diag += code;
+                    diag += " field=";
+                    diag += field;
+                    diag += " position=";
+                    diag += std::to_string(position);
+                    diag += " side=b state_family=";
+                    diag += b_compat.state_family;
+                    diag += " target_family=";
+                    diag += b_compat.target_family;
+                    diag += ' ';
+                    diag += b_compat.detail;
+                    result.diagnostics.push_back(std::move(diag));
                 }
                 const auto b_sidecar_path = timeline_fm_sidecar_path(b_state_path);
                 std::error_code ignored;

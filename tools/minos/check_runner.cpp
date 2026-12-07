@@ -47,7 +47,6 @@ void CheckObserver::on_message(CheckMessage) {}
 namespace {
 
 constexpr int incomplete_exit_code = 2;
-constexpr int invalid_exit_code = 3;
 constexpr int evidence_failure_exit_code = 4;
 constexpr int preflight_rejected_exit_code = 5;
 
