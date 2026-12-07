@@ -25,8 +25,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#ifdef AYTHER_RUNTIME_AUDIO_QA
-#include "audio_qa_runtime_session.h"
+#ifdef AYTHER_RUNTIME_QA
+#include "qa_runtime_session.h"
 #endif
 #include "capture.h" // #300: captura comparativa sincronizada
 #include "capture_service.h"
@@ -41,6 +41,7 @@
 #include "player_overlay.h" // in-game pause menu + HD↔Original toggle (M4)
 #include "presentation_controller.h"
 #include "qa_capabilities.h"
+#include "qa_provider_probe.h"
 #include "runtime_options.h"
 #ifdef AYTHER_ENABLE_TESSERA_NATIVE
 #include "native_runtime.h"
@@ -179,6 +180,9 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
         std::fprintf(stdout, "%s%s\n", ayther::runtime::qa_capabilities_marker, report.c_str());
         return 0;
     }
+    if (options.qa_probe_provider) {
+        return ayther::runtime::run_qa_provider_probe(options);
+    }
 
     // #627 — el cronometro del arranque. Entre apretar «Jugar» y ver el juego
     // pasaban MINUTOS y no habia forma de saber en cual de los diez tramos: la
@@ -218,7 +222,7 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
     // Back-compat: `ayther_runtime <core> <rom>` (positional) still works.
     // -----------------------------------------------------------------------
     if (options.qa_session) {
-#ifdef AYTHER_RUNTIME_AUDIO_QA
+#ifdef AYTHER_RUNTIME_QA
         return ayther::runtime::run_audio_qa_session(options);
 #else
         std::fprintf(stdout, "AYTHER_QA_SESSION {\"schema\":\"1.0\","
@@ -231,7 +235,7 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
     // Spec 002 (contracts.md C5, «Sondeo de pack del Runtime»): QA build only. One
     // AYTHER_PACK_PROBE line; 0 when the pack can be used, 66 with the reason otherwise.
     if (!options.probe_pack.empty()) {
-#ifdef AYTHER_RUNTIME_AUDIO_QA
+#ifdef AYTHER_RUNTIME_QA
         const auto report =
             ayther::runtime::probe_pack(options.probe_pack, options.trust_registry_path);
         std::fputs(ayther::runtime::format_pack_probe_line(report).c_str(), stdout);
@@ -917,24 +921,23 @@ int ayther::runtime::run_runtime(const int argc, char *argv[]) {
                          options.input_script_path.c_str());
             return 64;
         }
-        const auto parsed = ayther::audio_qa::parse_pad_timeline(text);
-        if (parsed.error != ayther::audio_qa::TimelineParseError::none ||
-            parsed.timeline.start.kind != ayther::audio_qa::TimelineStartKind::power_on) {
+        const auto parsed = ayther::minos::parse_pad_timeline(text);
+        if (parsed.error != ayther::minos::TimelineParseError::none ||
+            parsed.timeline.start.kind != ayther::minos::TimelineStartKind::power_on) {
             std::fprintf(
                 stderr, "[script] guion inválido (%s, línea %zu)\n",
-                parsed.error == ayther::audio_qa::TimelineParseError::none
+                parsed.error == ayther::minos::TimelineParseError::none
                     ? "start_state_unsupported"
-                    : std::string(ayther::audio_qa::timeline_parse_error_code(parsed.error))
-                          .c_str(),
+                    : std::string(ayther::minos::timeline_parse_error_code(parsed.error)).c_str(),
                 parsed.line);
             return 64;
         }
         const double script_fps = pacing_fps > 0.0 ? pacing_fps : 59.922743;
-        auto compiled = ayther::audio_qa::compile_pad_timeline(parsed.timeline, script_fps);
-        if (compiled.error != ayther::audio_qa::TimelineCompileError::none) {
+        auto compiled = ayther::minos::compile_pad_timeline(parsed.timeline, script_fps);
+        if (compiled.error != ayther::minos::TimelineCompileError::none) {
             std::fprintf(
                 stderr, "[script] guion inválido (%s, línea %zu)\n",
-                std::string(ayther::audio_qa::timeline_compile_error_code(compiled.error)).c_str(),
+                std::string(ayther::minos::timeline_compile_error_code(compiled.error)).c_str(),
                 compiled.line);
             return 64;
         }

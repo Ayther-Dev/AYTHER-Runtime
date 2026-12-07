@@ -121,7 +121,7 @@ exigir_campo("core sintético" "${json_core}" "loaded" "BOOLEAN" "ON")
 exigir_campo("core sintético" "${json_core}" "api" "NUMBER" "1")
 exigir_campo("core sintético" "${json_core}" "library_name" "STRING" "AYTHER Synthetic Core")
 exigir_campo("core sintético" "${json_core}" "library_version" "STRING" "1.0-test")
-exigir_campo("core sintético" "${json_core}" "valid_extensions" "STRING" "aytest|rom")
+exigir_campo("core sintético" "${json_core}" "valid_extensions" "STRING" "aytest|rom|md")
 exigir_campo("core sintético" "${json_core}" "need_fullpath" "BOOLEAN" "OFF")
 exigir_campo("core sintético" "${json_core}" "block_extract" "BOOLEAN" "OFF")
 

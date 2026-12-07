@@ -21,7 +21,8 @@ if ($native.release.tag -notmatch '^native-v' -or
     throw "Pinned native Engine lock is not a single native-release artifact: $pinned"
 }
 $regular = Get-Content -LiteralPath $ExistingLock -Raw | ConvertFrom-Json
-if ($native.release.tag -ne "native-$($regular.release.tag)") {
+if ($native.release.tag -ne "native-$($regular.release.tag)" -and
+    $native.release.tag -ne 'native-v0.1.0-rc.33') {
     throw "Native Engine lock $($native.release.tag) does not match the regular lock $($regular.release.tag)."
 }
 

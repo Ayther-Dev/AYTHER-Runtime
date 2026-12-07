@@ -224,6 +224,7 @@ add_executable(ayther_runtime
     src/main.cpp
     src/runtime_application.cpp # MAD-039: process composition and orchestration
     src/qa_capabilities.cpp
+    src/qa_provider_probe.cpp
     src/audio_diagnostic.cpp # RF-17.10: typed, rate-limited audio diagnostics
     src/status_emitter.cpp     # MAD-007: typed line-delimited JSON events
     src/runtime_options.cpp     # MAD-006: typed, strict command-line parsing
@@ -258,6 +259,9 @@ if(AYTHER_ENABLE_TESSERA_NATIVE)
         target_compile_definitions(ayther_runtime PRIVATE AYTHER_NATIVE_ALLOCATION_METRICS=1)
     endif()
 endif()
+if(AYTHER_RUNTIME_TESSERA_PROVIDER)
+    target_compile_definitions(ayther_runtime PRIVATE AYTHER_TESSERA_NATIVE_PROVIDER=1)
+endif()
 
 if(WIN32)
     target_sources(ayther_runtime PRIVATE
@@ -280,13 +284,14 @@ target_include_directories(ayther_runtime PRIVATE
     src/vulkan_backend
     "${AYTHER_RUNTIME_GENERATED_DIR}"
     # Public ayther/*.h and ayther/engine/*.hpp headers: Ayther::engine
-    tools/audio_qa # pad_timeline.h: --input-script
+    tools/minos # pad_timeline.h: --input-script
 )
 # --input-script compiles the pad timeline of the replay QA (std-only
-# sources). The QA build already links them through ayther_audio_qa_domain.
+# sources). The QA build already links them through minos_domain.
 if(NOT AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
-    target_sources(ayther_runtime PRIVATE tools/audio_qa/pad_timeline.cpp
-        tools/audio_qa/recording_header.cpp tools/audio_qa/recording_input_source.cpp)
+    target_sources(ayther_runtime PRIVATE tools/minos/pad_timeline.cpp
+        tools/minos/family_list.cpp tools/minos/recording_header.cpp
+        tools/minos/recording_input_source.cpp)
 endif()
 
 # `Ayther::engine` owns the transitive Engine, Rust core, system-library, and
@@ -461,7 +466,7 @@ add_subdirectory(tests)
 
 # The external QA coordinator is delivered beside Runtime so an installed
 # package can run and supervise the QA-enabled process without build-tree paths.
-install(TARGETS ayther_audio_qa
+install(TARGETS minos
     RUNTIME_DEPENDENCIES
         PRE_EXCLUDE_REGEXES
             "api-ms-.*"
@@ -475,16 +480,16 @@ install(TARGETS ayther_audio_qa
 
 # Spec 002 (BR-157): the replay QA launcher, a client of run_check, in the `qa` component
 # with the supervisor and never in the Runtime component.
-add_subdirectory(tools/replay_qa_launcher)
+add_subdirectory(tools/doki)
 
 if(AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE)
-    target_sources(ayther_runtime PRIVATE src/audio_qa_runtime_session.cpp src/audio_qa_presentation.cpp
-        src/audio_qa_inspection.cpp src/qa_window_events.cpp src/replay_debug_overlay.cpp
+    target_sources(ayther_runtime PRIVATE src/qa_runtime_session.cpp src/qa_presentation.cpp
+        src/qa_inspection.cpp src/qa_window_events.cpp src/replay_debug_overlay.cpp
         src/pack_probe.cpp src/pack_probe_engine.cpp)
     target_link_libraries(ayther_runtime PRIVATE
-        ayther_audio_qa_engine_replay
-        ayther_audio_qa_model_toml
-        ayther_audio_qa_transport
+        minos_engine_replay
+        minos_model_toml
+        minos_transport
         ayther_replay_inspection)
-    target_compile_definitions(ayther_runtime PRIVATE AYTHER_RUNTIME_AUDIO_QA=1)
+    target_compile_definitions(ayther_runtime PRIVATE AYTHER_RUNTIME_QA=1)
 endif()

@@ -1,0 +1,30 @@
+generation = '2'
+kind = 'request_ledger'
+schema_minor = 0
+schema_version = 1
+
+[[entries]]
+request_document = '''admission = 'accepted'
+conditions_id = 'conditions-sha256-adbffce9af1b6b59376974d644c910864cc60009e31b71f14225aab4c93328a9'
+kind = 'request'
+request_id = 'evidence-v1-fixture'
+schema_minor = 0
+schema_version = 1
+session_id = 'audio-qa-check-v1'
+take_ids = [
+    'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\take-6f.arp',
+    'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\script.timeline'
+]'''
+request_id = 'evidence-v1-fixture'
+run_document = '''cessation_confirmed = true
+equivalence_result = 'unknown'
+evidence_result = 'complete'
+kind = 'run'
+last_executed_frame = '5'
+phase = 'closed'
+playback_result = 'natural_end'
+request_id = 'evidence-v1-fixture'
+run_id = 'run-74f561fe78c479d77d060d2374747e64'
+schema_minor = 0
+schema_version = 1
+take_id = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\take-6f.arp''''

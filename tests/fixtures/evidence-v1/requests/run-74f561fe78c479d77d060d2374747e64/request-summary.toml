@@ -1,0 +1,149 @@
+conditions_id = 'conditions-sha256-adbffce9af1b6b59376974d644c910864cc60009e31b71f14225aab4c93328a9'
+confirmed = true
+exit_code = 0
+kind = 'request_summary'
+linear_complete = true
+request_id = 'evidence-v1-fixture'
+run_id = 'run-74f561fe78c479d77d060d2374747e64'
+schema_minor = 2
+schema_version = 1
+visual_evaluation = 'not_evaluated'
+
+[[effective]]
+key = 'runtime'
+source = 'explicit'
+value = 'C:\ayther\AYTHER-Runtime\out\build\windows-qa\bin\Release\ayther_runtime.exe'
+
+[[effective]]
+key = 'rom'
+source = 'explicit'
+value = 'C:\ayther\AYTHER-Runtime\tests\audio_qa\fixtures\public-synthetic.aytest'
+
+[[effective]]
+key = 'core'
+source = 'explicit'
+value = 'C:\ayther\AYTHER-Runtime\out\build\windows-qa\tests\Release\synthetic_libretro_core.dll'
+
+[[effective]]
+key = 'take[0]'
+source = 'explicit'
+value = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\take-6f.arp'
+
+[[effective]]
+key = 'timeline[0]'
+source = 'explicit'
+value = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\script.timeline'
+
+[[effective]]
+key = 'pack'
+source = 'explicit'
+value = 'C:\ayther\AYTHER-Runtime\tests\audio_qa\fixtures\public-synthetic.ay'
+
+[[effective]]
+key = 'trust_registry'
+source = 'explicit'
+value = 'C:\ayther\AYTHER-Runtime\tests\audio_qa\fixtures\public-synthetic-trust.toml'
+
+[[effective]]
+key = 'output'
+source = 'explicit'
+value = 'C:\ayther\AYTHER-Runtime\tests\fixtures\evidence-v1'
+
+[[effective]]
+key = 'request_id'
+source = 'explicit'
+value = 'evidence-v1-fixture'
+
+[[effective]]
+key = 'language'
+source = 'explicit'
+value = 'en'
+
+[[effective]]
+key = 'presentation'
+source = 'default'
+value = 'none'
+
+[[effective]]
+key = 'at_end'
+source = 'default'
+value = 'inspect'
+
+[[effective]]
+key = 'pack_mode'
+source = 'default'
+value = 'hd'
+
+[[material]]
+field = '--runtime'
+path = 'C:\ayther\AYTHER-Runtime\out\build\windows-qa\bin\Release\ayther_runtime.exe'
+role = 'runtime'
+sha256 = '45311103cfc3961482ca22750084e2d3863acf1464405b6e8322b1349057d3e5'
+size = '6205440'
+
+[[material]]
+field = '--rom'
+path = 'C:\ayther\AYTHER-Runtime\tests\audio_qa\fixtures\public-synthetic.aytest'
+role = 'rom'
+sha256 = '5056b879327532c7918460fec94341605fdaf9c61eea0d81a0768c81f22c64d3'
+size = '16'
+
+[[material]]
+field = '--core'
+path = 'C:\ayther\AYTHER-Runtime\out\build\windows-qa\tests\Release\synthetic_libretro_core.dll'
+role = 'core'
+sha256 = '3a1742072f5592fb7e5932c6916caebb613d2c8f3f086f9ecdf11d62d19c9c2e'
+size = '11776'
+
+[[material]]
+field = '--take[0]'
+path = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\take-6f.arp'
+role = 'take'
+sha256 = '5b4a6c564ab4e204d01a53749e6be58caafd592d2796b9f94ed956d12d74202c'
+size = '273'
+
+[[material]]
+field = '--timeline[0]'
+path = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\script.timeline'
+role = 'timeline'
+sha256 = 'aa460610cdd96ba95dcdd099bad746036c8be1889ec947ae3557cabbb0b16ecd'
+size = '74'
+
+[[material]]
+field = '--pack'
+path = 'C:\ayther\AYTHER-Runtime\tests\audio_qa\fixtures\public-synthetic.ay'
+role = 'pack'
+sha256 = '631a7deee39a93e07135836326a162ff6020a24c840b8f84eeabbdc077e82fdd'
+size = '1265'
+
+[[material]]
+field = '--trust-registry'
+path = 'C:\ayther\AYTHER-Runtime\tests\audio_qa\fixtures\public-synthetic-trust.toml'
+role = 'trust_registry'
+sha256 = '6876b53556c0b6106e75291838ea9b14919a8f939d363791843a23ac2b6a12a1'
+size = '259'
+
+[[take]]
+diagnostic = 'replay_evidence_complete'
+evidence = 'complete'
+evidence_reasons = []
+outcome = 'complete'
+path = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\take-6f.arp'
+playback = 'natural_end'
+position = 0
+run_id = 'run-74f561fe78c479d77d060d2374747e64'
+sha256 = '5b4a6c564ab4e204d01a53749e6be58caafd592d2796b9f94ed956d12d74202c'
+traversal = 'linear'
+
+[[take]]
+diagnostic = 'replay_evidence_complete'
+evidence = 'complete'
+evidence_reasons = []
+kind = 'timeline'
+outcome = 'complete'
+path = 'C:\Users\david\.gemini\antigravity\brain\1033b7c7-a8c0-48e0-b75e-da36de8ba23a\scratch\md003\script.timeline'
+playback = 'natural_end'
+position = 1
+run_id = 'run-74f561fe78c479d77d060d2374747e64-timeline-2'
+sha256 = 'aa460610cdd96ba95dcdd099bad746036c8be1889ec947ae3557cabbb0b16ecd'
+traversal = 'linear'

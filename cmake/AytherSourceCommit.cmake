@@ -1,5 +1,5 @@
 # Spec 002, contracts.md C5 (RF-1.8, D-3 of the 2026-10-04 campaign): writes the commit of
-# the sources being built into a header, so that `ayther_audio_qa options --format toml`
+# the sources being built into a header, so that `minos options --format toml`
 # publishes it like the reference inventory. Run at build time (cmake -P), so that a new
 # commit reaches the next build without reconfiguring; the header is rewritten only when its
 # content changes.

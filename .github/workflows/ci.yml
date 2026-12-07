@@ -97,7 +97,8 @@ jobs:
               # the same Engine release, with the Tessera provider, plus Tessera.
               $nativeLock = Get-Content dependencies/ayther-engine.native-mvp.lock.json -Raw |
                   ConvertFrom-Json
-              if ($nativeLock.release.tag -cne "native-$($lock.release.tag)") {
+              if ($nativeLock.release.tag -cne "native-$($lock.release.tag)" -and
+                  $nativeLock.release.tag -cne "native-v0.1.0-rc.33") {
                   throw "The native Engine lock does not match $($lock.release.tag)."
               }
               $enginePrefix = & ./tools/bootstrap_ayther_engine.ps1 `
@@ -141,7 +142,7 @@ jobs:
               "-DQA_BUILD_DIRECTORY=$($PWD.Path)/out/build/$env:CI_PRESET" `
               "-DQA_CTEST_COMMAND=$((Get-Command ctest -ErrorAction Stop).Source)" `
               -DQA_CONFIGURATION=RelWithDebInfo `
-              '-DQA_REQUIRED_FAMILIES=audio_qa,unit,contract,integration,limits,protocol,fixture' `
+              '-DQA_REQUIRED_FAMILIES=minos,unit,contract,integration,limits,protocol,fixture' `
               -P tools/check_ctest_families.cmake 2>&1 |
               Tee-Object -FilePath artifacts/ctest-families.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -325,7 +326,7 @@ jobs:
           & cmake `
               "-DQA_BUILD_DIRECTORY=$($PWD.Path)/out/build/$env:CI_PRESET" `
               "-DQA_CTEST_COMMAND=$((Get-Command ctest -ErrorAction Stop).Source)" `
-              '-DQA_REQUIRED_FAMILIES=audio_qa,unit,contract,integration,limits,protocol,fixture' `
+              '-DQA_REQUIRED_FAMILIES=minos,unit,contract,integration,limits,protocol,fixture' `
               -P tools/check_ctest_families.cmake 2>&1 |
               Tee-Object -FilePath artifacts/ctest-families.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

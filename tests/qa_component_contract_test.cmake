@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # Spec 002, BR-157 (RNF-6, RNF-8): the CPack component `qa` contains the launcher
-# `ayther_replay_qa` and the supervisor `ayther_audio_qa`; the `Runtime` component does
+# `doki` and the supervisor `minos`; the `Runtime` component does
 # not contain either, so a player installation never carries the QA tools.
 foreach(required IN ITEMS BUILD_DIR CONFIG WORK_DIR)
     if(NOT DEFINED ${required})
@@ -22,7 +22,7 @@ endfunction()
 
 install_component(qa "${WORK_DIR}/qa")
 install_component(Runtime "${WORK_DIR}/runtime")
-foreach(tool IN ITEMS ayther_replay_qa ayther_audio_qa)
+foreach(tool IN ITEMS doki minos)
     if(NOT EXISTS "${WORK_DIR}/qa/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX_CXX}" AND
        NOT EXISTS "${WORK_DIR}/qa/bin/${tool}.exe" AND NOT EXISTS "${WORK_DIR}/qa/bin/${tool}")
         message(FATAL_ERROR "the qa component does not contain ${tool}")

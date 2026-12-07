@@ -22,6 +22,12 @@ struct DebugLine {
 
 [[nodiscard]] std::vector<DebugLine> debug_lines(const FrameRecord &record, const TakeClock &clock,
                                                  ReplayLanguage language);
+[[nodiscard]] std::string format_position_and_side(std::size_t position,
+                                                   std::size_t total_positions,
+                                                   std::string_view side, ReplayLanguage language);
+[[nodiscard]] std::string format_position_and_side(std::size_t position,
+                                                   std::size_t total_positions,
+                                                   std::string_view side, ReplayLanguage language);
 
 // The overlay scrolls with the wheel and with Page Up, Page Down, Home and End. Space, the
 // arrows and I are never scroll keys: they always belong to the inspection.

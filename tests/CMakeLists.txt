@@ -175,7 +175,7 @@ add_test(
 )
 # ------------------------------------------------------------------
 # pack_probe_tests — spec 002 (contracts.md C5, BR-056): the pure part of the
-# pack probe. The Engine adapter is exercised by audio_qa_runtime_pack_probe.
+# pack probe. The Engine adapter is exercised by minos_runtime_pack_probe.
 # ------------------------------------------------------------------
 add_executable(pack_probe_tests
     pack_probe_test.cpp
@@ -1112,13 +1112,13 @@ add_test(
             "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
             "-DCORE_DLL=$<TARGET_FILE:synthetic_libretro_core>"
             "-DNON_CORE_DLL=$<TARGET_FILE:non_libretro_library>"
-            "-DROM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/audio_qa/fixtures/public-synthetic.aytest"
+            "-DROM_FILE=${CMAKE_CURRENT_SOURCE_DIR}/minos/fixtures/public-synthetic.aytest"
             "-DPROBE_VECTORS_DIR=${_ayther_engine_prefix}/share/ayther/probe-vectors"
             "-DLIBRARY_SUFFIX=${CMAKE_SHARED_LIBRARY_SUFFIX}"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/probe_core_test.cmake
 )
 
-add_subdirectory(audio_qa)
+add_subdirectory(minos)
 add_subdirectory(replay_inspection)
 
 add_executable(sg1000_detection_tests

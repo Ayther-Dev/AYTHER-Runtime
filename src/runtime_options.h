@@ -87,6 +87,7 @@ struct RuntimeOptions {
     bool hd_compose{};
     std::optional<std::uint32_t> play_protocol_version;
     bool qa_capabilities{};
+    bool qa_probe_provider{};
     bool qa_session{};
     std::string qa_control_channel;
     std::string qa_data_channel;
@@ -99,6 +100,11 @@ struct RuntimeOptions {
     // Spec 006 (RF-7.3): the window closes itself after the confirmed natural end instead
     // of staying paused for the post-end inspection.
     bool qa_close_at_end{};
+    // Spec 012 (RF-5.2, A-7): shared timeline compilation fps / pinned compiled timeline.
+    double qa_compile_fps{};
+    std::string qa_compiled_timeline;
+    std::string qa_compiled_timeline_sha256;
+    bool qa_frame_digests{};
 
     [[nodiscard]] static RuntimeOptionsParseResult parse(int argc, char *const argv[]);
 };

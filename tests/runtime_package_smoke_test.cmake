@@ -31,9 +31,9 @@ if(NOT EXISTS "${packaged_runtime}")
         "Installed Runtime executable is missing: ${packaged_runtime}")
 endif()
 if(WIN32)
-    set(checker_name "ayther_audio_qa.exe")
+    set(checker_name "minos.exe")
 else()
-    set(checker_name "ayther_audio_qa")
+    set(checker_name "minos")
 endif()
 set(packaged_checker "${package_bin}/${checker_name}")
 if(NOT EXISTS "${packaged_checker}")
@@ -123,9 +123,9 @@ execute_process(
     ERROR_VARIABLE checker_stderr
 )
 string(FIND "${checker_stderr}"
-    "audio_qa_error: invalid_invocation" checker_error_at)
+    "minos_error: invalid_invocation" checker_error_at)
 string(FIND "${checker_stderr}"
-    "audio_qa_message[es]" checker_message_at)
+    "minos_message[es]" checker_message_at)
 if(NOT checker_result EQUAL 3 OR
    checker_error_at EQUAL -1 OR checker_message_at EQUAL -1)
     message(FATAL_ERROR

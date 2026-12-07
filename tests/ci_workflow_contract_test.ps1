@@ -106,7 +106,7 @@ Assert-Condition ($familyDiscoverySteps.Count -eq 2) `
 Assert-Condition ($workflowText -match 'tools/check_ctest_families\.cmake') `
     "CI must use the shared CTest family discovery check."
 $requiredFamilies = `
-    'audio_qa,unit,contract,integration,limits,protocol,fixture'
+    'minos,unit,contract,integration,limits,protocol,fixture'
 $requiredFamilyInvocations = [regex]::Matches(
     $workflowText,
     [regex]::Escape("-DQA_REQUIRED_FAMILIES=$requiredFamilies"))
@@ -128,15 +128,15 @@ Assert-Condition ($fullHistoryCheckouts.Count -eq 2) `
 $runtimeRoot = Split-Path -Parent $PSScriptRoot
 $runtimeCmake = Get-Content -LiteralPath (Join-Path $runtimeRoot 'CMakeLists.txt') -Raw
 $audioQaCmake = Get-Content -LiteralPath `
-    (Join-Path $runtimeRoot 'tests/audio_qa/CMakeLists.txt') -Raw
+    (Join-Path $runtimeRoot 'tests/minos/CMakeLists.txt') -Raw
 $audioQaToolCmake = Get-Content -LiteralPath `
-    (Join-Path $runtimeRoot 'tools/audio_qa/CMakeLists.txt') -Raw
+    (Join-Path $runtimeRoot 'tools/minos/CMakeLists.txt') -Raw
 $mandatoryGraph = $runtimeCmake + "`n" + $audioQaCmake + "`n" + $audioQaToolCmake
 foreach ($token in @(
-        'add_executable(ayther_audio_qa',
-        'audio_qa_engine_package_contract',
-        'audio_qa_real_replay_integration',
-        'audio_qa_runtime_process')) {
+        'add_executable(minos',
+        'minos_engine_package_contract',
+        'minos_real_replay_integration',
+        'minos_runtime_process')) {
     Assert-Condition ($mandatoryGraph.Contains($token)) `
         "The mandatory Runtime build/test graph omits '$token'."
 }

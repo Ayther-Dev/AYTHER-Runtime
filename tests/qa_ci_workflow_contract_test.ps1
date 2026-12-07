@@ -42,7 +42,7 @@ Assert-Condition ($text -match 'tools/bootstrap_ayther_engine_qa\.ps1') 'The QA 
 Assert-Condition ($text -notmatch 'AllowLocalArtifactForTest') 'CI must never accept an unattested local artifact.'
 Assert-Condition ($text -match 'cmake --preset windows-qa(\s|$)') 'The QA job must configure the windows-qa preset.'
 Assert-Condition ($text -match 'cmake --build --preset windows-qa(\s|$)') 'The QA job must build the windows-qa preset.'
-Assert-Condition ($text -match 'ctest --preset windows-qa -L audio_qa -LE gpu') `
+Assert-Condition ($text -match 'ctest --preset windows-qa -L minos -LE gpu') `
     'The QA job must run the audio QA tests without GPU.'
 Assert-Condition ($text -match '--output-junit') 'The QA job must keep a JUnit report.'
 Assert-Condition ($text -match 'if \(\$exitCode -ne 0\) \{ exit \$exitCode \}') 'A failing step must fail the job.'
@@ -52,5 +52,20 @@ Assert-Condition ($text -match '(?ms)if:\s*\$\{\{\s*always\(\)\s*\}\}.*?uses:\s+
 $qa = @($presetDocument.configurePresets | Where-Object name -ceq 'windows-qa')
 Assert-Condition ($qa.Count -eq 1 -and $qa[0].cacheVariables.AYTHER_REQUIRE_AUDIO_QA_ENGINE_PACKAGE -ceq 'ON') `
     'The windows-qa preset must require the QA Engine package.'
+
+Assert-Condition ($text -match '(?m)^  windows-qa-native:\s*$') 'The workflow must define the windows-qa-native job.'
+Assert-Condition ($text -match '(?m)^    name: Windows / QA Native\s*$') 'The native job needs the stable check name "Windows / QA Native".'
+Assert-Condition ($text -match 'ayther-engine\.native-mvp\.lock\.json') 'The native QA job must use the native Engine lock.'
+Assert-Condition ($text -match 'tools/bootstrap_tessera\.ps1') 'The native QA job must bootstrap Tessera.'
+Assert-Condition ($text -match 'cmake --preset windows-qa-native(\s|$)') 'The native QA job must configure the windows-qa-native preset.'
+Assert-Condition ($text -match 'cmake --build --preset windows-qa-native(\s|$)') 'The native QA job must build the windows-qa-native preset.'
+Assert-Condition ($text -match 'ctest --preset windows-qa-native -L minos-integration -j 1') `
+    'The native QA job must run minos-integration serially.'
+Assert-Condition ($text -match 'tools/check_ctest_families\.cmake' -and $text -match 'minos-integration') `
+    'The native QA job must verify CTest families including minos-integration.'
+
+$qaNative = @($presetDocument.configurePresets | Where-Object name -ceq 'windows-qa-native')
+Assert-Condition ($qaNative.Count -eq 1 -and $qaNative[0].cacheVariables.AYTHER_REQUIRE_TESSERA_PROVIDER -ceq 'ON') `
+    'The windows-qa-native preset must require the Tessera provider.'
 
 Write-Host 'QA CI workflow contract: OK'

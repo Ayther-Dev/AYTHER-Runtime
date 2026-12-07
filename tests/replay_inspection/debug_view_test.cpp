@@ -146,12 +146,35 @@ void scroll() {
            "D15: Space, the arrows and I are never scroll keys");
 }
 
+void position_and_side() {
+    const ri::TakeClock clock{7892, 60.0};
+    auto rec = record();
+    rec.general.position = 1U;
+    rec.general.total_positions = 2U;
+    rec.general.side = "b";
+
+    const auto spanish = ri::debug_lines(rec, clock, ri::ReplayLanguage::spanish);
+    expect(has(spanish, "Posición 1/2 · Lado b"),
+           "T-UI-1 (es): debug overlay includes Posición 1/2 · Lado b");
+    expect(ri::format_position_and_side(1U, 2U, "b", ri::ReplayLanguage::spanish) ==
+               "Posición 1/2 · Lado b",
+           "T-UI-1 (es): banner formats Posición 1/2 · Lado b");
+
+    const auto english = ri::debug_lines(rec, clock, ri::ReplayLanguage::english);
+    expect(has(english, "Position 1/2 · Side b"),
+           "T-UI-1 (en): debug overlay includes Position 1/2 · Side b");
+    expect(ri::format_position_and_side(1U, 2U, "b", ri::ReplayLanguage::english) ==
+               "Position 1/2 · Side b",
+           "T-UI-1 (en): banner formats Position 1/2 · Side b");
+}
+
 } // namespace
 
 int main() {
     lines();
     row_limits();
     scroll();
+    position_and_side();
     if (failures != 0)
         return 1;
     std::cout << "the debug overlay draws the record and scrolls\n";

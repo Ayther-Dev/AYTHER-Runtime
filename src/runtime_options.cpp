@@ -440,8 +440,38 @@ RuntimeOptionsParseResult RuntimeOptions::parse(const int argc, char *const argv
             options.hd_compose = true;
         } else if (argument == "--qa-capabilities") {
             options.qa_capabilities = true;
+        } else if (argument == "--qa-probe-provider") {
+            options.qa_probe_provider = true;
         } else if (argument == "--qa-session") {
             options.qa_session = true;
+        } else if (argument == "--qa-compile-fps") {
+            auto value = next_value(argument);
+            if (const auto *error = std::get_if<RuntimeOptionError>(&value)) {
+                return RuntimeOptionsParseResult{*error};
+            }
+            const std::string text{std::get<std::string_view>(value)};
+            char *end = nullptr;
+            const double parsed = std::strtod(text.c_str(), &end);
+            if (end == text.c_str() || *end != '\0' || !(parsed > 0.0)) {
+                return RuntimeOptionsParseResult{
+                    make_error(RuntimeOptionErrorCode::value_out_of_domain, argument, text,
+                               static_cast<std::size_t>(index))};
+            }
+            options.qa_compile_fps = parsed;
+        } else if (argument == "--qa-compiled-timeline") {
+            auto value = next_value(argument);
+            if (const auto *error = std::get_if<RuntimeOptionError>(&value)) {
+                return RuntimeOptionsParseResult{*error};
+            }
+            options.qa_compiled_timeline = std::string{std::get<std::string_view>(value)};
+        } else if (argument == "--qa-compiled-timeline-sha256") {
+            auto value = next_value(argument);
+            if (const auto *error = std::get_if<RuntimeOptionError>(&value)) {
+                return RuntimeOptionsParseResult{*error};
+            }
+            options.qa_compiled_timeline_sha256 = std::string{std::get<std::string_view>(value)};
+        } else if (argument == "--qa-frame-digests") {
+            options.qa_frame_digests = true;
         } else if (argument.starts_with("--")) {
             return RuntimeOptionsParseResult{make_error(RuntimeOptionErrorCode::unknown_option,
                                                         argument, {},

@@ -45,6 +45,9 @@ enum class ReplayMessage {
     label_time,
     label_buttons,
     label_step,
+    // Spec 012 (RF-5.11): comparison position and side in the QA window.
+    label_position,
+    label_side,
     // Spec 006 (RF-7.2): what the window offers after the natural end.
     end_hint,
 };

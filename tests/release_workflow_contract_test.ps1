@@ -80,12 +80,18 @@ Assert-Condition ($workflowText -match '--qa-capabilities' -and
     $workflowText -match 'options --format toml' -and
     $workflowText -match '--probe-core' -and
     $workflowText -match 'probe-vectors/ayther_test_core\.dll' -and
-    $workflowText -match 'ayther_replay_qa\.exe') `
+    $workflowText -match 'doki\.exe') `
     "The QA package must smoke-test its Runtime and QA tools from the archive."
 Assert-Condition ($workflowText -match 'SHA256SUMS-windows-qa') `
     "The QA package must publish its own checksums."
 Assert-Condition ($workflowText -match '(?ms)^  publish:.*?needs:.*?- package-windows-qa') `
     "Publication must wait for the QA package."
+Assert-Condition ($workflowText -match '(?m)^  verify-windows-qa-native:\s*$') `
+    "Release workflow must verify the native QA variant."
+Assert-Condition ($workflowText -match 'ctest --preset windows-qa-native -L minos-integration -j 1') `
+    "Release workflow must test windows-qa-native minos-integration."
+Assert-Condition ($workflowText -match '(?ms)^  publish:.*?needs:.*?- verify-windows-qa-native') `
+    "Publication must wait for the native QA check."
 Assert-Condition ($workflowText -match 'assets\.Count -ne 6') `
     "Publication must expect three archives and three checksum files."
 
@@ -94,7 +100,7 @@ Assert-Condition ($workflowText -match '/blob/\$env:GITHUB_REF_NAME/docs/release
     "Release pages must get absolute links to the tagged documents."
 
 $uses = [regex]::Matches($workflowText, '(?m)^\s*uses:\s+([^\s#]+)')
-Assert-Condition ($uses.Count -eq 8) "Unexpected number of release actions."
+Assert-Condition ($uses.Count -eq 9) "Unexpected number of release actions."
 foreach ($match in $uses) {
     Assert-Condition ($match.Groups[1].Value -match
         '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$') `

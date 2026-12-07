@@ -103,7 +103,7 @@ jobs:
           retention-days: 14
 
   # Spec 002, BR-179: the QA Runtime (QA session built in, published QA Engine) with the `qa`
-  # component it works with: ayther_audio_qa and ayther_replay_qa, in one archive.
+  # component it works with: minos and doki, in one archive.
   package-windows-qa:
     name: Release / Windows QA package
     runs-on: windows-2025-vs2026
@@ -173,7 +173,7 @@ jobs:
           Expand-Archive -LiteralPath $archives[0].FullName -DestinationPath $smoke
           $bin = Get-ChildItem $smoke -Recurse -Directory -Filter bin | Select-Object -First 1
           if (-not $bin) { throw "The QA archive has no bin directory." }
-          foreach ($tool in @("ayther_runtime.exe", "ayther_audio_qa.exe", "ayther_replay_qa.exe")) {
+          foreach ($tool in @("ayther_runtime.exe", "minos.exe", "doki.exe")) {
               if (-not (Test-Path -LiteralPath (Join-Path $bin.FullName $tool) -PathType Leaf)) {
                   throw "The QA archive lacks $tool."
               }
@@ -184,8 +184,8 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or ($capabilities -join "") -notmatch '"runtime":\["1\.0","1\.1"\]') {
               throw "The packaged Runtime has no QA session: $capabilities"
           }
-          & (Join-Path $bin.FullName "ayther_audio_qa.exe") options --format toml | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "The packaged ayther_audio_qa does not run." }
+          & (Join-Path $bin.FullName "minos.exe") options --format toml | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "The packaged minos does not run." }
           # Probe contract v2: only a core with the full AYTHER observation is
           # `ok` (exit 0). The Engine package ships one for the probe vectors;
           # the synthetic libretro core has no AYTHER ABI and answers abi_missing.
@@ -274,11 +274,62 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  verify-windows-qa-native:
+    name: Release / Windows QA Native check
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Bootstrap native Engine and Tessera locks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $nativeLock = Get-Content dependencies/ayther-engine.native-mvp.lock.json -Raw | ConvertFrom-Json
+          $enginePrefix = & ./tools/bootstrap_ayther_engine.ps1 `
+              -LockFile dependencies/ayther-engine.native-mvp.lock.json `
+              -Platform windows `
+              -Architecture x86_64 `
+              -Variant engine-vpx `
+              -DestinationDirectory .deps/ayther-engine
+          $tesseraPrefix = & ./tools/bootstrap_tessera.ps1 -DestinationDirectory .deps/tessera |
+              Select-Object -Last 1
+          $prefixes = @([IO.Path]::GetFullPath([string]$enginePrefix),
+              [IO.Path]::GetFullPath([string]$tesseraPrefix)) -join ';'
+          "AYTHER_ENGINE_PREFIX=$prefixes" |
+              Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AYTHER_ENGINE_LOCKED_RELEASE=$($nativeLock.release.tag)" |
+              Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          if ([string]::IsNullOrWhiteSpace($vcpkgRoot)) {
+              $vcpkgRoot = Split-Path -Parent `
+                  (Get-Command vcpkg -ErrorAction Stop).Source
+          }
+          "VCPKG_ROOT=$vcpkgRoot" |
+              Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configure, build and test windows-qa-native
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          & cmake --preset windows-qa-native "-DAYTHER_ENGINE_LOCKED_RELEASE=$env:AYTHER_ENGINE_LOCKED_RELEASE"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & cmake --build --preset windows-qa-native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ctest --preset windows-qa-native -L minos-integration -j 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   publish:
     name: Release / Publish prerelease
     needs:
       - package-windows
       - package-windows-qa
+      - verify-windows-qa-native
       - package-linux
     runs-on: ubuntu-24.04
     permissions:

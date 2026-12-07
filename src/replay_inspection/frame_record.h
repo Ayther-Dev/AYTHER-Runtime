@@ -25,6 +25,10 @@ struct FrameGeneral {
     // timeline it belongs to (empty for a take).
     std::string buttons{};
     std::string step{};
+    // Spec 012 (RF-5.11): 1-based position/total and comparison side (`a`, `b`, or empty).
+    std::size_t position{};
+    std::size_t total_positions{};
+    std::string side{};
     // RF-1.3: no pack is «Sin pack».
     [[nodiscard]] std::string pack_label() const { return pack.value_or("Sin pack"); }
 };
