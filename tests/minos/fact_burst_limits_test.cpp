@@ -325,7 +325,7 @@ int main() {
                                     ? std::span<const obs::FieldView>{detector_fields}.first(12U)
                                 : producer == 5U ? std::span<const obs::FieldView>{selection_fields}
                                                  : std::span<const obs::FieldView>{};
-            const std::array<obs::StateOrder, 1> detector_order{{"audio_detector_analysis", 1U}};
+            const std::array<obs::StateOrder, 1> detector_order{{{"audio_detector_analysis", 1U}}};
             const auto state_orders = producer == 4U
                                           ? std::span<const obs::StateOrder>{detector_order}
                                           : std::span<const obs::StateOrder>{};

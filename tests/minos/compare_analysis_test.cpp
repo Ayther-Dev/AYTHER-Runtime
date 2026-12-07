@@ -81,12 +81,11 @@ void test_t_ax_1_and_2() {
 void test_t_ax_5_frame_alignment() {
     using namespace ayther::minos;
     const std::vector<FrameDigestRecord> a{make_dig(0, 1, 0x10, 0x20), make_dig(1, 2, 0x11, 0x21)};
-    const std::vector<FrameDigestRecord> b_same = a;
     const std::vector<FrameDigestRecord> b_diff{make_dig(0, 1, 0x10, 0x20),
                                                 make_dig(1, 3, 0x11, 0x21)};
     const std::vector<FrameDigestRecord> b_short{make_dig(0, 1, 0x10, 0x20)};
 
-    const auto m = align_frame_axis(CompareAxis::inputs, true, a, b_same, true, true);
+    const auto m = align_frame_axis(CompareAxis::inputs, true, a, a, true, true);
     check(m.outcome == AxisOutcome::match && m.differences == 0U && !m.first_divergence,
           "T-AX-5: frame match");
 
@@ -98,7 +97,7 @@ void test_t_ax_5_frame_alignment() {
     check(l.outcome == AxisOutcome::mismatch && l.differences == 1U && l.first_divergence == 1U,
           "T-AX-5: length mismatch");
 
-    const auto u = align_frame_axis(CompareAxis::video, false, a, b_same, false, true);
+    const auto u = align_frame_axis(CompareAxis::video, false, a, a, false, true);
     check(u.outcome == AxisOutcome::unavailable, "T-AX-5: unavailable");
 }
 

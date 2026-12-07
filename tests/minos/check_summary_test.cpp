@@ -12,7 +12,7 @@ namespace {
 
 qa::TakeTechnicalResult result(std::string id, qa::CheckTechnicalOutcome outcome,
                                bool restart = false, bool overlap = false) {
-    return {std::move(id), outcome, "diagnostic", restart, overlap, 0, {}, {}, {}};
+    return {std::move(id), outcome, "diagnostic", restart, overlap, 0, {}, {}, {}, {}};
 }
 
 // Results arrive in request order; spec 002 (RF-1.4) identifies them by position.
@@ -96,7 +96,8 @@ qa::TakeTechnicalResult take(std::size_t position, std::string playback, std::st
                                   position,
                                   std::move(playback),
                                   std::move(traversal),
-                                  std::move(evidence)};
+                                  std::move(evidence),
+                                  {}};
     return value;
 }
 
@@ -187,6 +188,7 @@ int main() {
                                                          std::nullopt,
                                                          std::nullopt,
                                                          0,
+                                                         {},
                                                          {},
                                                          {},
                                                          {}}};

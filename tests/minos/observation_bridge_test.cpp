@@ -103,12 +103,12 @@ int main() {
         std::string field_name = "assignment_id";
         std::string field_value = "assignment-4";
         std::array<obs::Cause, 1> fact_causes{obs::PreexistingContext{fact_context}};
-        std::array<obs::StateOrder, 1> orders{{state_id, 11}};
-        std::array<obs::FieldView, 1> fields{{field_name,
-                                              obs::Availability::known,
-                                              obs::Unit::none,
-                                              std::string_view{field_value},
-                                              {}}};
+        std::array<obs::StateOrder, 1> orders{{{state_id, 11}}};
+        std::array<obs::FieldView, 1> fields{{{field_name,
+                                               obs::Availability::known,
+                                               obs::Unit::none,
+                                               std::string_view{field_value},
+                                               {}}}};
         observer.observe(obs::FactView{
             {3, 7}, fact_kind, {obs::Availability::known, 42, {}}, fact_causes, orders, fields});
 

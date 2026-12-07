@@ -83,7 +83,8 @@ int main(int argc, char **argv) {
     la::ValidationController controller(
         [](std::string_view, std::uint64_t, const la::DokiRequest &) {
             std::this_thread::sleep_for(std::chrono::milliseconds{300});
-            return la::PreflightResult{.ok = true};
+            return la::PreflightResult{
+                .ok = true, .issues = {}, .effective = {}, .diagnostics = {}};
         },
         std::chrono::milliseconds{250});
 

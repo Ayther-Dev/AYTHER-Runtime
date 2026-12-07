@@ -63,7 +63,9 @@ int main(int argc, char **argv) {
         model.set("--rom", "C:/roms/game.md");
         model.add_take("C:/takes/a.ayr");
         model.set("--output", "C:/out");
-        (void)model.apply_validation_result(1, 1, la::PreflightResult{.ok = true});
+        (void)model.apply_validation_result(
+            1, 1,
+            la::PreflightResult{.ok = true, .issues = {}, .effective = {}, .diagnostics = {}});
         model.set_serve_launch_allowed(st.launch_allowed);
         if (model.can_start()) {
             return fail("T-DOKI-7: Start must stay disabled when Minos binary is missing");
@@ -90,7 +92,9 @@ int main(int argc, char **argv) {
         model.set("--rom", "C:/roms/game.md");
         model.add_take("C:/takes/a.ayr");
         model.set("--output", "C:/out");
-        (void)model.apply_validation_result(1, 1, la::PreflightResult{.ok = true});
+        (void)model.apply_validation_result(
+            1, 1,
+            la::PreflightResult{.ok = true, .issues = {}, .effective = {}, .diagnostics = {}});
         model.set_serve_launch_allowed(st.launch_allowed);
         if (model.can_start()) {
             return fail("T-DOKI-7: Start must stay disabled on contract mismatch");
