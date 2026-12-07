@@ -115,6 +115,22 @@ std::optional<Verdict> parse_verdict(std::string_view code) noexcept {
 
 std::span<const AxisExtractionRule> axis_extraction_rules() noexcept { return kRules; }
 
+std::string join_colon(std::string_view a, std::string_view b, std::string_view c,
+                       std::string_view d = {}) {
+    std::string out;
+    out.reserve(a.size() + b.size() + c.size() + d.size() + 3U);
+    out.append(a);
+    out.push_back(':');
+    out.append(b);
+    out.push_back(':');
+    out.append(c);
+    if (!d.empty()) {
+        out.push_back(':');
+        out.append(d);
+    }
+    return out;
+}
+
 ExtractedRunAxes extract_axes_from_data(std::span<const Fact> facts,
                                         std::vector<FrameDigestRecord> digests, bool has_digests) {
     ExtractedRunAxes out;
@@ -137,12 +153,12 @@ ExtractedRunAxes extract_axes_from_data(std::span<const Fact> facts,
             auto target = field_text(fact, "target");
             if (target.empty())
                 target = field_text(fact, "bus");
-            out.hd_events.push_back({fact_frame(fact), fact.kind + ":" + elem + ":" + target});
+            out.hd_events.push_back({fact_frame(fact), join_colon(fact.kind, elem, target)});
         } else if (fact.kind == "assignment_selection") {
             if (field_text(fact, "result") == "selected") {
                 const auto elem = field_text(fact, "selected_signature");
                 const auto target = field_text(fact, "branch");
-                out.hd_events.push_back({fact_frame(fact), fact.kind + ":" + elem + ":" + target});
+                out.hd_events.push_back({fact_frame(fact), join_colon(fact.kind, elem, target)});
             }
         } else if (fact.kind == "hd_tile_substitution" || fact.kind == "hd_sprite_substitution") {
             auto elem = field_text(fact, "element");
@@ -151,7 +167,7 @@ ExtractedRunAxes extract_axes_from_data(std::span<const Fact> facts,
             auto target = field_text(fact, "target");
             if (target.empty())
                 target = field_text(fact, "slot");
-            out.hd_events.push_back({fact_frame(fact), fact.kind + ":" + elem + ":" + target});
+            out.hd_events.push_back({fact_frame(fact), join_colon(fact.kind, elem, target)});
         } else if (fact.kind == "sequence_candidate_decision") {
             auto dec = field_text(fact, "decision");
             if (dec.empty())
@@ -161,7 +177,7 @@ ExtractedRunAxes extract_axes_from_data(std::span<const Fact> facts,
                 if (seq.empty())
                     seq = field_text(fact, "resource");
                 const auto voice = field_text(fact, "voice");
-                out.audio_events.push_back({fact_frame(fact), fact.kind + ":" + seq + ":" + voice});
+                out.audio_events.push_back({fact_frame(fact), join_colon(fact.kind, seq, voice)});
             }
         } else if (fact.kind == "hd_playback_decision") {
             const auto action = field_text(fact, "action");
@@ -176,7 +192,7 @@ ExtractedRunAxes extract_axes_from_data(std::span<const Fact> facts,
                 if (voice.empty())
                     voice = field_text(fact, "occurrence");
                 out.audio_events.push_back(
-                    {fact_frame(fact), fact.kind + ":" + action + ":" + res + ":" + voice});
+                    {fact_frame(fact), join_colon(fact.kind, action, res, voice)});
             }
         } else if (fact.kind == "hd_voice_end") {
             auto res = field_text(fact, "key");
@@ -185,7 +201,7 @@ ExtractedRunAxes extract_axes_from_data(std::span<const Fact> facts,
             auto voice = field_text(fact, "voice");
             if (voice.empty())
                 voice = field_text(fact, "occurrence");
-            out.audio_events.push_back({fact_frame(fact), fact.kind + ":" + res + ":" + voice});
+            out.audio_events.push_back({fact_frame(fact), join_colon(fact.kind, res, voice)});
         }
     }
     return out;

@@ -3403,7 +3403,8 @@ if(Ayther_HAS_TESSERA)
         LABELS "minos;fixture" TIMEOUT 30
         FIXTURES_SETUP minos_tessera_md004)
 
-    add_test(NAME minos_tessera_replay_integration
+    if(AYTHER_RUNTIME_QA)
+        add_test(NAME minos_tessera_replay_integration
         COMMAND ${CMAKE_COMMAND}
             "-DCHECK_EXE=$<TARGET_FILE:minos>"
             "-DRUNTIME_EXE=$<TARGET_FILE:ayther_runtime>"
@@ -3480,6 +3481,7 @@ if(Ayther_HAS_TESSERA)
         TIMEOUT 90 FIXTURES_REQUIRED minos_tessera_md004
         ENVIRONMENT
             "SDL_AUDIO_DRIVER=dummy;SDL_AUDIO_FREQUENCY=48000;SDL_AUDIO_CHANNELS=2;SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512")
+    endif()
 
     if(AYTHER_ENABLE_GPU_TESTS)
         add_test(NAME minos_tessera_visible_close_integration
