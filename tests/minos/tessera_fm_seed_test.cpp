@@ -95,12 +95,16 @@ int run_minos_check(const fs::path &check_exe, const fs::path &runtime_exe, cons
                     const std::string &material_flag, const fs::path &output_dir,
                     const std::string &request_id) {
     std::ostringstream cmd;
-    cmd << quote_arg(check_exe) << " check"
-        << " --runtime " << quote_arg(runtime_exe) << " --provider tessera"
-        << " --rom " << quote_arg(rom) << " --pack " << quote_arg(pack) << " --trust-registry "
-        << quote_arg(trust) << " " << material_flag << " " << quote_arg(material_flag_arg)
-        << " --output " << quote_arg(output_dir) << " --request-id " << request_id
-        << " --language es";
+    cmd << quote_arg(check_exe) << " check";
+    cmd << " --runtime " << quote_arg(runtime_exe);
+    cmd << " --provider tessera";
+    cmd << " --rom " << quote_arg(rom);
+    cmd << " --pack " << quote_arg(pack);
+    cmd << " --trust-registry " << quote_arg(trust);
+    cmd << " " << material_flag << " " << quote_arg(material_flag_arg);
+    cmd << " --output " << quote_arg(output_dir);
+    cmd << " --request-id " << request_id;
+    cmd << " --language es";
 #ifdef _WIN32
     // cmd /c requires outer quotes when the executable path is quoted.
     const std::string full = "\"" + cmd.str() + "\"";

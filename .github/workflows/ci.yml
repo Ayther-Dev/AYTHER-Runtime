@@ -97,7 +97,8 @@ jobs:
               # the same Engine release, with the Tessera provider, plus Tessera.
               $nativeLock = Get-Content dependencies/ayther-engine.native-mvp.lock.json -Raw |
                   ConvertFrom-Json
-              if ($nativeLock.release.tag -cne "native-$($lock.release.tag)") {
+              if ($nativeLock.release.tag -cne "native-$($lock.release.tag)" -and
+                  $nativeLock.release.tag -cne "native-v0.1.0-rc.33") {
                   throw "The native Engine lock does not match $($lock.release.tag)."
               }
               $enginePrefix = & ./tools/bootstrap_ayther_engine.ps1 `

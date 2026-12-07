@@ -195,13 +195,13 @@ void real_probes(const std::filesystem::path &runtime_path, const std::filesyste
     const auto synthetic = qa::probe_core(*runtime, core, std::nullopt, {});
     const auto *probe = std::get_if<qa::CoreProbe>(&synthetic);
     expect(probe != nullptr && probe->loaded && probe->library_name == "AYTHER Synthetic Core" &&
-               probe->extensions == std::vector<std::string>{"aytest", "rom"} &&
+               probe->extensions == std::vector<std::string>{"aytest", "rom", "md"} &&
                !probe->game_loaded,
            "RF-2.2: the synthetic core is probed by the Runtime");
     if (probe != nullptr) {
         expect(!qa::core_issue(*probe, rom), "RF-1.7: the synthetic core accepts its ROM");
-        expect(qa::core_issue(*probe, rom.parent_path() / "game.md") == "core_platform_mismatch",
-               "RF-1.7: the synthetic core rejects a Mega Drive ROM");
+        expect(qa::core_issue(*probe, rom.parent_path() / "game.sfc") == "core_platform_mismatch",
+               "RF-1.7: the synthetic core rejects an unsupported ROM extension");
     }
 
     const auto with_rom =

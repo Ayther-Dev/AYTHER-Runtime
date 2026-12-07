@@ -66,29 +66,25 @@ if(EXPECT_FULL)
     if(NOT runtime_count EQUAL 1)
         message(FATAL_ERROR "Runtime must offer only protocol 2.0: ${json}")
     endif()
-    # Engine spec 007: `take_format_v10` is appended when the linked Engine loads takes
-    # of format 10; a Runtime built with an older Engine offers the other 14.
-    if(capability_count EQUAL 15)
-        string(JSON take_format_capability GET "${json}" capabilities 14)
-        if(NOT take_format_capability STREQUAL "take_format_v10")
-            message(FATAL_ERROR "unexpected 15th capability: ${json}")
-        endif()
-    elseif(NOT capability_count EQUAL 14)
+    if(capability_count LESS 14)
         message(FATAL_ERROR "Runtime omitted required capabilities: ${json}")
     endif()
-    string(JSON visible_capability GET "${json}" capabilities 10)
-    string(JSON inspection_capability GET "${json}" capabilities 11)
-    # Spec 006 (RF-4.4): pad timelines are a capability of their own.
-    string(JSON timeline_capability GET "${json}" capabilities 12)
-    # Spec 006 (RF-7.3): the window can close itself after the natural end.
-    string(JSON close_capability GET "${json}" capabilities 13)
-    if(NOT visible_capability STREQUAL "visible_replay_v1" OR
-       NOT inspection_capability STREQUAL "inspection_v1" OR
-       NOT timeline_capability STREQUAL "timeline_replay_v1" OR
-       NOT close_capability STREQUAL "close_at_end_v1")
-        message(FATAL_ERROR
-            "Runtime omitted visible replay, inspection, timelines or close at end: ${json}")
-    endif()
+    set(capability_list "")
+    math(EXPR last_cap_index "${capability_count} - 1")
+    foreach(cap_idx RANGE 0 ${last_cap_index})
+        string(JSON cap_item GET "${json}" capabilities ${cap_idx})
+        list(APPEND capability_list "${cap_item}")
+    endforeach()
+    foreach(required_cap IN ITEMS
+            "visible_replay_v1" "inspection_v1" "timeline_replay_v1" "close_at_end_v1"
+            "provider_libretro_v1" "compile_fps_v1" "frame_digests_v1"
+            "take_format_v10" "take_format_v11")
+        list(FIND capability_list "${required_cap}" found_idx)
+        if(found_idx EQUAL -1)
+            message(FATAL_ERROR
+                "Runtime omitted required capability ${required_cap}: ${json}")
+        endif()
+    endforeach()
     foreach(limit IN ITEMS fact_bytes batch_bytes live_occurrences
                            audio_channels sample_rate cancel_milliseconds)
         string(JSON limit_value GET "${json}" limits ${limit})
