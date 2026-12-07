@@ -413,10 +413,9 @@ class LauncherApp final {
         ImGui::SetNextItemWidth(200.0F);
         if (!ImGui::BeginCombo("##choice", current.c_str()))
             return;
-        for (const auto value : field.values) {
-            const std::string item{value};
-            if (ImGui::Selectable(item.c_str(), item == current))
-                model_.set(field.flag, item);
+        for (const auto &value : field.values) {
+            if (ImGui::Selectable(value.c_str(), value == current))
+                model_.set(field.flag, value);
         }
         ImGui::EndCombo();
     }
